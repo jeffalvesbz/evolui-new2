@@ -16,6 +16,8 @@ export interface Topico {
   nivelDificuldade: NivelDificuldade;
   ultimaRevisao: string | null;
   proximaRevisao: string | null;
+  ordem?: number | null;
+  ativo?: boolean;
 }
 
 export interface Disciplina {
@@ -26,6 +28,7 @@ export interface Disciplina {
   topicos: Topico[];
   studyPlanId: string;
   is_deck_only?: boolean;
+  ativo?: boolean;
 }
 
 export interface SessaoEstudo {
@@ -54,6 +57,8 @@ export interface Ciclo {
   nome: string;
   sessoes: SessaoCiclo[];
   studyPlanId: string;
+  /** Índice da próxima etapa a entrar na fila. Ausente enquanto o banco não tem a coluna. */
+  posicao?: number;
 }
 
 export interface Revisao {

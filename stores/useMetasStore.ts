@@ -1,29 +1,35 @@
 import { create } from 'zustand';
 import { toast } from '../components/Sonner';
 import { scheduleAutoRevisoes } from '../hooks/useAutoRevisoes';
+import type { Disciplina } from '../types';
 import {
   deleteRevisao,
+  getCiclos,
   getDisciplinas,
   getPlanningConfig,
   getTrilhasPorSemana,
   savePlanningConfig,
 } from '../services/geminiService';
 import {
+  PlanejamentoMudou,
+  concluirMetasRevisadas,
   createMetas,
   deleteMetasPendentes,
   getCadernos,
   getMetas,
+  gravarPlanejamento,
   regravarMetas,
   updateMeta,
   updateStatusMetas,
 } from '../services/metasService';
-import { getSaoPauloDateISO } from '../utils/dateUtils';
+import { addDaysISO, getSaoPauloDateISO } from '../utils/dateUtils';
 import {
   Cadernos,
   EfeitosConclusao,
   MetaDiaria,
   MinutosPorDia,
   ModalidadeMeta,
+  NovaMeta,
   Orientacao,
   Pausa,
   SEM_CADERNOS,
@@ -31,15 +37,30 @@ import {
   getSegundaISO,
   isMetaDeEstudo,
   lerChaveOrigem,
+  minutosPadrao,
   pausadoDesde,
   replanejarMetas,
   sincronizarComTrilha,
 } from '../utils/metasDiarias';
+import {
+  AtividadeCiclo,
+  CicloPlano,
+  DIAS_EXERCICIOS,
+  DIAS_REVISOES,
+  metaDoCiclo,
+  posicaoDepois,
+  preencherComCiclo,
+  resumirMudanca,
+} from '../utils/motorCiclo';
+import { useCiclosStore } from './useCiclosStore';
 import { useDisciplinasStore } from './useDisciplinasStore';
 import { useEstudosStore } from './useEstudosStore';
 import { useRevisoesStore } from './useRevisoesStore';
 
-const INTERVALOS_REVISAO = [1, 7, 30, 60];
+/** Usado enquanto o banco não tem a migração do motor: as revisões ficam só na tela delas. */
+const INTERVALOS_REVISAO_ANTIGOS = [1, 7, 30, 60];
+/** Até onde o ciclo é projetado na tela. No banco entra só o dia de hoje. */
+const DIAS_PROJETADOS = 14;
 
 export interface DadosConclusao {
   minutos: number;
@@ -52,10 +73,25 @@ export interface DadosConclusao {
   topico?: { disciplinaId: string; topicoId: string };
 }
 
+/** Estudo que não estava na fila. */
+export interface EstudoAvulso extends DadosConclusao {
+  modalidade: ModalidadeMeta;
+  topico: { disciplinaId: string; topicoId: string };
+}
+
 interface MetasStore {
   studyPlanId: string | null;
   hoje: string;
   metas: MetaDiaria[];
+  /** Próximas atividades do ciclo, depois de hoje. Ainda não são metas. */
+  proximas: AtividadeCiclo[];
+  ciclo: CicloPlano | null;
+  /** Cópia lida com o plano; as outras stores podem estar em outro edital. */
+  disciplinas: Disciplina[];
+  /** O banco já tem a migração do motor do ciclo. */
+  motorAtivo: boolean;
+  /** O que o último replanejamento mudou, em uma frase. */
+  aviso: string | null;
   /** Dica e link do mentor, por chave_origem da meta. */
   orientacoes: Record<string, Orientacao>;
   cadernos: Cadernos;
@@ -76,11 +112,15 @@ interface MetasStore {
   editarMeta: (id: string, updates: { modalidade: ModalidadeMeta; minutos: number }) => Promise<boolean>;
   concluirMeta: (id: string, dados: DadosConclusao) => Promise<boolean>;
   desfazerConclusao: (id: string) => Promise<boolean>;
+  registrarEstudo: (estudo: EstudoAvulso) => Promise<boolean>;
+  /** Traz para hoje metas de outro dia e atividades que o ciclo ainda ia colocar na fila. */
+  adiantar: (ids: string[], atividades: AtividadeCiclo[]) => Promise<boolean>;
+  dispensarAviso: () => void;
 }
 
 /** Marca ou desmarca o item na trilha, só se ele ainda estiver lá. */
 const marcarNaTrilha = (meta: MetaDiaria, concluido: boolean) => {
-  if (!meta.chave_origem) return;
+  if (meta.origem !== 'trilha' || !meta.chave_origem) return;
   const { semana, dia, item } = lerChaveOrigem(meta.chave_origem);
   const estudos = useEstudosStore.getState();
   const itens = estudos.trilhasPorSemana[semana]?.[dia] ?? [];
@@ -92,7 +132,7 @@ const marcarNaTrilha = (meta: MetaDiaria, concluido: boolean) => {
 
 /** O mesmo tópico repetido no dia usa uma única marca na trilha: só marca na última ocorrência. */
 const ehUltimaOcorrencia = (meta: MetaDiaria, metas: MetaDiaria[]) => {
-  if (!meta.chave_origem) return false;
+  if (meta.origem !== 'trilha' || !meta.chave_origem) return false;
   const prefixo = meta.chave_origem.slice(0, meta.chave_origem.lastIndexOf('|') + 1);
   return !metas.some(m => m.id !== meta.id && m.status === 'pendente' && m.chave_origem?.startsWith(prefixo));
 };
@@ -101,24 +141,49 @@ export const useMetasStore = create<MetasStore>((set, get) => {
   // Uma carga mais antiga não pode sobrescrever o resultado de uma ação mais nova.
   let versao = 0;
 
-  /** Replaneja, atualiza a tela e grava só as datas que mudaram. */
+  /** Replaneja, completa hoje com o ciclo, atualiza a tela e grava só o que mudou. */
   const aplicar = async (metas: MetaDiaria[]) => {
     const hoje = getSaoPauloDateISO();
+    const { studyPlanId, pausas, minutosPorDia, limiteTeoria, ciclo, disciplinas } = get();
     // Com o plano pausado, nada muda de lugar até retomar
-    if (pausadoDesde(get().pausas)) {
-      set({ hoje, metas, precisaHoras: false });
+    if (!studyPlanId || pausadoDesde(pausas)) {
+      set({ hoje, metas, proximas: [], precisaHoras: false });
       return;
     }
-    const resultado = replanejarMetas(metas, get().minutosPorDia, hoje, get().limiteTeoria);
-    set({ hoje, metas: resultado.metas, precisaHoras: resultado.precisaHoras });
+    const { metas: replanejadas, precisaHoras } = replanejarMetas(metas, minutosPorDia, hoje, limiteTeoria);
+    const atividades = preencherComCiclo({
+      metas: replanejadas, ciclo, disciplinas, minutosPorDia, limiteTeoria, hoje, ate: addDaysISO(hoje, DIAS_PROJETADOS),
+    });
+    const deHoje = atividades.filter(a => a.data === hoje);
+    const proximas = atividades.filter(a => a.data > hoje);
+    const novas = deHoje.map((a, i) => metaDoCiclo(a, studyPlanId, i));
+    const para = ciclo ? posicaoDepois(ciclo, deHoje) : 0;
+    const aviso = resumirMudanca(metas, replanejadas, hoje);
+    set({
+      hoje,
+      precisaHoras,
+      proximas,
+      metas: [...replanejadas, ...novas],
+      ciclo: ciclo && { ...ciclo, posicao: para },
+      ...(aviso ? { aviso } : {}),
+    });
 
-    const alteradas = resultado.metas.filter((meta, i) => meta !== metas[i]);
-    const gravacoes = await Promise.allSettled(
-      alteradas.map(meta => updateMeta(meta.id, { data_planejada: meta.data_planejada }))
-    );
-    if (gravacoes.some(g => g.status === 'rejected')) {
-      console.error('Falha ao gravar o replanejamento:', gravacoes);
-      toast.error('O replanejamento não foi salvo por completo. Ele será refeito na próxima abertura.');
+    try {
+      await gravarPlanejamento(
+        studyPlanId,
+        replanejadas.filter((meta, i) => meta !== metas[i]),
+        novas,
+        ciclo && novas.length ? { id: ciclo.id, de: ciclo.posicao, para } : null
+      );
+    } catch (error) {
+      // Nada foi gravado: tira da tela as metas que não chegaram ao banco
+      if (get().studyPlanId === studyPlanId) set({ metas: replanejadas, ciclo, proximas: [] });
+      if (error instanceof PlanejamentoMudou) {
+        window.setTimeout(() => get().carregar(studyPlanId), 300);
+        return;
+      }
+      console.error('Falha ao gravar o replanejamento:', error);
+      toast.error('O replanejamento não foi salvo. Ele será refeito na próxima abertura.');
     }
   };
 
@@ -135,7 +200,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
   const executar = async (mensagemErro: string, acao: () => Promise<void>): Promise<boolean> => {
     if (get().ocupado) return false;
     versao++;
-    set({ ocupado: true, loading: false });
+    set({ ocupado: true, loading: false, aviso: null });
     try {
       await acao();
       return true;
@@ -148,10 +213,205 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     }
   };
 
+  /** Mantém a cópia dos assuntos em dia, para o ciclo não repetir o que já foi feito. */
+  const marcarAssunto = (topicoId: string, concluido: boolean) =>
+    set(state => ({
+      disciplinas: state.disciplinas.map(d => ({
+        ...d,
+        topicos: d.topicos?.map(t => (t.id === topicoId ? { ...t, concluido } : t)),
+      })),
+    }));
+
+  /** Registra a sessão, conclui a meta e aplica os efeitos. */
+  const concluir = async (id: string, dados: DadosConclusao) => {
+    const { metas, studyPlanId, motorAtivo } = get();
+    const meta = metas.find(m => m.id === id);
+    if (!meta || !studyPlanId || meta.status !== 'pendente') throw new Error('Meta não está pendente.');
+
+    const estudo = isMetaDeEstudo(meta.modalidade);
+    if (estudo && !dados.decisao) throw new Error('Escolha se terminou o assunto.');
+
+    const topicoId = meta.topico_id ?? dados.topico?.topicoId;
+    const disciplinaId = meta.disciplina_id ?? dados.topico?.disciplinaId;
+    if (!topicoId) throw new Error('Escolha o assunto do edital.');
+    const encontrado = useDisciplinasStore.getState().findTopicById(topicoId);
+    const terminou = estudo && dados.decisao === 'terminei';
+    const hoje = getSaoPauloDateISO();
+    const temQuestoes = dados.questoesCertas + dados.questoesErradas > 0;
+
+    // 1. Sessão, pelo mesmo caminho do restante do app
+    const sessao = await useEstudosStore.getState().addSessao({
+      topico_id: topicoId,
+      tempo_estudado: Math.round(dados.minutos * 60),
+      data_estudo: hoje,
+      ...(meta.origem === 'trilha' ? { comentarios: 'ORIGEM_TRILHA:true' } : {}),
+      ...(temQuestoes
+        ? { questoes_certas: dados.questoesCertas, questoes_erradas: dados.questoesErradas }
+        : {}),
+    });
+
+    // 2. Meta. Os efeitos são gravados junto, para o desfazer funcionar mesmo se algo falhar depois
+    const canceladas = terminou
+      ? metas.filter(
+          m => m.id !== id && m.status === 'pendente' && m.topico_id === topicoId && isMetaDeEstudo(m.modalidade)
+        )
+      : [];
+    const canceladasIds = canceladas.map(m => m.id);
+    const efeitos: EfeitosConclusao = {
+      metasCanceladas: canceladasIds,
+      trilhaMarcada: ehUltimaOcorrencia(meta, metas.filter(m => !canceladasIds.includes(m.id))),
+      ...(estudo && dados.decisao === 'mais_tempo' ? { metaExtraId: crypto.randomUUID() } : {}),
+      ...(terminou && encontrado && !encontrado.topico.concluido
+        ? { topicoConcluido: { disciplinaId: encontrado.disciplina.id, topicoId } }
+        : {}),
+    };
+    let concluida: MetaDiaria;
+    try {
+      const salva = await updateMeta(id, {
+        status: 'concluida',
+        data_conclusao: hoje,
+        sessao_id: sessao.id,
+        topico_id: topicoId,
+        disciplina_id: disciplinaId ?? null,
+        disciplina_nome: encontrado?.disciplina.nome ?? meta.disciplina_nome,
+        efeitos,
+      });
+      if (!salva) throw new Error('A meta já foi concluída em outro lugar.');
+      concluida = salva;
+    } catch (error) {
+      await useEstudosStore.getState().removeSessao(sessao.id);
+      throw error;
+    }
+    if (useEstudosStore.getState().sessaoAtual?.metaId === id) {
+      useEstudosStore.getState().descartarSessao();
+    }
+
+    // 3. Efeitos. A meta já está salva: uma falha aqui avisa, mas não a desfaz
+    let proximas = metas.map(m => (m.id === id ? concluida : m));
+    const falhas: string[] = [];
+    const tentar = async (nome: string, passo: () => Promise<void>) => {
+      try {
+        await passo();
+      } catch (error) {
+        console.error(`Falha ao ${nome}:`, error);
+        falhas.push(nome);
+      }
+    };
+
+    if (efeitos.trilhaMarcada) marcarNaTrilha(meta, true);
+    if (canceladasIds.length) {
+      await tentar('cancelar os estudos pendentes', async () => {
+        await updateStatusMetas(canceladasIds, 'pendente', { status: 'cancelada' });
+        proximas = proximas.map(m => (canceladasIds.includes(m.id) ? { ...m, status: 'cancelada' as const } : m));
+      });
+    }
+    if (efeitos.metaExtraId) {
+      await tentar('criar a meta extra', async () => {
+        const ordens = metas.filter(m => m.data_original === hoje).map(m => m.ordem);
+        const criadas = await createMetas([
+          {
+            ...concluida,
+            id: efeitos.metaExtraId,
+            minutos: dados.minutosExtra ?? meta.minutos,
+            data_original: hoje,
+            data_planejada: hoje,
+            ordem: Math.max(-1, ...ordens) + 1,
+            status: 'pendente',
+            origem: 'extra',
+            chave_origem: null,
+            data_conclusao: null,
+            sessao_id: null,
+            efeitos: null,
+            ...(motorAtivo ? { presa: false, revisao_id: null } : {}),
+          },
+        ]);
+        proximas = [...proximas, ...criadas];
+      });
+    }
+    if (meta.revisao_id) {
+      await tentar('dar baixa na revisão', async () => {
+        await useRevisoesStore.getState().updateRevisao(meta.revisao_id!, { status: 'concluida', data_conclusao: new Date().toISOString() });
+        efeitos.revisaoConcluida = true;
+      });
+    }
+    if (terminou && encontrado) {
+      if (efeitos.topicoConcluido) {
+        await tentar('marcar o assunto como concluído', () =>
+          useDisciplinasStore.getState().updateTopico(encontrado.disciplina.id, topicoId, { concluido: true })
+        );
+      }
+      // Fora do bloco acima de propósito: mesmo sem gravar a marca, o ciclo de hoje não repete o assunto
+      marcarAssunto(topicoId, true);
+
+      const jaAgendado = metas.some(m => m.origem === 'reposicao' && m.status === 'pendente' && m.topico_id === topicoId);
+      const antes = new Set(useRevisoesStore.getState().revisoes.map(r => r.id));
+      await tentar('agendar as revisões', async () => {
+        await scheduleAutoRevisoes({
+          disciplinaId: encontrado.disciplina.id,
+          disciplinaNome: encontrado.disciplina.nome,
+          topicoId,
+          topicoNome: encontrado.topico.titulo,
+          // Meio-dia em Brasília: à noite, a data em UTC já é a do dia seguinte
+          referencia: `${hoje}T12:00:00-03:00`,
+          intervals: motorAtivo ? DIAS_REVISOES : INTERVALOS_REVISAO_ANTIGOS,
+        });
+      });
+      const criadas = useRevisoesStore.getState().revisoes.filter(r => r.topico_id === topicoId && !antes.has(r.id));
+      if (criadas.length) efeitos.revisoesCriadas = criadas.map(r => r.id);
+
+      if (motorAtivo && !jaAgendado) {
+        await tentar('pôr exercícios e revisões na fila', async () => {
+          const reposicao = (data: string, modalidade: ModalidadeMeta, revisaoId: string | null): NovaMeta & { id: string } => ({
+            id: crypto.randomUUID(),
+            study_plan_id: studyPlanId,
+            disciplina_id: encontrado.disciplina.id,
+            topico_id: topicoId,
+            disciplina_nome: encontrado.disciplina.nome,
+            titulo: encontrado.topico.titulo,
+            modalidade,
+            minutos: minutosPadrao(modalidade),
+            data_original: data,
+            data_planejada: data,
+            ordem: 0,
+            status: 'pendente',
+            origem: 'reposicao',
+            presa: false,
+            revisao_id: revisaoId,
+            chave_origem: null,
+            data_conclusao: null,
+            sessao_id: null,
+            efeitos: null,
+          });
+          const naFila = await createMetas([
+            ...DIAS_EXERCICIOS.map(dias => reposicao(addDaysISO(hoje, dias), 'questao', null)),
+            ...criadas.map(r => reposicao(r.data_prevista.slice(0, 10), 'revisao', r.id)),
+          ]);
+          efeitos.reposicoes = naFila.map(m => m.id);
+          proximas = [...proximas, ...naFila];
+        });
+      }
+    }
+    if (efeitos.revisaoConcluida || efeitos.revisoesCriadas || efeitos.reposicoes) {
+      await tentar('registrar o que desfazer', async () => {
+        const salva = await updateMeta(id, { efeitos }, 'concluida');
+        if (salva) proximas = proximas.map(m => (m.id === id ? salva : m));
+      });
+    }
+
+    await aplicar(proximas);
+    if (falhas.length) toast.warning(`Atividade concluída, mas não foi possível ${falhas.join(' e ')}.`);
+    else toast.success('Atividade concluída!');
+  };
+
   return {
     studyPlanId: null,
     hoje: getSaoPauloDateISO(),
     metas: [],
+    proximas: [],
+    ciclo: null,
+    disciplinas: [],
+    motorAtivo: false,
+    aviso: null,
     orientacoes: {},
     cadernos: SEM_CADERNOS,
     minutosPorDia: null,
@@ -171,16 +431,17 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         studyPlanId,
         loading: true,
         erro: false,
-        ...(trocouPlano ? { metas: [], minutosPorDia: null, limiteTeoria: null, pausas: [], precisaHoras: false } : {}),
+        ...(trocouPlano ? { metas: [], proximas: [], ciclo: null, disciplinas: [], motorAtivo: false, aviso: null, minutosPorDia: null, limiteTeoria: null, pausas: [], precisaHoras: false } : {}),
       });
 
       try {
         const hoje = getSaoPauloDateISO();
         // Lê direto do banco: as stores podem ainda ter dados de outro edital
-        const [trilha, disciplinas, config, cadernos] = await Promise.all([
+        const [trilha, disciplinas, config, ciclos, cadernos] = await Promise.all([
           getTrilhasPorSemana(studyPlanId),
           getDisciplinas(studyPlanId),
           getPlanningConfig(studyPlanId),
+          getCiclos(studyPlanId),
           // Sem os cadernos, a fila continua funcionando
           getCadernos(studyPlanId).catch(error => {
             console.error('Falha ao carregar os cadernos:', error);
@@ -214,7 +475,22 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           metas = await getMetas(studyPlanId, segunda, hoje);
           if (!atual()) return;
         }
+        metas = await concluirMetasRevisadas(metas);
+        if (!atual()) return;
 
+        const cicloAtivo = ciclos.find(c => c.id === useCiclosStore.getState().cicloAtivoId) ?? ciclos[0];
+        const ciclo =
+          cicloAtivo?.posicao === undefined
+            ? null
+            : {
+                id: cicloAtivo.id,
+                posicao: cicloAtivo.posicao,
+                etapas: cicloAtivo.sessoes.map(s => ({
+                  disciplinaId: s.disciplina_id,
+                  minutos: Math.max(1, Math.round(s.tempo_previsto / 60)),
+                })),
+              };
+        set({ disciplinas, ciclo, motorAtivo: !!ciclo || metas.some(m => m.presa !== undefined) });
         set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes, cadernos });
         await aplicar(metas);
       } catch (error) {
@@ -270,143 +546,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         await aplicar(get().metas.map(m => (m.id === id ? salva : m)));
       }),
 
-    concluirMeta: (id, dados) =>
-      executar('Não foi possível concluir a meta.', async () => {
-        const { metas, studyPlanId } = get();
-        const meta = metas.find(m => m.id === id);
-        if (!meta || !studyPlanId || meta.status !== 'pendente') throw new Error('Meta não está pendente.');
-
-        const estudo = isMetaDeEstudo(meta.modalidade);
-        if (estudo && !dados.decisao) throw new Error('Escolha se terminou o assunto.');
-
-        const topicoId = meta.topico_id ?? dados.topico?.topicoId;
-        const disciplinaId = meta.disciplina_id ?? dados.topico?.disciplinaId;
-        if (!topicoId) throw new Error('Escolha o assunto do edital.');
-        const encontrado = useDisciplinasStore.getState().findTopicById(topicoId);
-        const terminou = estudo && dados.decisao === 'terminei';
-        const hoje = getSaoPauloDateISO();
-        const temQuestoes = dados.questoesCertas + dados.questoesErradas > 0;
-
-        // 1. Sessão, pelo mesmo caminho do restante do app
-        const sessao = await useEstudosStore.getState().addSessao({
-          topico_id: topicoId,
-          tempo_estudado: Math.round(dados.minutos * 60),
-          data_estudo: hoje,
-          ...(meta.origem === 'trilha' ? { comentarios: 'ORIGEM_TRILHA:true' } : {}),
-          ...(temQuestoes
-            ? { questoes_certas: dados.questoesCertas, questoes_erradas: dados.questoesErradas }
-            : {}),
-        });
-
-        // 2. Meta. Os efeitos são gravados junto, para o desfazer funcionar mesmo se algo falhar depois
-        const canceladas = terminou
-          ? metas.filter(
-              m => m.id !== id && m.status === 'pendente' && m.topico_id === topicoId && isMetaDeEstudo(m.modalidade)
-            )
-          : [];
-        const canceladasIds = canceladas.map(m => m.id);
-        const efeitos: EfeitosConclusao = {
-          metasCanceladas: canceladasIds,
-          trilhaMarcada: ehUltimaOcorrencia(meta, metas.filter(m => !canceladasIds.includes(m.id))),
-          ...(estudo && dados.decisao === 'mais_tempo' ? { metaExtraId: crypto.randomUUID() } : {}),
-          ...(terminou && encontrado && !encontrado.topico.concluido
-            ? { topicoConcluido: { disciplinaId: encontrado.disciplina.id, topicoId } }
-            : {}),
-        };
-        let concluida: MetaDiaria;
-        try {
-          const salva = await updateMeta(id, {
-            status: 'concluida',
-            data_conclusao: hoje,
-            sessao_id: sessao.id,
-            topico_id: topicoId,
-            disciplina_id: disciplinaId ?? null,
-            disciplina_nome: encontrado?.disciplina.nome ?? meta.disciplina_nome,
-            efeitos,
-          });
-          if (!salva) throw new Error('A meta já foi concluída em outro lugar.');
-          concluida = salva;
-        } catch (error) {
-          await useEstudosStore.getState().removeSessao(sessao.id);
-          throw error;
-        }
-        if (useEstudosStore.getState().sessaoAtual?.metaId === id) {
-          useEstudosStore.getState().descartarSessao();
-        }
-
-        // 3. Efeitos. A meta já está salva: uma falha aqui avisa, mas não a desfaz
-        let proximas = metas.map(m => (m.id === id ? concluida : m));
-        const falhas: string[] = [];
-        const tentar = async (nome: string, passo: () => Promise<void>) => {
-          try {
-            await passo();
-          } catch (error) {
-            console.error(`Falha ao ${nome}:`, error);
-            falhas.push(nome);
-          }
-        };
-
-        if (efeitos.trilhaMarcada) marcarNaTrilha(meta, true);
-        if (canceladasIds.length) {
-          await tentar('cancelar os estudos pendentes', async () => {
-            await updateStatusMetas(canceladasIds, 'pendente', { status: 'cancelada' });
-            proximas = proximas.map(m => (canceladasIds.includes(m.id) ? { ...m, status: 'cancelada' as const } : m));
-          });
-        }
-        if (efeitos.metaExtraId) {
-          await tentar('criar a meta extra', async () => {
-            const ordens = metas.filter(m => m.data_original === hoje).map(m => m.ordem);
-            const criadas = await createMetas([
-              {
-                ...concluida,
-                id: efeitos.metaExtraId,
-                minutos: dados.minutosExtra ?? meta.minutos,
-                data_original: hoje,
-                data_planejada: hoje,
-                ordem: Math.max(-1, ...ordens) + 1,
-                status: 'pendente',
-                origem: 'extra',
-                chave_origem: null,
-                data_conclusao: null,
-                sessao_id: null,
-                efeitos: null,
-              },
-            ]);
-            proximas = [...proximas, ...criadas];
-          });
-        }
-        if (terminou && encontrado) {
-          if (efeitos.topicoConcluido) {
-            await tentar('marcar o assunto como concluído', () =>
-              useDisciplinasStore.getState().updateTopico(encontrado.disciplina.id, topicoId, { concluido: true })
-            );
-          }
-          const antes = new Set(useRevisoesStore.getState().revisoes.map(r => r.id));
-          await tentar('agendar as revisões', async () => {
-            await scheduleAutoRevisoes({
-              disciplinaId: encontrado.disciplina.id,
-              disciplinaNome: encontrado.disciplina.nome,
-              topicoId,
-              topicoNome: encontrado.topico.titulo,
-              intervals: INTERVALOS_REVISAO,
-            });
-          });
-          const criadas = useRevisoesStore
-            .getState()
-            .revisoes.filter(r => r.topico_id === topicoId && !antes.has(r.id))
-            .map(r => r.id);
-          if (criadas.length) {
-            await tentar('registrar as revisões para desfazer', async () => {
-              const salva = await updateMeta(id, { efeitos: { ...efeitos, revisoesCriadas: criadas } }, 'concluida');
-              if (salva) proximas = proximas.map(m => (m.id === id ? salva : m));
-            });
-          }
-        }
-
-        await aplicar(proximas);
-        if (falhas.length) toast.warning(`Meta concluída, mas não foi possível ${falhas.join(' e ')}.`);
-        else toast.success('Meta concluída!');
-      }),
+    concluirMeta: (id, dados) => executar('Não foi possível concluir a meta.', () => concluir(id, dados)),
 
     desfazerConclusao: (id) =>
       executar('Não foi possível desfazer. Tente de novo.', async () => {
@@ -421,10 +561,15 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           throw new Error('A sessão não foi removida.');
         }
         await updateStatusMetas(canceladas, 'cancelada', { status: 'pendente' });
-        if (efeitos.metaExtraId) await deleteMetasPendentes([efeitos.metaExtraId]);
+        const tirarDaFila = [...(efeitos.metaExtraId ? [efeitos.metaExtraId] : []), ...(efeitos.reposicoes ?? [])];
+        await deleteMetasPendentes(tirarDaFila);
+        if (efeitos.revisaoConcluida && meta.revisao_id) {
+          await useRevisoesStore.getState().updateRevisao(meta.revisao_id, { status: 'pendente', data_conclusao: null as any });
+        }
         if (efeitos.topicoConcluido) {
           const { disciplinaId, topicoId } = efeitos.topicoConcluido;
           await useDisciplinasStore.getState().updateTopico(disciplinaId, topicoId, { concluido: false });
+          marcarAssunto(topicoId, false);
         }
         // Revisões que já foram feitas ficam
         const feitas = new Set(
@@ -446,7 +591,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
 
         await aplicar(
           get()
-            .metas.filter(m => !(m.id === efeitos.metaExtraId && m.status === 'pendente'))
+            .metas.filter(m => !(tirarDaFila.includes(m.id) && m.status === 'pendente'))
             .map(m => {
               if (m.id === id) return salva;
               return canceladas.includes(m.id) && m.status === 'cancelada' ? { ...m, status: 'pendente' as const } : m;
@@ -454,5 +599,67 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         );
         toast.success('Conclusão desfeita.');
       }),
+
+    registrarEstudo: ({ modalidade, ...dados }) =>
+      executar('Não foi possível registrar o estudo.', async () => {
+        const { studyPlanId, motorAtivo } = get();
+        const encontrado = useDisciplinasStore.getState().findTopicById(dados.topico.topicoId);
+        if (!studyPlanId || !encontrado) throw new Error('Escolha o assunto do edital.');
+        const hoje = getSaoPauloDateISO();
+        const [meta] = await createMetas([
+          {
+            study_plan_id: studyPlanId,
+            disciplina_id: encontrado.disciplina.id,
+            topico_id: encontrado.topico.id,
+            disciplina_nome: encontrado.disciplina.nome,
+            titulo: encontrado.topico.titulo,
+            modalidade,
+            minutos: dados.minutos,
+            data_original: hoje,
+            data_planejada: hoje,
+            ordem: 0,
+            status: 'pendente',
+            origem: 'extra',
+            chave_origem: null,
+            data_conclusao: null,
+            sessao_id: null,
+            efeitos: null,
+            ...(motorAtivo ? { presa: false, revisao_id: null } : {}),
+          },
+        ]);
+        set(state => ({ metas: [...state.metas, meta] }));
+        try {
+          await concluir(meta.id, dados);
+        } catch (error) {
+          set(state => ({ metas: state.metas.filter(m => m.id !== meta.id) }));
+          await deleteMetasPendentes([meta.id]);
+          throw error;
+        }
+      }),
+
+    adiantar: (ids, atividades) =>
+      executar('Não foi possível adiantar. Tente de novo.', async () => {
+        const { studyPlanId, metas, ciclo, proximas } = get();
+        if (!studyPlanId) return;
+        const hoje = getSaoPauloDateISO();
+        const escolhidas = new Set(ids);
+        const presas = metas
+          .filter(m => escolhidas.has(m.id) && m.status === 'pendente')
+          .map(m => ({ ...m, data_planejada: hoje, presa: true }));
+        const novas = atividades.map((a, i) => ({ ...metaDoCiclo(a, studyPlanId, i), data_planejada: hoje, presa: true }));
+        // O ciclo só anda pelas etapas seguidas: as que ficaram no meio não perdem a vez
+        const primeiraDeFora = proximas.findIndex(a => !atividades.includes(a));
+        const seguidas = primeiraDeFora < 0 ? proximas : proximas.slice(0, primeiraDeFora);
+        const para = ciclo ? posicaoDepois(ciclo, seguidas) : 0;
+        await gravarPlanejamento(
+          studyPlanId, presas, novas, ciclo && seguidas.length ? { id: ciclo.id, de: ciclo.posicao, para } : null
+        );
+        const porId = new Map(presas.map(m => [m.id, m]));
+        set({ ciclo: ciclo && { ...ciclo, posicao: para } });
+        await aplicar([...metas.map(m => porId.get(m.id) ?? m), ...novas]);
+        toast.success('Atividades trazidas para hoje.');
+      }),
+
+    dispensarAviso: () => set({ aviso: null }),
   };
 });

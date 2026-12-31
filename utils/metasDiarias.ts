@@ -13,6 +13,9 @@ export interface EfeitosConclusao {
     metaExtraId?: string;
     topicoConcluido?: { disciplinaId: string; topicoId: string };
     revisoesCriadas?: string[];
+    /** Exercícios e revisões que entraram na fila ao terminar o assunto. */
+    reposicoes?: string[];
+    revisaoConcluida?: boolean;
     trilhaMarcada?: boolean;
 }
 
@@ -29,7 +32,11 @@ export interface MetaDiaria {
     data_planejada: string;
     ordem: number;
     status: 'pendente' | 'concluida' | 'cancelada';
-    origem: 'trilha' | 'extra';
+    origem: 'trilha' | 'extra' | 'ciclo' | 'reposicao';
+    /** Colocada neste dia pela pessoa: não anda no replanejamento enquanto o dia não passar. */
+    presa?: boolean;
+    /** Revisão agendada que esta meta cumpre. */
+    revisao_id?: string | null;
     chave_origem: string | null;
     data_conclusao: string | null;
     sessao_id: string | null;
@@ -74,6 +81,62 @@ export const compararMetas = (a: MetaDiaria, b: MetaDiaria): number =>
 const minutosValidos = (valor: unknown): number =>
     typeof valor === 'number' && Number.isFinite(valor) && valor > 0 ? valor : 0;
 
+/** O que uma atividade precisa informar para ocupar um dia. */
+export interface Ocupacao {
+    minutos: number;
+    modalidade: ModalidadeMeta;
+    materia: string;
+}
+
+/** Controla o que já ocupa cada dia e diz se mais uma atividade cabe. */
+export function criarAgenda(minutosPorDia: MinutosPorDia | null | undefined, limiteTeoria: number | null) {
+    const capacidade = (data: string) => minutosValidos(minutosPorDia?.[getDiaSemana(data)]);
+    const maiorCapacidade = Math.max(...DIAS.map(dia => minutosValidos(minutosPorDia?.[dia])));
+    const usados = new Map<string, number>();
+    const materiasDeTeoria = new Map<string, Set<string>>();
+
+    const cabe = ({ minutos, modalidade, materia }: Ocupacao, dia: string): boolean => {
+        const ocupado = usados.get(dia) ?? 0;
+        // Maior que qualquer dia: fica sozinha em um dia vazio de maior capacidade
+        const temEspaco = minutos > maiorCapacidade
+            ? capacidade(dia) === maiorCapacidade && ocupado === 0
+            : ocupado + minutos <= capacidade(dia);
+        if (!temEspaco) return false;
+        if (!limiteTeoria || !isMetaDeEstudo(modalidade)) return true;
+        const materias = materiasDeTeoria.get(dia);
+        return !materias || materias.has(materia) || materias.size < limiteTeoria;
+    };
+    const ocupar = ({ minutos, modalidade, materia }: Ocupacao, dia: string) => {
+        usados.set(dia, (usados.get(dia) ?? 0) + minutos);
+        if (isMetaDeEstudo(modalidade)) {
+            materiasDeTeoria.set(dia, (materiasDeTeoria.get(dia) ?? new Set()).add(materia));
+        }
+    };
+    /** Coloca no primeiro dia com espaço a partir de `inicio`. Só chame com alguma capacidade na semana. */
+    const encaixar = (atividade: Ocupacao, inicio: string): string => {
+        let dia = inicio;
+        while (!cabe(atividade, dia)) dia = addDaysISO(dia, 1);
+        ocupar(atividade, dia);
+        return dia;
+    };
+    return { maiorCapacidade, ocupar, encaixar };
+}
+
+export const ocupacaoDaMeta = (meta: MetaDiaria): Ocupacao => ({
+    minutos: meta.minutos,
+    modalidade: meta.modalidade,
+    materia: meta.disciplina_id ?? meta.disciplina_nome,
+});
+
+/** Dia em que a meta ocupa tempo. null quando foi adiantada: é estudo a mais e não empurra o que já estava no dia. */
+export const diaOcupado = (meta: MetaDiaria): string | null => {
+    const dia = meta.status === 'concluida' ? meta.data_conclusao ?? meta.data_planejada : meta.data_planejada;
+    return meta.data_original > dia ? null : dia;
+};
+
+/** Presa vale até o dia dela passar; depois, volta para a fila. */
+const estaPresa = (meta: MetaDiaria, hoje: string) => !!meta.presa && meta.data_planejada >= hoje;
+
 export interface ResultadoReplanejamento {
     metas: MetaDiaria[];
     /** true quando nenhum dia tem minutos: nada é movido e a tela pede as horas. */
@@ -82,11 +145,11 @@ export interface ResultadoReplanejamento {
 
 /**
  * Distribui as metas pendentes a partir de hoje, respeitando os minutos de cada dia.
+ * As presas ocupam o dia delas primeiro; as adiantadas ficam no dia sem gastar o tempo dele.
  *
  * Com `limiteTeoria`, cada dia recebe teoria de no máximo esse número de matérias.
  *
- * O resultado depende só de data_original, ordem e minutos, que não mudam aqui.
- * Por isso rodar duas vezes dá o mesmo resultado.
+ * Rodar duas vezes dá o mesmo resultado: a ordem vem de data_original e ordem, que não mudam aqui.
  */
 export function replanejarMetas(
     metas: MetaDiaria[],
@@ -94,52 +157,25 @@ export function replanejarMetas(
     hoje: string,
     limiteTeoria: number | null = null
 ): ResultadoReplanejamento {
-    const capacidade = (data: string) => minutosValidos(minutosPorDia?.[getDiaSemana(data)]);
-    const maiorCapacidade = Math.max(...DIAS.map(dia => minutosValidos(minutosPorDia?.[dia])));
-    if (maiorCapacidade === 0) return { metas, precisaHoras: true };
+    const agenda = criarAgenda(minutosPorDia, limiteTeoria);
+    if (agenda.maiorCapacidade === 0) return { metas, precisaHoras: true };
 
-    const usados = new Map<string, number>();
-    const exclusivos = new Set<string>();
-    const materiasDeTeoria = new Map<string, Set<string>>();
-    const materiaDe = (meta: MetaDiaria) => meta.disciplina_id ?? meta.disciplina_nome;
-    const cabeNaTeoria = (meta: MetaDiaria, dia: string) => {
-        if (!limiteTeoria || !isMetaDeEstudo(meta.modalidade)) return true;
-        const materias = materiasDeTeoria.get(dia);
-        return !materias || materias.has(materiaDe(meta)) || materias.size < limiteTeoria;
-    };
-    const ocupar = (meta: MetaDiaria, dia: string) => {
-        usados.set(dia, (usados.get(dia) ?? 0) + meta.minutos);
-        if (!isMetaDeEstudo(meta.modalidade)) return;
-        materiasDeTeoria.set(dia, (materiasDeTeoria.get(dia) ?? new Set()).add(materiaDe(meta)));
-    };
     for (const meta of metas) {
-        if (meta.status !== 'concluida') continue;
-        ocupar(meta, meta.data_conclusao ?? meta.data_planejada);
+        const fixa = meta.status === 'concluida' || (meta.status === 'pendente' && estaPresa(meta, hoje));
+        const dia = fixa && diaOcupado(meta);
+        if (dia) agenda.ocupar(ocupacaoDaMeta(meta), dia);
     }
-
     const novaData = new Map<string, string>();
-    const pendentes = metas.filter(m => m.status === 'pendente').sort(compararMetas);
-
-    for (const meta of pendentes) {
-        const grandeDemais = meta.minutos > maiorCapacidade;
-        let dia = meta.data_original > hoje ? meta.data_original : hoje;
-        for (; ; dia = addDaysISO(dia, 1)) {
-            const ocupado = usados.get(dia) ?? 0;
-            const cabe = grandeDemais
-                ? capacidade(dia) === maiorCapacidade && ocupado === 0
-                : !exclusivos.has(dia) && ocupado + meta.minutos <= capacidade(dia);
-            if (cabe && cabeNaTeoria(meta, dia)) break;
-        }
-        ocupar(meta, dia);
-        if (grandeDemais) exclusivos.add(dia);
-        novaData.set(meta.id, dia);
+    for (const meta of metas.filter(m => m.status === 'pendente' && !estaPresa(m, hoje)).sort(compararMetas)) {
+        novaData.set(meta.id, agenda.encaixar(ocupacaoDaMeta(meta), meta.data_original > hoje ? meta.data_original : hoje));
     }
 
     return {
         precisaHoras: false,
         metas: metas.map(meta => {
             const data = novaData.get(meta.id);
-            return data && data !== meta.data_planejada ? { ...meta, data_planejada: data } : meta;
+            if (!data || (data === meta.data_planejada && !meta.presa)) return meta;
+            return { ...meta, data_planejada: data, ...(meta.presa ? { presa: false } : {}) };
         }),
     };
 }
@@ -338,7 +374,7 @@ export function sincronizarComTrilha(params: {
     const removerIds: string[] = [];
     const concluirIds: string[] = [];
     for (const meta of metas) {
-        if (meta.status !== 'pendente' || !meta.chave_origem) continue;
+        if (meta.status !== 'pendente' || meta.origem !== 'trilha' || !meta.chave_origem) continue;
         const { semana, dia, item } = lerChaveOrigem(meta.chave_origem);
         // Semana ausente não prova que o item saiu da trilha (ex.: leitura incompleta)
         if (trilhas[semana] && !naTrilha.has(meta.chave_origem)) removerIds.push(meta.id);

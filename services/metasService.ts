@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { getSaoPauloDateISO } from '../utils/dateUtils';
 import { SEM_CADERNOS, type Cadernos, type MetaDiaria, type NovaMeta } from '../utils/metasDiarias';
 import type { MetaEtapa } from '../utils/progressoEtapas';
 
@@ -85,6 +86,64 @@ export const updateMeta = async (
     return data;
 };
 
+/** O planejamento foi gravado por outra aba ou aparelho antes deste. */
+export class PlanejamentoMudou extends Error {}
+
+/**
+ * Grava datas, metas novas do ciclo e a posição dele de uma vez: ou muda tudo, ou nada.
+ * A posição só anda se ainda for `ciclo.de`.
+ */
+export const gravarPlanejamento = async (
+    studyPlanId: string,
+    alteradas: MetaDiaria[],
+    novas: Array<NovaMeta & { id: string }> = [],
+    ciclo: { id: string; de: number; para: number } | null = null
+): Promise<void> => {
+    if (alteradas.length === 0 && novas.length === 0) return;
+    const { error } = await (supabase as any).rpc('gravar_planejamento', {
+        p_plano: studyPlanId,
+        p_datas: alteradas.map(m => ({ id: m.id, data_planejada: m.data_planejada, presa: !!m.presa })),
+        p_novas: novas,
+        p_ciclo: ciclo?.id ?? null,
+        p_de: ciclo?.de ?? 0,
+        p_para: ciclo?.para ?? 0,
+    });
+    if (!error) return;
+    // 23505: outra aba já pôs um destes assuntos na fila
+    if (error.hint === 'recarregar' || error.code === '23505') throw new PlanejamentoMudou();
+    // Banco ainda sem a migração do motor: grava como antes, uma data por vez
+    if (error.code === 'PGRST202' && novas.length === 0) {
+        await Promise.all(alteradas.map(m => updateMeta(m.id, { data_planejada: m.data_planejada })));
+        return;
+    }
+    throw error;
+};
+
+/** Conclui as metas cuja revisão já foi feita na tela de revisões. */
+export const concluirMetasRevisadas = async (metas: MetaDiaria[]): Promise<MetaDiaria[]> => {
+    const comRevisao = metas.filter(m => m.status === 'pendente' && m.revisao_id);
+    if (comRevisao.length === 0) return metas;
+    const { data, error } = await (supabase as any)
+        .from('revisoes')
+        .select('id, data_conclusao')
+        .in('id', comRevisao.map(m => m.revisao_id))
+        .eq('status', 'concluida');
+    if (error) throw error;
+    const feitas = new Map<string, string | null>(data.map((r: any) => [r.id, r.data_conclusao]));
+    return Promise.all(
+        metas.map(async meta => {
+            if (meta.status !== 'pendente' || !meta.revisao_id || !feitas.has(meta.revisao_id)) return meta;
+            const quando = feitas.get(meta.revisao_id);
+            const salva = await updateMeta(meta.id, {
+                status: 'concluida',
+                data_conclusao: getSaoPauloDateISO(quando ? new Date(quando) : new Date()),
+                efeitos: { revisaoConcluida: true },
+            });
+            return salva ?? meta;
+        })
+    );
+};
+
 /** Regrava metas que já existem, todas de uma vez: ou muda tudo, ou não muda nada. */
 export const regravarMetas = async (metas: MetaDiaria[]): Promise<void> => {
     if (metas.length === 0) return;
@@ -106,5 +165,10 @@ export const updateStatusMetas = async (
 export const deleteMetasPendentes = async (ids: string[]): Promise<void> => {
     if (ids.length === 0) return;
     const { error } = await tabela().delete().in('id', ids).eq('status', 'pendente');
+    if (error) throw error;
+};
+
+export const deleteMetasDaRevisao = async (revisaoId: string): Promise<void> => {
+    const { error } = await tabela().delete().eq('revisao_id', revisaoId).eq('status', 'pendente');
     if (error) throw error;
 };

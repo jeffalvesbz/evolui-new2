@@ -4,6 +4,7 @@ import { Revisao, NivelDificuldade } from '../types';
 import { parseLocalDateISO } from '../utils/dateUtils';
 import { addDays, format, startOfDay, isBefore } from 'date-fns';
 import { getRevisoes, createRevisao, updateRevisaoApi, deleteRevisao } from '../services/geminiService';
+import { deleteMetasDaRevisao } from '../services/metasService';
 import { useEditalStore } from './useEditalStore';
 import { toast } from '../components/Sonner';
 
@@ -84,6 +85,8 @@ export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
   removeRevisao: async (id) => {
     console.log('[useRevisoesStore] removeRevisao chamado com id:', id);
     try {
+      // A atividade da fila sai junto; sem ela, a revisão ainda pode ser excluída
+      await deleteMetasDaRevisao(id).catch(e => console.error('Falha ao tirar a revisão da fila:', e));
       await deleteRevisao(id);
       console.log('[useRevisoesStore] deleteRevisao completado com sucesso');
       set(state => ({ revisoes: state.revisoes.filter(rev => rev.id !== id) }));
