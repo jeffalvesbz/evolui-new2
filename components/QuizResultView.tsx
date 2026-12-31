@@ -27,10 +27,10 @@ export const QuizResultView: React.FC<QuizResultViewProps> = ({ onRestart, onExi
 
     // Mensagem baseada na performance
     const getPerformanceMessage = () => {
-        if (accuracy >= 90) return { text: 'Excelente! 🎉', color: 'text-green-400' };
-        if (accuracy >= 70) return { text: 'Muito Bom! 👏', color: 'text-blue-400' };
-        if (accuracy >= 50) return { text: 'Bom trabalho! 👍', color: 'text-yellow-400' };
-        return { text: 'Continue praticando! 💪', color: 'text-orange-400' };
+        if (accuracy >= 90) return { text: 'Excelente!', color: 'text-success' };
+        if (accuracy >= 70) return { text: 'Muito Bom!', color: 'text-secondary' };
+        if (accuracy >= 50) return { text: 'Bom trabalho!', color: 'text-accent-foreground' };
+        return { text: 'Continue praticando!', color: 'text-accent-foreground' };
     };
 
     const performance = getPerformanceMessage();
@@ -48,7 +48,7 @@ export const QuizResultView: React.FC<QuizResultViewProps> = ({ onRestart, onExi
                     transition={{ delay: 0.2, type: 'spring' }}
                     className="inline-block mb-3"
                 >
-                    <TrophyIcon className="w-16 h-16 text-yellow-400" />
+                    <TrophyIcon className="w-16 h-16 text-accent-foreground" />
                 </motion.div>
 
                 <h2 className="text-2xl font-bold text-foreground mb-1">Questões Concluídas!</h2>
@@ -101,20 +101,20 @@ export const QuizResultView: React.FC<QuizResultViewProps> = ({ onRestart, onExi
                 className="bg-card/60 backdrop-blur-xl rounded-xl p-4 border border-border mb-4"
             >
                 <div className="grid grid-cols-2 gap-2">
-                    <div className="flex items-center justify-between p-2.5 bg-green-500/10 rounded-lg border border-green-500/30">
+                    <div className="flex items-center justify-between p-2.5 bg-success/10 rounded-lg border border-success/30">
                         <div className="flex items-center gap-1.5">
-                            <CheckCircle2Icon className="w-4 h-4 text-green-400" />
+                            <CheckCircle2Icon className="w-4 h-4 text-success" />
                             <span className="text-xs font-medium text-foreground">Acertos</span>
                         </div>
-                        <span className="text-base font-bold text-green-400">{correctAnswers}</span>
+                        <span className="text-base font-bold text-success">{correctAnswers}</span>
                     </div>
 
-                    <div className="flex items-center justify-between p-2.5 bg-red-500/10 rounded-lg border border-red-500/30">
+                    <div className="flex items-center justify-between p-2.5 bg-destructive/10 rounded-lg border border-destructive/30">
                         <div className="flex items-center gap-1.5">
-                            <XCircleIcon className="w-4 h-4 text-red-400" />
+                            <XCircleIcon className="w-4 h-4 text-destructive" />
                             <span className="text-xs font-medium text-foreground">Erros</span>
                         </div>
-                        <span className="text-base font-bold text-red-400">{incorrectAnswers}</span>
+                        <span className="text-base font-bold text-destructive">{incorrectAnswers}</span>
                     </div>
                 </div>
             </motion.div>

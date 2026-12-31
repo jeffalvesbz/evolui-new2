@@ -1,3 +1,4 @@
+import { parseLocalDateISO } from '../utils/dateUtils';
 import React, { useMemo } from 'react';
 import { BellIcon, XIcon, CalendarClockIcon, TargetIcon, AlertTriangleIcon, CheckCircle2Icon } from './icons';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
@@ -38,7 +39,7 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ isOpen, onClose
 
     // Revisões pendentes para hoje
     const revisoesHoje = revisoes.filter(r => {
-      const dataPrevista = startOfDay(new Date(r.data_prevista));
+      const dataPrevista = startOfDay(parseLocalDateISO(r.data_prevista.slice(0, 10)));
       return r.status === 'pendente' && isSameDay(dataPrevista, hoje);
     });
 
@@ -61,7 +62,7 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ isOpen, onClose
 
     // Revisões atrasadas
     const revisoesAtrasadas = revisoes.filter(r => {
-      const dataPrevista = startOfDay(new Date(r.data_prevista));
+      const dataPrevista = startOfDay(parseLocalDateISO(r.data_prevista.slice(0, 10)));
       return (r.status === 'pendente' || r.status === 'atrasada') && isBefore(dataPrevista, hoje);
     });
 
@@ -186,7 +187,7 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ isOpen, onClose
             <div className="p-8 text-center">
               <CheckCircle2Icon className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm text-muted-foreground">Nenhuma notificação no momento</p>
-              <p className="text-xs text-muted-foreground mt-1">Você está em dia! 🎉</p>
+              <p className="text-xs text-muted-foreground mt-1">Você está em dia!</p>
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -194,11 +195,11 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ isOpen, onClose
                 const getIcon = () => {
                   switch (notif.type) {
                     case 'atrasada':
-                      return <AlertTriangleIcon className="h-5 w-5 text-red-500" />;
+                      return <AlertTriangleIcon className="h-5 w-5 text-destructive" />;
                     case 'revisao':
                       return <CalendarClockIcon className="h-5 w-5 text-primary" />;
                     case 'meta':
-                      return <TargetIcon className="h-5 w-5 text-yellow-500" />;
+                      return <TargetIcon className="h-5 w-5 text-accent-foreground" />;
                     default:
                       return <BellIcon className="h-5 w-5 text-muted-foreground" />;
                   }
@@ -207,11 +208,11 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ isOpen, onClose
                 const getBgColor = () => {
                   switch (notif.type) {
                     case 'atrasada':
-                      return 'bg-red-500/10';
+                      return 'bg-destructive/10';
                     case 'revisao':
                       return 'bg-primary/10';
                     case 'meta':
-                      return 'bg-yellow-500/10';
+                      return 'bg-accent';
                     default:
                       return 'bg-muted/30';
                   }

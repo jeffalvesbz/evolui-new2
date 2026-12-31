@@ -27,11 +27,11 @@ const HistoryItem: React.FC<HistoryItemProps> = ({ item, onEdit, onDelete }) => 
     };
 
     const getOrigemColor = (origem: string | undefined, type: string) => {
-        if (type === 'simulado') return 'text-purple-600 dark:text-purple-400';
-        if (origem === 'ciclo_estudos') return 'text-emerald-600 dark:text-emerald-400';
-        if (origem === 'trilha') return 'text-amber-600 dark:text-amber-400';
-        if (origem === 'timer') return 'text-cyan-600 dark:text-cyan-400';
-        return 'text-blue-600 dark:text-blue-400';
+        if (type === 'simulado') return 'text-secondary ';
+        if (origem === 'ciclo_estudos') return 'text-success ';
+        if (origem === 'trilha') return 'text-accent-foreground ';
+        if (origem === 'timer') return 'text-secondary ';
+        return 'text-secondary ';
     };
 
     return (
@@ -64,7 +64,7 @@ const HistoryItem: React.FC<HistoryItemProps> = ({ item, onEdit, onDelete }) => 
                         {item.type === 'simulado' && item.precisao !== undefined && (
                             <>
                                 <span>·</span>
-                                <span className={item.precisao >= 70 ? "text-emerald-600 font-medium" : "text-amber-600 font-medium"}>
+                                <span className={item.precisao >= 70 ? "text-success font-medium" : "text-accent-foreground font-medium"}>
                                     {item.precisao}%
                                 </span>
                             </>
@@ -89,10 +89,10 @@ const HistoryItem: React.FC<HistoryItemProps> = ({ item, onEdit, onDelete }) => 
                                 item.type === 'estudo' ? item.disciplina || 'Estudo' : item.nome || 'Simulado'
                             )
                         }
-                        className="p-1.5 rounded hover:bg-red-500/10 transition-colors"
+                        className="p-1.5 rounded hover:bg-destructive/10 transition-colors"
                         title="Excluir"
                     >
-                        <Trash2Icon className="w-3.5 h-3.5 text-red-500" />
+                        <Trash2Icon className="w-3.5 h-3.5 text-destructive" />
                     </button>
                 </div>
             </div>

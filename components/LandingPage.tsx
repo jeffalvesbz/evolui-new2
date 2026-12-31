@@ -1,518 +1,154 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDownIcon, CheckIcon, PlayIcon } from './icons';
 import { LoginPage } from './LoginPage';
+import { Marca } from './Marca';
 import { PricingSection } from './PricingSection';
-import {
-    CheckCircle2Icon,
-    BrainCircuitIcon,
-    BarChart3Icon,
-    XCircleIcon,
-    ArrowRightIcon,
-    LandmarkIcon,
-    XIcon,
-    LayoutDashboardIcon,
-    TimerIcon,
-    SparklesIcon,
-    LockIcon,
-    Volume2Icon,
-    VolumeXIcon,
-    UsersIcon,
-    StarIcon,
-    ChevronDownIcon,
-    MessageCircleIcon,
-    MailIcon
-} from './icons';
+import { Button } from './ui/Button';
 
-// --- Animations ---
-const fadeInUp = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-};
+const PASSOS = [
+  { titulo: 'Cadastre o edital', texto: 'Cole as disciplinas e os assuntos. O Eleva mostra quanto já foi coberto e quanto falta.' },
+  { titulo: 'Diga quanto tempo tem', texto: 'Informe os minutos de cada dia da semana. Zero minuto é folga, e a trilha respeita isso.' },
+  { titulo: 'Siga a fila', texto: 'Abra o app e estude a primeira meta. O que atrasar volta para o começo da fila no dia seguinte.' },
+];
 
-const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { staggerChildren: 0.1 }
-    }
-};
+const RECURSOS = [
+  { titulo: 'Revisões agendadas', texto: 'Ao fechar um assunto, as revisões dele entram no calendário em intervalos crescentes.' },
+  { titulo: 'Questões e simulados', texto: 'Gere questões sobre qualquer assunto do edital e acompanhe seu acerto por disciplina.' },
+  { titulo: 'Flashcards', texto: 'Crie os seus, importe uma lista ou gere com IA a partir do seu material.' },
+  { titulo: 'Redação corrigida', texto: 'Envie o texto ou uma foto e receba a nota por critério, com os trechos comentados.' },
+  { titulo: 'Caderno de erros', texto: 'Guarde o que errou, com o motivo, e revise antes da prova.' },
+  { titulo: 'Cronômetro e pomodoro', texto: 'O tempo estudado vai direto para o histórico, sem planilha.' },
+];
 
-// --- Sub-Components ---
+const DUVIDAS = [
+  { p: 'É grátis mesmo?', r: 'O plano grátis inclui um edital, flashcards manuais e o painel básico, sem cartão. Os planos pagos aumentam os limites de editais e de IA. A trilha e a fila de metas fazem parte do Premium.' },
+  { p: 'Serve para qual concurso?', r: 'Para qualquer um. Você cadastra o edital que quiser, e também dá para usar em vestibular, residência ou certificação.' },
+  { p: 'E se eu perder um dia?', r: 'As metas atrasadas entram primeiro no dia seguinte, e o que não couber passa para o próximo dia com espaço.' },
+  { p: 'Como funcionam as revisões?', r: 'Por repetição espaçada: cada revisão marca a próxima um pouco mais longe, para você rever antes de esquecer.' },
+  { p: 'Posso cancelar quando quiser?', r: 'Pode. Não há fidelidade nem multa.' },
+];
 
-const PainItem = ({ text }: { text: string }) => (
-    <motion.li variants={fadeInUp} className="flex items-start gap-4 p-4 rounded-xl bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 transition-colors">
-        <XCircleIcon className="w-6 h-6 text-red-500 shrink-0 mt-0.5" />
-        <span className="text-lg text-red-100/80">{text}</span>
-    </motion.li>
+/** Prévia ilustrativa da tela Hoje. */
+const Previa: React.FC = () => (
+  <div aria-hidden className="select-none">
+    <div className="rounded-3xl bg-card p-3 text-foreground sm:p-4">
+      <p className="px-3 pb-3 pt-1 font-display text-lg font-semibold">Terça-feira, 12 de março</p>
+      <div className="rounded-2xl bg-mata p-6 text-mata-foreground">
+        <p className="text-sm text-mata-foreground/80"><span className="font-semibold text-mata-foreground">Próxima</span>&ensp;Direito Constitucional</p>
+        <p className="mt-2 font-display text-2xl font-bold leading-snug"><span className="grifo">Controle de constitucionalidade</span></p>
+        <p className="mt-3 text-sm text-mata-foreground/80">Teoria&ensp;1h&ensp;70% de acertos</p>
+        <span className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-marca px-4 font-semibold text-marca-foreground"><PlayIcon className="h-4 w-4" weight="fill" />Iniciar</span>
+      </div>
+      <ul className="px-3">
+        {[['Crase', 'Português, exercícios, 45min', false], ['Lei 8.112, arts. 1º a 30', 'Administrativo, lei seca, 30min', false], ['Porcentagem', 'Matemática, revisão, 20min', true]].map(([t, d, ok]) => (
+          <li key={t as string} className="flex items-center gap-3 border-b border-border py-3 last:border-0">
+            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${ok ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/50'}`}>
+              {ok && <CheckIcon className="h-3.5 w-3.5" weight="bold" />}
+            </span>
+            <span className="min-w-0"><span className={`block font-semibold ${ok ? 'text-muted-foreground line-through' : ''}`}>{t}</span><span className="block text-sm text-muted-foreground">{d}</span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
 );
-
-const SolutionCard = ({ icon: Icon, title, description }: { icon: any, title: string, description: string }) => (
-    <motion.div
-        whileHover={{ y: -5 }}
-        className="p-8 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/30 transition-all duration-300 relative overflow-hidden group"
-    >
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-            <Icon className="w-7 h-7 text-primary" />
-        </div>
-        <h3 className="text-2xl font-bold mb-3 text-white">{title}</h3>
-        <p className="text-muted-foreground leading-relaxed">{description}</p>
-    </motion.div>
-);
-
-const TestimonialCard = ({ name, role, text, avatar }: { name: string, role: string, text: string, avatar: string }) => (
-    <motion.div
-        whileHover={{ y: -3 }}
-        className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-primary/20 transition-all"
-    >
-        <div className="flex items-center gap-1 mb-4">
-            {[...Array(5)].map((_, i) => (
-                <StarIcon key={i} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-            ))}
-        </div>
-        <p className="text-muted-foreground mb-6 leading-relaxed italic">"{text}"</p>
-        <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
-                {avatar}
-            </div>
-            <div>
-                <p className="font-semibold text-white text-sm">{name}</p>
-                <p className="text-xs text-muted-foreground">{role}</p>
-            </div>
-        </div>
-    </motion.div>
-);
-
-const FAQItem = ({ question, answer }: { question: string, answer: string }) => {
-    const [isOpen, setIsOpen] = React.useState(false);
-    return (
-        <div className="border-b border-white/10">
-            <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-full py-5 flex items-center justify-between text-left hover:text-primary transition-colors"
-            >
-                <span className="font-medium text-lg">{question}</span>
-                <ChevronDownIcon className={`w-5 h-5 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-            </button>
-            <AnimatePresence>
-                {isOpen && (
-                    <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="overflow-hidden"
-                    >
-                        <p className="pb-5 text-muted-foreground leading-relaxed">{answer}</p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
-    );
-};
 
 export const LandingPage: React.FC = () => {
-    const [showLogin, setShowLogin] = useState(false);
-    const [initialAuthMode, setInitialAuthMode] = useState<'login' | 'signup'>('login');
-    const [isMuted, setIsMuted] = useState(true);
-    const navigate = useNavigate();
-    const location = useLocation();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const cadastrar = () => navigate('/signup');
 
-    // Sincronizar URL com o estado do modal
-    useEffect(() => {
-        if (location.pathname === '/signup' || location.pathname === '/cadastro') {
-            setInitialAuthMode('signup');
-            setShowLogin(true);
-        } else if (location.pathname === '/login') {
-            setInitialAuthMode('login');
-            setShowLogin(true);
-        } else {
-            setShowLogin(false);
-        }
-    }, [location.pathname]);
+  if (pathname === '/login') return <LoginPage key="login" initialAuthMode="login" onVoltar={() => navigate('/')} />;
+  if (pathname === '/signup' || pathname === '/cadastro') return <LoginPage key="signup" initialAuthMode="signup" onVoltar={() => navigate('/')} />;
 
-    const handleSignupClick = () => {
-        navigate('/signup');
-    };
-
-    const handleLoginClick = () => {
-        navigate('/login');
-    };
-
-    const handleCloseModal = () => {
-        setShowLogin(false);
-        navigate('/');
-    };
-
-    return (
-        <div className="min-h-screen bg-[#0A0A0B] text-foreground font-body overflow-x-hidden selection:bg-primary/30">
-
-            {/* Background Grid Pattern */}
-            <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03]" style={{
-                backgroundImage: 'linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px)',
-                backgroundSize: '40px 40px'
-            }} />
-
-            {/* Navbar (Minimalist) */}
-            <nav className="fixed top-0 inset-x-0 z-50 h-20 border-b border-white/5 bg-[#0A0A0B]/80 backdrop-blur-md">
-                <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-                            <LandmarkIcon className="w-6 h-6 text-black" />
-                        </div>
-                        <span className="font-display font-bold text-2xl tracking-tight">Eleva</span>
-                    </div>
-                    {/* Login CTA only - No Menu */}
-                    <button
-                        onClick={handleLoginClick}
-                        className="text-sm font-medium text-muted-foreground hover:text-white transition-colors"
-                    >
-                        Já tenho conta
-                    </button>
-                </div>
-            </nav>
-
-            <main className="relative z-10 pt-20">
-
-                {/* 🔵 HERO SECTION */}
-                <section className="pt-24 pb-32 px-6 relative overflow-hidden">
-                    {/* Glow Effects */}
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-primary/20 blur-[120px] rounded-full opacity-30 -z-10" />
-
-                    <div className="max-w-4xl mx-auto text-center space-y-8">
-                        <motion.div
-                            initial="hidden"
-                            animate="visible"
-                            variants={staggerContainer}
-                            className="space-y-8"
-                        >
-                            <motion.h1 variants={fadeInUp} className="text-5xl sm:text-6xl md:text-7xl font-display font-bold leading-[1.1] tracking-tight">
-                                Pare de estudar <br />
-                                <span className="text-primary">sem método.</span>
-                            </motion.h1>
-
-                            <motion.p variants={fadeInUp} className="text-xl sm:text-2xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                                Organize seus estudos em um só lugar com o Eleva. Flashcards inteligentes, quizzes e organização diária para quem estuda sério.
-                            </motion.p>
-
-                            <motion.div variants={fadeInUp} className="flex flex-col items-center gap-4">
-                                <button
-                                    onClick={handleSignupClick}
-                                    className="group relative px-8 py-4 bg-white text-black text-lg font-bold rounded-full shadow-[0_0_40px_-10px_rgba(255,255,255,0.3)] hover:shadow-[0_0_60px_-10px_rgba(255,255,255,0.4)] hover:scale-105 transition-all duration-300 flex items-center gap-3"
-                                >
-                                    👉 Criar meu plano de estudos grátis
-                                    <div className="absolute inset-0 rounded-full border border-black/10" />
-                                </button>
-                                <p className="text-sm text-muted-foreground/60">Sem cartão. Sem compromisso.</p>
-
-                                {/* Social Proof */}
-                                <div className="flex items-center gap-2 mt-4 py-2 px-4 rounded-full bg-white/5 border border-white/10">
-                                    <div className="flex -space-x-2">
-                                        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-[#0A0A0B] flex items-center justify-center text-[10px] font-bold text-white">M</div>
-                                        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-green-500 to-green-600 border-2 border-[#0A0A0B] flex items-center justify-center text-[10px] font-bold text-white">L</div>
-                                        <div className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-[#0A0A0B] flex items-center justify-center text-[10px] font-bold text-white">A</div>
-                                    </div>
-                                    <span className="text-xs text-muted-foreground">+500 estudantes já usam o Eleva</span>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-                    </div>
-                </section>
-
-                {/* 🎥 VÍDEO DEMO */}
-                <section className="py-12 px-6">
-                    <div className="max-w-6xl mx-auto">
-                        <motion.div
-                            initial={{ opacity: 0, y: 40 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true, margin: "-100px" }}
-                            transition={{ duration: 0.8 }}
-                            className="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-primary/20 bg-[#0F0F11]"
-                        >
-                            {/* Browser Header Mockup */}
-                            <div className="h-10 bg-white/5 border-b border-white/5 flex items-center px-4 gap-2">
-                                <div className="w-3 h-3 rounded-full bg-red-500/50" />
-                                <div className="w-3 h-3 rounded-full bg-yellow-500/50" />
-                                <div className="w-3 h-3 rounded-full bg-green-500/50" />
-                                <div className="ml-4 px-3 py-1 bg-black/50 rounded-md text-[10px] text-muted-foreground font-mono flex items-center gap-1">
-                                    <LockIcon className="w-3 h-3" />
-                                    meueleva.com
-                                </div>
-                            </div>
-
-                            {/* Video Container */}
-                            <div className="relative aspect-video bg-black/50 overflow-hidden group">
-                                <video
-                                    src="/dashboard-demo.mp4"
-                                    autoPlay
-                                    loop
-                                    muted={isMuted}
-                                    playsInline
-                                    className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity duration-500"
-                                />
-
-                                {/* Sound Toggle */}
-                                <button
-                                    onClick={() => setIsMuted(!isMuted)}
-                                    className="absolute bottom-4 right-4 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white/70 hover:text-white backdrop-blur-sm transition-all z-20"
-                                >
-                                    {isMuted ? <VolumeXIcon className="w-5 h-5" /> : <Volume2Icon className="w-5 h-5" />}
-                                </button>
-
-                                {/* Overlay Gradient for smoother blend */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B] via-transparent to-transparent opacity-20 pointer-events-none" />
-                            </div>
-                        </motion.div>
-                    </div>
-                </section>
-
-                {/* 🟣 BLOCO DE DOR (Identificação) */}
-                <section className="py-24 px-6 bg-gradient-to-b from-transparent to-black/40 border-y border-white/5">
-                    <div className="max-w-3xl mx-auto">
-                        <div className="text-center mb-12">
-                            <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
-                                Se você estuda, mas sente que não evolui...
-                            </h2>
-                            <p className="text-muted-foreground">Isso soa familiar?</p>
-                        </div>
-
-                        <ul className="space-y-4 max-w-2xl mx-auto mb-12">
-                            <PainItem text="Estuda muito e esquece rápido" />
-                            <PainItem text="Não sabe o que revisar hoje" />
-                            <PainItem text="Perde tempo organizando planilhas" />
-                            <PainItem text="Falta constância e motivação" />
-                        </ul>
-
-                        <div className="text-center p-8 bg-gradient-to-b from-white/5 to-transparent rounded-2xl border border-white/10">
-                            <p className="text-2xl font-medium text-white mb-2">O problema não é falta de esforço.</p>
-                            <p className="text-xl text-primary font-bold">É falta de método.</p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* 🟢 BLOCO DE SOLUÇÃO (O Eleva) */}
-                <section className="py-32 px-6 text-center">
-                    <div className="mb-16">
-                        <span className="inline-block py-1 px-3 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-bold mb-6">
-                            A SOLUÇÃO
-                        </span>
-                        <h2 className="text-4xl md:text-5xl font-display font-bold">
-                            O Eleva resolve isso pra você
-                        </h2>
-                    </div>
-
-                    <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-6 text-left">
-                        <SolutionCard
-                            icon={LayoutDashboardIcon}
-                            title="Organização automática"
-                            description="Tudo em um só lugar. Cronograma, materiais e metas organizados automaticamente, sem bagunça."
-                        />
-                        <SolutionCard
-                            icon={BrainCircuitIcon}
-                            title="Revisão inteligente"
-                            description="Você revisa apenas o que precisa. Nosso algoritmo garante que você não esqueça o conteúdo."
-                        />
-                        <SolutionCard
-                            icon={BarChart3Icon}
-                            title="Progresso visível"
-                            description="Saiba exatamente onde está evoluindo com métricas claras de desempenho e constância."
-                        />
-                    </div>
-                </section>
-
-                {/* 🟠 BLOCO DE PROVA */}
-                <section className="py-24 px-6 bg-[#0F0F11] border-t border-white/5">
-                    <div className="max-w-4xl mx-auto text-center space-y-8">
-                        <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-white/5 border border-white/10 mb-4">
-                            <SparklesIcon className="w-6 h-6 text-yellow-500 mr-2" />
-                            <span className="text-lg font-medium text-white">Metodologia comprovada</span>
-                        </div>
-
-                        <h2 className="text-3xl md:text-4xl font-display font-bold text-white">
-                            Feito para quem leva os estudos a sério
-                        </h2>
-
-                        <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-                            O Eleva foi criado para estudantes e concurseiros que querem
-                            <span className="text-white font-semibold"> constância, clareza e evolução real </span>
-                            — sem perder tempo com planilhas ou métodos confusos.
-                        </p>
-                    </div>
-                </section>
-
-                {/* 🔵 BLOCO DE CTA FORTE */}
-                <section className="py-32 px-6 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent opacity-50" />
-
-                    <div className="max-w-3xl mx-auto text-center relative z-10 p-12 rounded-3xl border border-white/10 bg-black/40 backdrop-blur-sm">
-                        <h2 className="text-4xl md:text-5xl font-display font-bold mb-8">
-                            Comece hoje. É grátis.
-                        </h2>
-
-                        <div className="flex flex-col items-center gap-4">
-                            <button
-                                onClick={handleSignupClick}
-                                className="w-full sm:w-auto px-12 py-5 bg-primary hover:bg-primary-dark text-primary-foreground text-xl font-bold rounded-xl shadow-xl shadow-primary/20 hover:scale-105 transition-all duration-300 active:scale-95"
-                            >
-                                👉 Criar conta gratuita
-                            </button>
-                            <p className="text-sm text-muted-foreground flex items-center gap-2">
-                                <TimerIcon className="w-4 h-4" />
-                                Leva menos de 1 minuto
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* 🔴 BLOCO FINAL (Urgência Suave) */}
-                <section className="pb-16 px-6 text-center">
-                    <div className="max-w-2xl mx-auto">
-                        <p className="text-lg text-muted-foreground mb-6">
-                            Quanto mais você adia, mais tempo perde estudando do jeito errado.
-                        </p>
-                        <button
-                            onClick={handleSignupClick}
-                            className="text-white hover:text-primary font-medium border-b border-transparent hover:border-primary transition-all pb-0.5"
-                        >
-                            Comece agora. Criar conta no Eleva →
-                        </button>
-                    </div>
-                </section>
-
-                {/* ⭐ DEPOIMENTOS */}
-                <section className="py-24 px-6 bg-gradient-to-b from-transparent to-black/20">
-                    <div className="max-w-6xl mx-auto">
-                        <div className="text-center mb-16">
-                            <span className="inline-block py-1 px-3 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-sm font-bold mb-6">
-                                DEPOIMENTOS
-                            </span>
-                            <h2 className="text-3xl md:text-4xl font-display font-bold">
-                                O que dizem sobre o Eleva
-                            </h2>
-                        </div>
-
-                        <div className="grid md:grid-cols-3 gap-6">
-                            <TestimonialCard
-                                name="Mariana S."
-                                role="Aprovada no TRF3"
-                                text="Finalmente parei de esquecer o que estudava. O sistema de revisão do Eleva mudou minha rotina completamente."
-                                avatar="M"
-                            />
-                            <TestimonialCard
-                                name="Lucas P."
-                                role="Estudante de Medicina"
-                                text="Uso os flashcards todo dia. Em 3 meses, minha retenção de conteúdo aumentou absurdamente. Recomendo demais!"
-                                avatar="L"
-                            />
-                            <TestimonialCard
-                                name="Ana C."
-                                role="Concurseira - Área Fiscal"
-                                text="O dashboard me mostra exatamente onde preciso focar. Parei de perder tempo estudando o que já sei."
-                                avatar="A"
-                            />
-                        </div>
-                    </div>
-                </section>
-
-
-                {/* 💲 PREÇOS */}
-                <PricingSection />
-
-                {/* ❓ FAQ */}
-                <section className="py-24 px-6">
-                    <div className="max-w-3xl mx-auto">
-                        <div className="text-center mb-16">
-                            <h2 className="text-3xl md:text-4xl font-display font-bold">
-                                Perguntas Frequentes
-                            </h2>
-                        </div>
-
-                        <div className="space-y-2">
-                            <FAQItem
-                                question="É realmente grátis?"
-                                answer="Sim! O plano gratuito inclui acesso ao dashboard, flashcards manuais, e organização básica. Você pode usar sem pagar nada e fazer upgrade quando quiser mais recursos."
-                            />
-                            <FAQItem
-                                question="Funciona para qual tipo de estudo?"
-                                answer="O Eleva foi feito para concurseiros, estudantes de medicina, direito, e qualquer pessoa que precisa memorizar grandes volumes de conteúdo. Funciona para qualquer área!"
-                            />
-                            <FAQItem
-                                question="Posso cancelar a qualquer momento?"
-                                answer="Com certeza! Não há fidelidade ou multa. Você pode cancelar seu plano Pro ou Premium quando quiser, sem burocracia."
-                            />
-                            <FAQItem
-                                question="Como funciona o sistema de revisão?"
-                                answer="Usamos repetição espaçada (spaced repetition), o mesmo método usado por poliglotas e aprovados em concursos difíceis. O sistema calcula automaticamente quando você deve revisar cada conteúdo."
-                            />
-                            <FAQItem
-                                question="Meus dados estão seguros?"
-                                answer="Sim! Usamos criptografia de ponta a ponta e seus dados ficam armazenados em servidores seguros. Nunca compartilhamos suas informações com terceiros."
-                            />
-                        </div>
-                    </div>
-                </section>
-
-                {/* 🦶 FOOTER */}
-                <footer className="py-12 px-6 border-t border-white/5 bg-[#0A0A0B]">
-                    <div className="max-w-6xl mx-auto">
-                        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                            <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-                                    <LandmarkIcon className="w-4 h-4 text-black" />
-                                </div>
-                                <span className="font-display font-bold text-lg">Eleva</span>
-                            </div>
-
-                            <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                                <a href="#" className="hover:text-white transition-colors">Termos de Uso</a>
-                                <a href="#" className="hover:text-white transition-colors">Política de Privacidade</a>
-                                <a href="mailto:suporte@meueleva.com" className="hover:text-white transition-colors flex items-center gap-1">
-                                    <MailIcon className="w-4 h-4" />
-                                    suporte@meueleva.com
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="mt-8 pt-8 border-t border-white/5 text-center text-xs text-muted-foreground">
-                            © {new Date().getFullYear()} Eleva. Todos os direitos reservados.
-                        </div>
-                    </div>
-                </footer>
-
-                {/* Login Modal Overlay */}
-                <AnimatePresence>
-                    {showLogin && (
-                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={handleCloseModal}
-                                className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-                            />
-
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                                className="relative z-10 w-full max-w-md"
-                            >
-                                <button
-                                    onClick={handleCloseModal}
-                                    className="absolute -top-12 right-0 p-2 text-white/50 hover:text-white transition-colors"
-                                >
-                                    <XIcon className="w-6 h-6" />
-                                </button>
-                                <LoginPage initialAuthMode={initialAuthMode} />
-                            </motion.div>
-                        </div>
-                    )}
-                </AnimatePresence>
-            </main>
+  return (
+    <div className="min-h-dvh bg-background text-foreground">
+      <div className="bg-mata text-mata-foreground">
+        <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+          <Marca />
+          <nav className="flex items-center gap-2">
+            <a href="#planos" className="hidden h-11 items-center px-4 text-mata-foreground/85 hover:text-mata-foreground sm:flex">Planos</a>
+            <Button variant="ghost" className="border border-mata-foreground/30 text-mata-foreground hover:bg-mata-foreground/10" onClick={() => navigate('/login')}>Entrar</Button>
+          </nav>
+        </header>
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pb-28 lg:pt-16">
+          <div>
+            <h1 className="text-[clamp(2.6rem,6.5vw,4.6rem)] font-bold leading-[1.08]">
+              Saiba o que <span className="grifo">estudar agora</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-mata-foreground/85 sm:text-xl">
+              O Eleva transforma o edital em uma fila de metas por dia. Atrasou? Ele replaneja sozinho, dentro do tempo que você tem.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Button size="lg" variant="marca" onClick={cadastrar}>Criar conta grátis</Button>
+              <span className="text-mata-foreground/75">Não pede cartão</span>
+            </div>
+          </div>
+          <Previa />
         </div>
-    );
+      </div>
+
+      <main>
+        <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+          <h2 className="text-3xl font-bold sm:text-4xl">Do edital à meta de hoje</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            {PASSOS.map((passo, i) => (
+              <li key={passo.titulo} className="border-t-2 border-foreground pt-5">
+                <p className="font-display text-xl font-semibold">{i + 1}. {passo.titulo}</p>
+                <p className="mt-2 text-lg leading-relaxed text-muted-foreground">{passo.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="border-y border-border bg-card">
+          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_2fr]">
+            <h2 className="text-3xl font-bold sm:text-4xl">O resto do estudo no mesmo lugar</h2>
+            <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+              {RECURSOS.map(({ titulo, texto }) => (
+                <div key={titulo}>
+                  <dt className="font-display text-xl font-semibold">{titulo}</dt>
+                  <dd className="mt-1.5 leading-relaxed text-muted-foreground">{texto}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <PricingSection onSelect={cadastrar} />
+
+        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 sm:px-8 lg:grid-cols-[1fr_2fr]">
+          <h2 className="text-3xl font-bold sm:text-4xl">Dúvidas comuns</h2>
+          <div className="divide-y divide-border border-y border-border">
+            {DUVIDAS.map(({ p, r }) => (
+              <details key={p} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                  {p}
+                  <ChevronDownIcon className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="pb-5 leading-relaxed text-muted-foreground">{r}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-mata text-mata-foreground">
+        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-6 border-b border-mata-foreground/20 pb-10">
+            <p className="font-display text-2xl font-bold sm:text-3xl">Sua primeira meta pode ser hoje.</p>
+            <Button size="lg" variant="marca" onClick={cadastrar}>Criar conta grátis</Button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-8 text-mata-foreground/80">
+            <Marca />
+            <a href="mailto:suporte@meueleva.com" className="hover:text-mata-foreground">suporte@meueleva.com</a>
+            <span>© {new Date().getFullYear()} Eleva</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
 };
 
 export default LandingPage;

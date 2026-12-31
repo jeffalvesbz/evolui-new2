@@ -66,7 +66,7 @@ const TopicPreviewOverlay: React.FC<TopicPreviewOverlayProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4 py-6 sm:px-6"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-[#06140f]/60 px-4 py-6 sm:px-6"
       onMouseEnter={onKeepOpen}
       onMouseLeave={onScheduleClose}
       onClick={handleOverlayClick}
@@ -98,7 +98,7 @@ const TopicPreviewOverlay: React.FC<TopicPreviewOverlayProps> = ({
                 Dificuldade: {data.topic.nivelDificuldade || 'N/A'}
               </span>
               {data.topic.concluidoNaTrilha && (
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">Concluído na trilha</span>
+                <span className="rounded-full bg-success/15 px-2.5 py-1 font-semibold text-success">Concluído na trilha</span>
               )}
             </div>
             <div className="space-y-3">

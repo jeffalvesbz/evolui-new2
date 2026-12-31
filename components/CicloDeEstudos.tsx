@@ -37,7 +37,7 @@ const formatTime = (seconds: number) => {
     return `${m}min`;
 };
 
-const COLORS = ['#3B82F6', '#22C55E', '#F97316', '#A855F7', '#EC4899', '#6366F1', '#F59E0B'];
+const COLORS = ['#0c8a68', '#cf9200', '#2c6db3', '#d1573a', '#7a5bb5', '#5f8f1f', '#c2477f'];
 
 // Tooltip customizado para o gráfico de distribuição de tempo
 const CustomPieTooltip = ({ active, payload }: any) => {
@@ -48,8 +48,8 @@ const CustomPieTooltip = ({ active, payload }: any) => {
         <div
             className="recharts-custom-tooltip"
             style={{
-                backgroundColor: 'rgba(15, 23, 42, 0.98)',
-                border: '1px solid rgba(255, 255, 255, 0.3)',
+                backgroundColor: 'var(--color-card)',
+                border: '1px solid var(--color-border)',
                 borderRadius: '0.75rem',
                 padding: '12px 16px',
                 boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2)',
@@ -57,7 +57,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
             }}
         >
             <p style={{
-                color: '#ffffff',
+                color: 'var(--color-foreground)',
                 margin: '0 0 8px 0',
                 fontWeight: 600,
                 fontSize: '0.875rem',
@@ -66,7 +66,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
                 {data.name}
             </p>
             <p style={{
-                color: '#e2e8f0',
+                color: 'var(--color-muted-foreground)',
                 margin: '0',
                 fontSize: '0.875rem',
                 opacity: 0.9,
@@ -114,9 +114,9 @@ const SortableSessaoItemComponent: React.FC<{
             ref={setNodeRef}
             style={style}
             className={`p-4 flex items-center justify-between group transition-all duration-300 ${isConcluido
-                ? 'bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500'
+                ? 'bg-success/10 border-l-4 border-success'
                 : isParcial
-                    ? 'bg-orange-50/50 dark:bg-orange-900/10 border-l-4 border-orange-400'
+                    ? 'bg-accent border-l-4 border-marca'
                     : isNext
                         ? 'bg-primary/10 border-l-4 border-primary'
                         : ''
@@ -127,9 +127,9 @@ const SortableSessaoItemComponent: React.FC<{
                     <GripVerticalIcon className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <span className={`text-sm font-bold w-8 h-8 flex items-center justify-center rounded-full transition-all duration-300 ${isConcluido
-                    ? 'bg-green-500 dark:bg-green-600 text-white'
+                    ? 'bg-success text-white dark:text-background'
                     : isParcial
-                        ? 'bg-orange-400 dark:bg-orange-500 text-white'
+                        ? 'bg-marca text-marca-foreground'
                         : 'bg-muted/50 text-muted-foreground'
                     }`}>
                     {isConcluido ? <CheckCircle2Icon className="w-4 h-4" /> : isParcial ? <ClockIcon className="w-4 h-4" /> : index + 1}
@@ -137,9 +137,9 @@ const SortableSessaoItemComponent: React.FC<{
                 <div className="flex-1">
                     <div className="flex items-center gap-2">
                         <p className={`font-semibold transition-all duration-300 ${isConcluido
-                            ? 'text-green-600 dark:text-green-400 line-through'
+                            ? 'text-success line-through'
                             : isParcial
-                                ? 'text-orange-500 dark:text-orange-400'
+                                ? 'text-accent-foreground '
                                 : 'text-foreground'
                             }`}>
                             {disciplinaNome}
@@ -151,7 +151,7 @@ const SortableSessaoItemComponent: React.FC<{
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0.8 }}
                                     transition={{ duration: 0.3, ease: "easeOut" }}
-                                    className="text-xs px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 font-medium flex items-center gap-1"
+                                    className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success font-medium flex items-center gap-1"
                                 >
                                     <CheckCircle2Icon className="w-3 h-3" />
                                     Concluída
@@ -163,7 +163,7 @@ const SortableSessaoItemComponent: React.FC<{
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0.8 }}
                                     transition={{ duration: 0.3, ease: "easeOut" }}
-                                    className="text-xs px-2 py-0.5 rounded-full bg-orange-100/70 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 font-medium flex items-center gap-1"
+                                    className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-medium flex items-center gap-1"
                                 >
                                     <ClockIcon className="w-3 h-3" />
                                     Faltam {formatTime(tempoFaltante)}
@@ -197,7 +197,7 @@ const SortableSessaoItemComponent: React.FC<{
                         className={`h-8 px-3 flex items-center gap-1.5 rounded-lg text-xs font-bold shadow-sm hover:opacity-90 transition-opacity ${isNext
                             ? 'bg-primary text-primary-foreground'
                             : isParcial
-                                ? 'bg-orange-400 text-white'
+                                ? 'bg-marca text-marca-foreground'
                                 : 'bg-muted/50 text-muted-foreground hover:bg-muted'
                             }`}
                     >
@@ -210,7 +210,7 @@ const SortableSessaoItemComponent: React.FC<{
                         disabled={isSaving || isConcluido}
                         aria-label={isConcluido ? `Sessão de ${disciplinaNome} já concluída` : `Concluir sessão de ${disciplinaNome}`}
                         className={`h-8 px-3 flex items-center gap-1.5 rounded-lg text-xs font-bold shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 ${isConcluido
-                            ? 'bg-green-500 text-white'
+                            ? 'bg-success text-white dark:text-background'
                             : 'bg-secondary text-secondary-foreground'
                             }`}
                     >
@@ -233,7 +233,7 @@ const SortableSessaoItemComponent: React.FC<{
                 <button
                     onClick={onRemove}
                     aria-label={`Remover sessão de ${disciplinaNome}`}
-                    className="p-2 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="p-2 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                     <Trash2Icon className="w-4 h-4" />
                 </button>
@@ -535,9 +535,9 @@ const CicloDeEstudos: React.FC = () => {
             // - Cor base se não concluída
             let corFinal = corBase;
             if (sessaoEstaConcluida) {
-                corFinal = '#9CA3AF'; // Cinza para sessão concluída
+                corFinal = 'var(--color-muted-foreground)'; // Cinza para sessão concluída
             } else if (sessaoEstaParcial) {
-                corFinal = '#FB923C'; // Laranja suave (orange-400) para sessão parcialmente concluída
+                corFinal = '#e2a23b'; // Laranja suave (orange-400) para sessão parcialmente concluída
             }
 
             return {
@@ -775,16 +775,16 @@ const CicloDeEstudos: React.FC = () => {
     }, []);
 
     return (
-        <div data-tutorial="ciclos-content" className="max-w-7xl mx-auto space-y-6">
-            <header className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-0">
+        <div data-tutorial="ciclos-content" className="space-y-6">
+            <header className="flex flex-col sm:flex-row items-start justify-between gap-4 sm:items-end">
                 <div>
                     <div className="flex items-center gap-3">
-                        <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-                            <RepeatIcon className="w-8 h-8" /> Ciclos de Estudos
+                        <h1 className="text-3xl font-bold sm:text-4xl">
+                            Ciclos
                         </h1>
-                        <span className="text-sm text-muted-foreground font-medium">
-                            {ciclosCriados}/{maxCiclos === Infinity ? '∞' : maxCiclos} ciclos
-                        </span>
+                        {Number.isFinite(maxCiclos) && maxCiclos > 0 && <span className="text-sm text-muted-foreground font-medium">
+                            {ciclosCriados} de {maxCiclos} ciclos
+                        </span>}
                     </div>
                     <p className="text-muted-foreground mt-1">Organize suas disciplinas em um ciclo rotativo para garantir um estudo equilibrado.</p>
                 </div>
@@ -804,7 +804,7 @@ const CicloDeEstudos: React.FC = () => {
                         }`}
                 >
                     <PlusCircleIcon className="w-4 h-4" />
-                    {podeCriarCiclo ? 'Criar Novo Ciclo' : `Limite Atingido (${planType.toUpperCase()})`}
+                    {podeCriarCiclo ? 'Criar ciclo' : `Limite Atingido (${planType.toUpperCase()})`}
                 </button>
             </header>
 
@@ -908,7 +908,7 @@ const CicloDeEstudos: React.FC = () => {
                     {/* Conteúdo Principal */}
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                         <div className="xl:col-span-2 bg-card rounded-xl border border-border shadow-sm">
-                            <header className="p-4 border-b border-border flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-0">
+                            <header className="p-4 border-b border-border flex flex-col sm:flex-row items-start justify-between gap-4 sm:items-end">
                                 {isEditingCiclo ? (
                                     <div className="flex items-center gap-2">
                                         <input
@@ -947,7 +947,7 @@ const CicloDeEstudos: React.FC = () => {
                                     <button
                                         onClick={handleRemoveCiclo}
                                         aria-label="Remover ciclo"
-                                        className="p-2 text-muted-foreground hover:text-red-500"
+                                        className="p-2 text-muted-foreground hover:text-destructive"
                                     >
                                         <Trash2Icon className="w-4 h-4" />
                                     </button>
@@ -984,14 +984,14 @@ const CicloDeEstudos: React.FC = () => {
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-3">
                                         <span className={`text-sm font-medium transition-all duration-300 flex items-center ${cicloConcluido
-                                            ? 'text-green-500'
+                                            ? 'text-success'
                                             : 'text-muted-foreground'
                                             }`}>
                                             Progresso do Ciclo
-                                            {cicloConcluido && <CheckCircle2Icon className="w-4 h-4 ml-2 text-green-500" />}
+                                            {cicloConcluido && <CheckCircle2Icon className="w-4 h-4 ml-2 text-success" />}
                                         </span>
                                         {cicloConcluido ? (
-                                            <span className="text-xs px-2 py-1 rounded-full font-bold bg-green-500/20 text-green-600 dark:text-green-400 flex items-center gap-1 transition-all duration-300">
+                                            <span className="text-xs px-2 py-1 rounded-full font-bold bg-success/20 text-success flex items-center gap-1 transition-all duration-300">
                                                 <CheckCircle2Icon className="w-3 h-3" />
                                                 Ciclo Concluído
                                             </span>
@@ -1002,7 +1002,7 @@ const CicloDeEstudos: React.FC = () => {
                                         )}
                                     </div>
                                     <span className={`text-sm font-bold transition-all duration-300 ${cicloConcluido
-                                        ? 'text-green-500'
+                                        ? 'text-success'
                                         : 'text-foreground'
                                         }`}>
                                         {progressoPercentual}%
@@ -1016,7 +1016,7 @@ const CicloDeEstudos: React.FC = () => {
                                 >
                                     <div
                                         className={`h-full rounded-full transition-[width] duration-700 ease-out ${progressoPercentual === 100
-                                            ? 'bg-green-500'
+                                            ? 'bg-success'
                                             : 'bg-primary'
                                             }`}
                                         style={{ width: `${progressoPercentual}%` }}
@@ -1026,11 +1026,11 @@ const CicloDeEstudos: React.FC = () => {
                                         {progressoPercentual}% concluído
                                     </div>
                                 </div>
-                                <p className="text-xs mt-1 text-gray-400 dark:text-gray-500 text-right">
+                                <p className="text-xs mt-1 text-muted-foreground text-right">
                                     {progressoPercentual.toFixed(0)}%
                                 </p>
                                 <div className={`flex justify-between text-xs mt-2 transition-all duration-300 ${cicloConcluido
-                                    ? 'text-green-600 dark:text-green-400'
+                                    ? 'text-success '
                                     : 'text-muted-foreground'
                                     }`}>
                                     <span>
@@ -1152,7 +1152,7 @@ const CicloDeEstudos: React.FC = () => {
                             )}
                         </div>
                         <div className={`bg-card rounded-xl border border-border shadow-sm p-4 space-y-4 ${progressoPercentual === 100 ? 'opacity-90' : ''}`}>
-                            <h3 className={`font-bold text-center ${progressoPercentual === 100 ? 'text-gray-500 line-through' : 'text-foreground'}`}>Distribuição do Tempo</h3>
+                            <h3 className={`font-bold text-center ${progressoPercentual === 100 ? 'text-muted-foreground line-through' : 'text-foreground'}`}>Distribuição do Tempo</h3>
                             {dadosGrafico.length > 0 ? (
                                 <>
                                     <ResponsiveContainer width="100%" height={250}>
@@ -1165,7 +1165,7 @@ const CicloDeEstudos: React.FC = () => {
                                                 cy="50%"
                                                 innerRadius={60}
                                                 outerRadius={80}
-                                                fill="#8884d8"
+                                                fill="var(--color-primary)"
                                                 paddingAngle={5}
                                             >
                                                 {dadosGrafico.map((entry) => (
@@ -1196,7 +1196,7 @@ const CicloDeEstudos: React.FC = () => {
                                                     <span className="text-muted-foreground">
                                                         {item.name}
                                                         {item.progresso >= 1.0 && (
-                                                            <span className="ml-1 text-green-500">✓</span>
+                                                            <span className="ml-1 text-success">concluído</span>
                                                         )}
                                                     </span>
                                                 </div>
@@ -1236,7 +1236,7 @@ const CicloDeEstudos: React.FC = () => {
             {/* Modal de Trocar Sessão */}
             {isTrocarSessaoModalOpen && cicloAtivo && (
                 <div
-                    className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+                    className="fixed inset-0 bg-[#06140f]/60 z-[100] flex items-center justify-center p-4"
                     onClick={() => setIsTrocarSessaoModalOpen(false)}
                 >
                     <div

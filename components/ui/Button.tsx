@@ -5,7 +5,7 @@ const buttonVariants = {
     primary: 'bg-primary text-primary-foreground hover:bg-primary-dark',
     marca: 'bg-marca text-marca-foreground hover:brightness-95',
     secondary: 'bg-muted text-foreground hover:bg-border',
-    danger: 'bg-destructive text-white dark:text-background hover:brightness-95',
+    danger: 'bg-destructive text-white dark:text-background dark:text-background hover:brightness-95',
     ghost: 'hover:bg-muted text-foreground',
     outline: 'border border-border bg-transparent hover:bg-muted text-foreground',
 };

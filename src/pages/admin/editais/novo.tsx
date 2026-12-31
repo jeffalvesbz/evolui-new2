@@ -306,7 +306,7 @@ const AdminEditalNovo: React.FC = () => {
             <Card className="bg-card border-border">
                 <CardContent className="p-6">
                     {error && (
-                        <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-md mb-6">
+                        <div className="bg-destructive/10 border border-destructive/20 text-destructive p-4 rounded-md mb-6">
                             {error}
                         </div>
                     )}
@@ -384,7 +384,7 @@ const AdminEditalNovo: React.FC = () => {
                                 <textarea
                                     value={jsonInput}
                                     onChange={(e) => setJsonInput(e.target.value)}
-                                    className="w-full h-96 p-4 rounded-md bg-zinc-950 border border-input font-mono text-sm focus:border-primary outline-none"
+                                    className="w-full h-96 p-4 rounded-md bg-muted border border-input font-mono text-sm focus:border-primary outline-none"
                                     placeholder={`{
   "meta": {
     "orgao": "TCDF",
@@ -442,7 +442,7 @@ const AdminEditalNovo: React.FC = () => {
                                 <textarea
                                     value={textoInput}
                                     onChange={(e) => setTextoInput(e.target.value)}
-                                    className="w-full h-96 p-4 rounded-md bg-zinc-950 border border-input font-mono text-sm focus:border-primary outline-none"
+                                    className="w-full h-96 p-4 rounded-md bg-muted border border-input font-mono text-sm focus:border-primary outline-none"
                                     placeholder="Cole aqui o texto completo do edital. Exemplo:
 
 EDITAL DE CONCURSO PÚBLICO Nº 01/2024
@@ -473,7 +473,7 @@ CONTEÚDO PROGRAMÁTICO
                                 >
                                     {processandoTexto ? (
                                         <>
-                                            <span className="animate-spin">⏳</span>
+                                            
                                             Processando com IA...
                                         </>
                                     ) : (

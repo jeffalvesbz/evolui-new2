@@ -166,7 +166,7 @@ const SolicitarEditalModal: React.FC<SolicitarEditalModalProps> = ({ isOpen, onC
         >
             <Modal.Header onClose={onClose}>
                 <div className="flex items-center gap-2">
-                    <FileTextIcon className="w-6 h-6 text-purple-400" />
+                    <FileTextIcon className="w-6 h-6 text-secondary" />
                     <div>
                         <h2 className="text-xl font-semibold text-foreground">Solicitar Inclusão de Edital</h2>
                         <p className="text-sm text-muted-foreground">Não encontrou seu edital? Solicite a inclusão enviando o PDF ou link.</p>
@@ -178,7 +178,7 @@ const SolicitarEditalModal: React.FC<SolicitarEditalModalProps> = ({ isOpen, onC
                 <Modal.Body className="space-y-6">
                     <div>
                         <label htmlFor="nome_edital" className="block text-sm font-medium text-muted-foreground mb-2">
-                            Nome do Edital <span className="text-red-400">*</span>
+                            Nome do Edital <span className="text-destructive">*</span>
                         </label>
                         <input
                             type="text"
@@ -286,7 +286,7 @@ const SolicitarEditalModal: React.FC<SolicitarEditalModalProps> = ({ isOpen, onC
                             </label>
                         </div>
                         {pdfFile && (
-                            <div className="mt-2 flex items-center gap-2 text-sm text-emerald-400">
+                            <div className="mt-2 flex items-center gap-2 text-sm text-success">
                                 <FileTextIcon className="w-4 h-4" />
                                 {pdfFile.name} ({(pdfFile.size / 1024 / 1024).toFixed(2)} MB)
                             </div>
@@ -321,7 +321,7 @@ const SolicitarEditalModal: React.FC<SolicitarEditalModalProps> = ({ isOpen, onC
                     <button
                         type="submit"
                         disabled={submitting || uploading}
-                        className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-medium rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-6 py-2.5 bg-secondary hover:bg-secondary text-secondary-foreground font-medium rounded-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
                     >
                         {(submitting || uploading) && (
                             <LoaderIcon className="w-4 h-4 animate-spin" />

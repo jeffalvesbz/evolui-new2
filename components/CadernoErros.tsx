@@ -9,7 +9,7 @@ import { useEditalStore } from '../stores/useEditalStore';
 import { CadernoErro, NivelDificuldade, Topico } from '../types';
 import { BookCopyIcon, PlusCircleIcon, SearchIcon, FilterIcon, EditIcon, Trash2Icon, CheckCircle2Icon, AlertCircleIcon, XIcon, SaveIcon, AlertTriangleIcon } from './icons';
 import { toast } from './Sonner';
-import { addDays } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { getLocalDateISO } from '../utils/dateUtils';
 
 type FormData = Omit<CadernoErro, 'id' | 'revisoes'>;
@@ -90,7 +90,7 @@ const ErroFormModal: React.FC = () => {
     if (!isErroModalOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={closeErroModal}>
+        <div className="fixed inset-0 bg-[#06140f]/60 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={closeErroModal}>
             <form onSubmit={handleSubmit(onSubmit)} className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-2xl my-auto max-h-[95vh] flex flex-col" onClick={e => e.stopPropagation()}>
                 <header className="p-4 border-b border-border flex items-center justify-between">
                     <h2 className="text-lg font-bold">{erroEmEdicao ? 'Editar Erro' : 'Registrar Novo Erro'}</h2>
@@ -109,7 +109,7 @@ const ErroFormModal: React.FC = () => {
                                         <option value="">-- Selecione --</option>
                                         {disciplinas.map(d => <option key={d.id} value={d.id}>{d.nome}</option>)}
                                     </select>
-                                    {fieldState.error && <p className="text-xs text-red-500 mt-1">{fieldState.error.message}</p>}
+                                    {fieldState.error && <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>}
                                 </div>
                             )}
                         />
@@ -124,7 +124,7 @@ const ErroFormModal: React.FC = () => {
                                         <option value="">-- Selecione --</option>
                                         {topicosFiltrados.map(t => <option key={t.id} value={t.id}>{t.titulo}</option>)}
                                     </select>
-                                    {fieldState.error && <p className="text-xs text-red-500 mt-1">{fieldState.error.message}</p>}
+                                    {fieldState.error && <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>}
                                 </div>
                             )}
                         />
@@ -169,9 +169,9 @@ const ErroFormModal: React.FC = () => {
 // --- Card de Erro ---
 const ErroCard: React.FC<{ erro: CadernoErro; onEdit: (e: CadernoErro) => void; onDelete: (id: string) => void; onToggle: (e: CadernoErro) => void; }> = ({ erro, onEdit, onDelete, onToggle }) => {
     const dificuldadeStyle = {
-        'fácil': 'bg-green-500/10 text-green-400',
-        'médio': 'bg-yellow-500/10 text-yellow-400',
-        'difícil': 'bg-red-500/10 text-red-400',
+        'fácil': 'bg-success/10 text-success',
+        'médio': 'bg-accent text-accent-foreground',
+        'difícil': 'bg-destructive/10 text-destructive',
     }[erro.nivelDificuldade || 'médio'];
 
     return (
@@ -187,7 +187,7 @@ const ErroCard: React.FC<{ erro: CadernoErro; onEdit: (e: CadernoErro) => void; 
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${dificuldadeStyle}`}>{erro.nivelDificuldade}</span>
                         {erro.resolvido ?
                             <span className="flex items-center gap-1 text-xs font-semibold text-secondary"><CheckCircle2Icon className="w-4 h-4" /> Resolvido</span> :
-                            <span className="flex items-center gap-1 text-xs font-semibold text-yellow-400"><AlertCircleIcon className="w-4 h-4" /> Pendente</span>
+                            <span className="flex items-center gap-1 text-xs font-semibold text-accent-foreground"><AlertCircleIcon className="w-4 h-4" /> Pendente</span>
                         }
                     </div>
                 </div>
@@ -199,7 +199,7 @@ const ErroCard: React.FC<{ erro: CadernoErro; onEdit: (e: CadernoErro) => void; 
                 <div className="flex items-center gap-1">
                     <button onClick={() => onToggle(erro)} className="px-3 py-1.5 text-xs font-semibold rounded-md hover:bg-muted">{erro.resolvido ? 'Marcar Pendente' : 'Marcar Resolvido'}</button>
                     <button onClick={() => onEdit(erro)} className="p-2 rounded-md hover:bg-muted"><EditIcon className="w-4 h-4 text-muted-foreground" /></button>
-                    <button onClick={() => onDelete(erro.id)} className="p-2 rounded-md hover:bg-muted"><Trash2Icon className="w-4 h-4 text-red-500" /></button>
+                    <button onClick={() => onDelete(erro.id)} className="p-2 rounded-md hover:bg-muted"><Trash2Icon className="w-4 h-4 text-destructive" /></button>
                 </div>
             </div>
         </motion.div>
@@ -257,7 +257,7 @@ const CadernoErros: React.FC = () => {
                         topico_id: erro.topicoId!,
                         disciplinaId: erro.disciplinaId!,
                         conteudo: erro.assunto,
-                        data_prevista: addDays(new Date(), 7).toISOString(),
+                        data_prevista: format(addDays(new Date(), 7), 'yyyy-MM-dd'),
                         status: 'pendente',
                         origem: 'erro',
                         dificuldade: erro.nivelDificuldade || 'médio',
@@ -280,16 +280,16 @@ const CadernoErros: React.FC = () => {
     };
 
     return (
-        <div data-tutorial="erros-content" className="max-w-7xl mx-auto space-y-6">
+        <div data-tutorial="erros-content" className="space-y-6">
             <ErroFormModal />
             <header className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-foreground flex items-center gap-3"><BookCopyIcon className="w-8 h-8" /> Caderno de Erros</h1>
-                    <p className="text-muted-foreground mt-1">Transforme seus erros em aprendizado contínuo.</p>
+                    <h1 className="text-3xl font-bold sm:text-4xl">Caderno de erros</h1>
+                    <p className="text-muted-foreground mt-1">Guarde o que errou e reveja antes da prova.</p>
                 </div>
                 <button onClick={() => openErroModal()} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
                     <PlusCircleIcon className="w-4 h-4" />
-                    Registrar Erro
+                    Registrar erro
                 </button>
             </header>
 
@@ -337,14 +337,14 @@ const CadernoErros: React.FC = () => {
 
             {/* Delete Confirmation Modal */}
             {erroParaExcluir && (
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[101] flex items-center justify-center p-4">
-                    <div className="bg-card rounded-xl border border-red-500/50 shadow-2xl w-full max-w-md p-6 text-center">
-                        <AlertTriangleIcon className="w-12 h-12 text-red-500 mx-auto mb-4" />
+                <div className="fixed inset-0 bg-[#06140f]/60 z-[101] flex items-center justify-center p-4">
+                    <div className="bg-card rounded-xl border border-destructive/50 shadow-2xl w-full max-w-md p-6 text-center">
+                        <AlertTriangleIcon className="w-12 h-12 text-destructive mx-auto mb-4" />
                         <h3 className="text-lg font-bold">Confirmar Exclusão</h3>
                         <p className="text-muted-foreground mt-2 mb-6">Tem certeza que deseja remover o erro sobre "{erroParaExcluir.assunto}"? Esta ação é irreversível.</p>
                         <div className="flex justify-center gap-4">
                             <button onClick={() => setErroParaExcluir(null)} className="h-10 px-6 rounded-lg border border-border font-semibold hover:bg-muted">Cancelar</button>
-                            <button onClick={confirmarExclusao} className="h-10 px-6 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">Excluir</button>
+                            <button onClick={confirmarExclusao} className="h-10 px-6 rounded-lg bg-destructive text-white dark:text-background font-semibold hover:bg-destructive">Excluir</button>
                         </div>
                     </div>
                 </div>

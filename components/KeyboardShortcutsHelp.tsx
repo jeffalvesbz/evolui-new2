@@ -56,7 +56,7 @@ const KeyboardShortcutsHelp: React.FC<KeyboardShortcutsHelpProps> = ({ open, onO
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => onOpenChange(false)}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-[#06140f]/60 z-50"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -79,7 +79,7 @@ const KeyboardShortcutsHelp: React.FC<KeyboardShortcutsHelpProps> = ({ open, onO
               <div className="p-6 max-h-[500px] overflow-y-auto">
                 {Object.entries(groupedShortcuts).map(([category, items]) => (
                   <div key={category} className="mb-6 last:mb-0">
-                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                    <h3 className="text-sm font-semibold text-muted-foreground  mb-3">
                       {category}
                     </h3>
                     <div className="space-y-2">

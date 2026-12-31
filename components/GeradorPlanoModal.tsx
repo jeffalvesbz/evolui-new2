@@ -7,7 +7,7 @@ import { useEstudosStore, TrilhaSemanalData } from '../stores/useEstudosStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import { toast } from './Sonner';
-import { SparklesIcon, PlusIcon } from './icons';
+import { XIcon, SparklesIcon, PlusIcon } from './icons';
 import { startOfWeek, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Modal } from './ui/BaseModal';
@@ -231,12 +231,12 @@ const GeradorPlanoModal: React.FC = () => {
                         <span key={disciplina.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-bold">
                           {disciplina.nome}
                           <button type="button" onClick={() => handleRemoveDisciplina(disciplina.id)} className="p-0.5 rounded-full hover:bg-muted/50">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            <XIcon className="h-3.5 w-3.5" />
                           </button>
                         </span>
                       ))}
                     </div>
-                    {errors.disciplinasSelecionadas && <p className="text-xs text-red-500 mt-1">{errors.disciplinasSelecionadas.message as string}</p>}
+                    {errors.disciplinasSelecionadas && <p className="text-xs text-destructive mt-1">{errors.disciplinasSelecionadas.message as string}</p>}
                   </div>
 
                   <div className="space-y-4">

@@ -164,11 +164,11 @@ const AdminEditalDetalhes: React.FC = () => {
 
             {/* Banner informativo quando criado a partir de solicitação */}
             {solicitacao && (
-                <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 space-y-3">
+                <div className="bg-secondary/10 border border-secondary/20 rounded-lg p-4 space-y-3">
                     <div className="flex items-start gap-3">
-                        <AlertCircleIcon className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                        <AlertCircleIcon className="w-5 h-5 text-secondary mt-0.5 flex-shrink-0" />
                         <div className="flex-1">
-                            <h3 className="font-semibold text-blue-400 mb-2">
+                            <h3 className="font-semibold text-secondary mb-2">
                                 Edital criado a partir de solicitação
                             </h3>
                             <p className="text-sm text-muted-foreground mb-3">
@@ -180,7 +180,7 @@ const AdminEditalDetalhes: React.FC = () => {
                                         href={solicitacao.link_edital}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 rounded-lg text-sm transition-colors"
+                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-secondary/20 text-secondary hover:bg-secondary/30 rounded-lg text-sm transition-colors"
                                     >
                                         <LinkIcon className="w-4 h-4" />
                                         Abrir Link do Edital
@@ -208,7 +208,7 @@ const AdminEditalDetalhes: React.FC = () => {
                                         }}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 rounded-lg text-sm transition-colors"
+                                        className="inline-flex items-center gap-2 px-3 py-1.5 bg-secondary/20 text-secondary hover:bg-secondary/30 rounded-lg text-sm transition-colors"
                                     >
                                         <FileTextIcon className="w-4 h-4" />
                                         Abrir PDF do Edital
@@ -222,11 +222,11 @@ const AdminEditalDetalhes: React.FC = () => {
 
             {/* Aviso se não tem disciplinas */}
             {disciplinas.length === 0 && (
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+                <div className="bg-accent border border-marca rounded-lg p-4">
                     <div className="flex items-start gap-3">
-                        <AlertCircleIcon className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
+                        <AlertCircleIcon className="w-5 h-5 text-accent-foreground mt-0.5 flex-shrink-0" />
                         <div>
-                            <h3 className="font-semibold text-amber-400 mb-1">
+                            <h3 className="font-semibold text-accent-foreground mb-1">
                                 Edital incompleto
                             </h3>
                             <p className="text-sm text-muted-foreground">
@@ -354,14 +354,14 @@ const AdminEditalDetalhes: React.FC = () => {
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => navigate(`/admin/editais/${edital.id}/disciplina/${disc.id}`)}
-                                            className="p-2 rounded-md bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 text-sm flex items-center gap-1"
+                                            className="p-2 rounded-md bg-secondary/10 text-secondary hover:bg-secondary/20 text-sm flex items-center gap-1"
                                         >
                                             <EditIcon className="w-4 h-4" />
                                             Tópicos
                                         </button>
                                         <button
                                             onClick={() => handleDeleteDisciplina(disc.id)}
-                                            className="p-2 rounded-md bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                                            className="p-2 rounded-md bg-destructive/10 text-destructive hover:bg-destructive/20"
                                         >
                                             <Trash2Icon className="w-4 h-4" />
                                         </button>

@@ -156,7 +156,7 @@ const AgendarRevisoesModal: React.FC = () => {
                     </div>
 
                     {intervalosRevisao.length === 0 && (
-                        <p className="text-xs text-red-500">Adicione pelo menos um intervalo de revisão</p>
+                        <p className="text-xs text-destructive">Adicione pelo menos um intervalo de revisão</p>
                     )}
 
                     <p className="text-xs text-muted-foreground">

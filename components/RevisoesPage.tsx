@@ -1,382 +1,151 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  CalendarDaysIcon,
-  ClockIcon,
-  CheckCircle2Icon,
-  AlertCircleIcon,
-  TrendingUpIcon,
-  FilterIcon,
-  RefreshCwIcon,
-  PlusIcon,
-  BarChart3Icon,
-  TargetIcon,
-  SearchIcon,
-} from './icons';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRevisoes } from '../hooks/useRevisoes';
-import RevisaoCard from './RevisaoCard';
-import { toast } from './Sonner';
+import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
-import { useDisciplinasStore } from '../stores/useDisciplinasStore';
+import type { Revisao } from '../types';
+import { RefreshCwIcon, SearchIcon } from './icons';
+import RevisaoCard from './RevisaoCard';
+import { toast } from './Sonner';
+import { Button } from './ui/Button';
+import { Skeleton } from './ui/Skeleton';
 
-type FiltroStatus = 'todas' | 'pendentes' | 'programadas' | 'atrasadas' | 'concluidas';
-type FiltroDificuldade = 'todas' | 'fácil' | 'médio' | 'difícil';
+type Aba = 'fazer' | 'proximas' | 'concluidas';
 
 const RevisoesPage: React.FC = () => {
-  const editalAtivo = useEditalStore((state) => state.editalAtivo);
-  const { fetchRevisoes } = useRevisoesStore();
-  const findTopicById = useDisciplinasStore((state) => state.findTopicById);
-  const {
-    revisoes,
-    pendentesHoje,
-    programadas,
-    programadasAmanha,
-    programadasProximaSemana,
-    programadasFuturas,
-    atrasadas,
-    concluidas,
-    concluidasHoje,
-    estatisticas,
-    concluirRevisao,
-    reagendarRevisao,
-    removeRevisao,
-    atualizarStatusAtrasadas,
-    loading,
-    error,
-  } = useRevisoes();
-
-  const [filtroStatus, setFiltroStatus] = useState<FiltroStatus>('todas');
-  const [filtroDificuldade, setFiltroDificuldade] = useState<FiltroDificuldade>('todas');
-  const [mostrarEstatisticas, setMostrarEstatisticas] = useState(false);
+  const editalId = useEditalStore(state => state.editalAtivo?.id);
+  const fetchRevisoes = useRevisoesStore(state => state.fetchRevisoes);
+  const findTopicById = useDisciplinasStore(state => state.findTopicById);
+  const r = useRevisoes();
+  const [aba, setAba] = useState<Aba>('fazer');
   const [busca, setBusca] = useState('');
+  const [dificuldade, setDificuldade] = useState('');
 
-  // Garantir que as revisões sejam carregadas quando o componente é montado ou quando o edital muda
   useEffect(() => {
-    if (editalAtivo?.id) {
-      fetchRevisoes(editalAtivo.id).catch(err => {
-        console.error("Erro ao carregar revisões:", err);
+    if (editalId) fetchRevisoes(editalId).catch(erro => console.error('Erro ao carregar revisões:', erro));
+  }, [editalId, fetchRevisoes]);
+
+  const filtrar = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return (lista: Revisao[]) =>
+      lista.filter(item => {
+        if (dificuldade && item.dificuldade !== dificuldade) return false;
+        if (!termo) return true;
+        const info = findTopicById(item.topico_id);
+        return [item.conteudo, info?.disciplina?.nome, info?.topico?.titulo].some(t => t?.toLowerCase().includes(termo));
       });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editalAtivo?.id]);
+  }, [busca, dificuldade, findTopicById]);
 
-  // Cache de informações de disciplina e tópico para busca
-  const revisoesComInfo = useMemo(() => {
-    return (revisoes || []).map(revisao => {
-      const info = findTopicById(revisao.topico_id);
-      return {
-        revisao,
-        disciplinaNome: info?.disciplina?.nome || '',
-        topicoNome: info?.topico?.titulo || '',
-      };
-    });
-  }, [revisoes, findTopicById]);
-
-  const revisoesFiltradas = useMemo(() => {
-    return revisoesComInfo.filter(({ revisao, disciplinaNome, topicoNome }) => {
-      // Filtro por busca (conteúdo, disciplina, tópico)
-      if (busca.trim()) {
-        const buscaLower = busca.toLowerCase();
-        const conteudoMatch = revisao.conteudo.toLowerCase().includes(buscaLower);
-        const disciplinaMatch = disciplinaNome.toLowerCase().includes(buscaLower);
-        const topicoMatch = topicoNome.toLowerCase().includes(buscaLower);
-        if (!conteudoMatch && !disciplinaMatch && !topicoMatch) return false;
-      }
-      // Filtro por status
-      if (filtroStatus !== 'todas') {
-        if (filtroStatus === 'pendentes' && revisao.status !== 'pendente') return false;
-        if (filtroStatus === 'atrasadas' && revisao.status !== 'atrasada') return false;
-        if (filtroStatus === 'concluidas' && revisao.status !== 'concluida') return false;
-      }
-      // Filtro por dificuldade
-      if (filtroDificuldade !== 'todas' && revisao.dificuldade !== filtroDificuldade) return false;
-      return true;
-    }).map(({ revisao }) => revisao);
-  }, [revisoesComInfo, busca, filtroStatus, filtroDificuldade]);
-
-  const handleRefresh = async () => {
+  const atualizar = async () => {
     try {
-      await atualizarStatusAtrasadas();
-      toast.success('Dados atualizados!');
-    } catch (err) {
-      toast.error('Erro ao atualizar dados');
+      if (editalId) await fetchRevisoes(editalId);
+      await r.atualizarStatusAtrasadas();
+      toast.success('Revisões atualizadas.');
+    } catch {
+      toast.error('Não foi possível atualizar as revisões.');
     }
   };
 
-  const MetricCard: React.FC<{ title: string, value: number, icon: React.ElementType, color: string, subtitle?: string }> = ({ title, value, icon: Icon, color, subtitle }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border border-border bg-card p-4 shadow-lg"
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted-foreground mb-1">{title}</p>
-          <p className="text-2xl font-bold text-foreground">{value}</p>
-          {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
-        </div>
-        <div className={`p-3 rounded-xl ${color}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-      </div>
-    </motion.div>
-  );
-
-  const FilterButton: React.FC<{ label: string, isActive: boolean, onClick: () => void }> = ({ label, isActive, onClick }) => (
-    <button
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${isActive
-        ? 'bg-primary text-primary-foreground'
-        : 'bg-muted text-muted-foreground hover:bg-muted/80'
-        }`}
-    >
-      {label}
-    </button>
-  );
-
-  if (!editalAtivo?.id) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[400px]">
-        <div className="text-center">
-          <CalendarDaysIcon className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-foreground mb-2">Nenhum Edital Selecionado</h2>
-          <p className="text-sm text-muted-foreground">Selecione um edital para visualizar e gerenciar suas revisões.</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (loading && (!revisoes || revisoes.length === 0)) {
-    return (
-      <div className="flex items-center justify-center h-full min-h-[400px]">
-        <div className="text-center">
-          <RefreshCwIcon className="w-6 h-6 text-primary animate-spin mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">Carregando revisões...</p>
-        </div>
-      </div>
-    );
-  }
+  const abas: { id: Aba; label: string; total: number; grupos: { titulo: string; itens: Revisao[] }[]; vazio: string }[] = [
+    {
+      id: 'fazer', label: 'Para fazer', total: r.atrasadas.length + r.pendentesHoje.length,
+      grupos: [{ titulo: 'Atrasadas', itens: r.atrasadas }, { titulo: 'Hoje', itens: r.pendentesHoje }],
+      vazio: 'Nada para revisar hoje. Quando você conclui um assunto, o Eleva agenda as revisões dele aqui.',
+    },
+    {
+      id: 'proximas', label: 'Próximas', total: r.programadas.length,
+      grupos: [
+        { titulo: 'Amanhã', itens: r.programadasAmanha },
+        { titulo: 'Próximos 7 dias', itens: r.programadasProximaSemana },
+        { titulo: 'Mais adiante', itens: r.programadasFuturas },
+      ],
+      vazio: 'Nenhuma revisão agendada para os próximos dias.',
+    },
+    {
+      id: 'concluidas', label: 'Concluídas', total: r.concluidas.length,
+      grupos: [{ titulo: '', itens: r.concluidas }],
+      vazio: 'As revisões que você concluir ficam guardadas aqui.',
+    },
+  ];
+  const atual = abas.find(a => a.id === aba)!;
+  const grupos = atual.grupos.map(g => ({ ...g, itens: filtrar(g.itens) })).filter(g => g.itens.length);
+  const filtrando = !!busca.trim() || !!dificuldade;
+  const totalHoje = r.pendentesHoje.length + r.concluidasHoje.length;
 
   return (
-    <div data-tutorial="revisoes-content" className="max-w-7xl mx-auto space-y-6 p-4 sm:p-6">
-      <header className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4">
+    <div data-tutorial="revisoes-content" className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-foreground mb-1">Revisões do Dia</h1>
-          <p className="text-muted-foreground">Gerencie suas revisões teóricas e manuais</p>
+          <h1 className="text-3xl font-bold sm:text-4xl">Revisões</h1>
+          <p className="mt-1.5 text-muted-foreground">
+            {!editalId ? 'Selecione um edital para ver suas revisões.'
+              : totalHoje ? `${r.concluidasHoje.length} de ${totalHoje} revisões de hoje concluídas`
+              : 'Nenhuma revisão marcada para hoje'}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setMostrarEstatisticas(!mostrarEstatisticas)} className="h-9 px-3 flex items-center gap-2 rounded-lg bg-card border border-border text-sm text-muted-foreground hover:bg-muted" title="Estatísticas"><BarChart3Icon className="w-4 h-4" /></button>
-          <button onClick={handleRefresh} disabled={loading} className="h-9 px-3 flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50" title="Atualizar"><RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /></button>
-        </div>
+        <Button size="sm" variant="outline" className="bg-card" disabled={r.loading || !editalId} leftIcon={<RefreshCwIcon className="h-4 w-4" />} onClick={atualizar}>
+          Atualizar
+        </Button>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          title="Pendentes Hoje"
-          value={pendentesHoje.length}
-          icon={ClockIcon}
-          color="bg-primary/15 text-primary"
-        />
-        <MetricCard
-          title="Atrasadas"
-          value={atrasadas.length}
-          icon={AlertCircleIcon}
-          color="bg-red-500/15 text-red-500"
-        />
-        <MetricCard
-          title="Programadas"
-          value={programadas.length}
-          icon={CalendarDaysIcon}
-          color="bg-blue-500/15 text-blue-500"
-        />
-        <MetricCard
-          title="Concluídas"
-          value={concluidas.length}
-          icon={CheckCircle2Icon}
-          color="bg-success/15 text-success"
-          subtitle={`Taxa: ${estatisticas.taxaConclusao}%`}
-        />
-      </div>
-
-      <AnimatePresence>
-        {mostrarEstatisticas && (
-          <motion.section
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="rounded-xl border border-border bg-card p-6 mb-6">
-              <h3 className="text-xl font-semibold text-foreground mb-4 flex items-center gap-2"><TrendingUpIcon className="w-5 h-5" /> Estatísticas Detalhadas</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <h4 className="text-sm font-medium text-muted-foreground mb-3">Por Origem</h4>
-                  <div className="space-y-2 text-sm">{Object.entries(estatisticas.porOrigem).map(([k, v]: [string, number]) => <div key={k} className="flex justify-between items-center"><span className="capitalize text-foreground">{k}</span><span className="font-mono text-muted-foreground">{v}</span></div>)}</div>
-                </div>
-                <div>
-                  <h4 className="text-sm font-medium text-muted-foreground mb-3">Por Dificuldade</h4>
-                  <div className="space-y-2 text-sm">{Object.entries(estatisticas.porDificuldade).map(([k, v]: [string, number]) => <div key={k} className="flex justify-between items-center"><span className="capitalize text-foreground">{k}</span><span className="font-mono text-muted-foreground">{v}</span></div>)}</div>
-                </div>
+      {editalId && (
+        <>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div role="tablist" aria-label="Situação" className="flex rounded-xl bg-muted p-1">
+              {abas.map(a => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={aba === a.id}
+                  onClick={() => setAba(a.id)}
+                  className={`h-10 flex-1 whitespace-nowrap rounded-lg px-3 text-[15px] transition-colors sm:px-4 ${aba === a.id ? 'bg-card font-semibold' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {a.label} <span className="tabular-nums text-muted-foreground">{a.total}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <div className="relative flex-1 md:w-60">
+                <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="search"
+                  value={busca}
+                  onChange={e => setBusca(e.target.value)}
+                  placeholder="Buscar assunto"
+                  aria-label="Buscar assunto"
+                  className="h-11 w-full rounded-lg border border-border bg-input pl-10 pr-3 text-[15px] placeholder:text-muted-foreground"
+                />
               </div>
+              <select value={dificuldade} onChange={e => setDificuldade(e.target.value)} aria-label="Dificuldade" className="h-11 rounded-lg border border-border bg-input px-3 text-[15px]">
+                <option value="">Dificuldade</option>
+                <option value="fácil">Fácil</option>
+                <option value="médio">Médio</option>
+                <option value="difícil">Difícil</option>
+              </select>
             </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-      <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FilterIcon className="w-5 h-5 text-muted-foreground" />
-            <h3 className="text-lg font-semibold text-foreground">Filtros</h3>
           </div>
-          {(filtroStatus !== 'todas' || filtroDificuldade !== 'todas' || busca.trim()) && (
-            <button
-              onClick={() => {
-                setFiltroStatus('todas');
-                setFiltroDificuldade('todas');
-                setBusca('');
-              }}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Limpar filtros
-            </button>
-          )}
-        </div>
 
-        {/* Campo de busca */}
-        <div className="relative">
-          <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Buscar por conteúdo, disciplina ou tópico..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-lg bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Status</label>
-            <select
-              value={filtroStatus}
-              onChange={(e) => setFiltroStatus(e.target.value as FiltroStatus)}
-              className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="todas">Todas</option>
-              <option value="pendentes">Pendentes</option>
-              <option value="atrasadas">Atrasadas</option>
-              <option value="concluidas">Concluídas</option>
-            </select>
-          </div>
-          <div className="flex-1">
-            <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Dificuldade</label>
-            <select
-              value={filtroDificuldade}
-              onChange={(e) => setFiltroDificuldade(e.target.value as FiltroDificuldade)}
-              className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="todas">Todas</option>
-              <option value="fácil">Fácil</option>
-              <option value="médio">Médio</option>
-              <option value="difícil">Difícil</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Daily Progress Bar */}
-      {(pendentesHoje.length > 0 || concluidasHoje.length > 0) && (
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-medium text-foreground">
-              {concluidasHoje.length}/{pendentesHoje.length + concluidasHoje.length} revisões do dia concluídas
+          {r.loading && !r.revisoes.length ? (
+            <Skeleton className="h-64 w-full rounded-2xl" />
+          ) : grupos.length === 0 ? (
+            <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">
+              {filtrando ? 'Nenhuma revisão corresponde ao filtro.' : atual.vazio}
             </p>
-            <span className="text-xs text-muted-foreground">
-              {Math.round((concluidasHoje.length / (pendentesHoje.length + concluidasHoje.length || 1)) * 100)}%
-            </span>
-          </div>
-          <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{
-                width: `${(concluidasHoje.length / (pendentesHoje.length + concluidasHoje.length || 1)) * 100}%`
-              }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="h-full bg-primary rounded-full"
-            />
-          </div>
-        </div>
+          ) : (
+            grupos.map(g => (
+              <section key={g.titulo}>
+                {g.titulo && <h2 className="mb-2 text-lg font-semibold">{g.titulo}</h2>}
+                <ul className="divide-y divide-border rounded-2xl border border-border bg-card px-5">
+                  {g.itens.map(item => (
+                    <RevisaoCard key={item.id} revisao={item} onConcluir={r.concluirRevisao} onReagendar={r.reagendarRevisao} onRemover={r.removeRevisao} />
+                  ))}
+                </ul>
+              </section>
+            ))
+          )}
+        </>
       )}
-
-
-      {/* Atrasadas - Highest Priority (always expanded if exists) */}
-      {atrasadas.length > 0 && (
-        <section className="space-y-4">
-          <h3 className="text-xl font-semibold text-red-400 flex items-center gap-2">🚨 Revisões Atrasadas ({atrasadas.length})</h3>
-          <AnimatePresence>
-            {atrasadas.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
-          </AnimatePresence>
-        </section>
-      )}
-
-      {/* Pendentes Hoje - Second Priority (always expanded) */}
-      <section className="space-y-4">
-        <h3 className="text-xl font-semibold text-foreground">Revisões de Hoje ({pendentesHoje.length})</h3>
-        {pendentesHoje.length > 0 ? (
-          <AnimatePresence>
-            {pendentesHoje.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
-          </AnimatePresence>
-        ) : (
-          <div className="text-center py-12 rounded-xl border-2 border-dashed border-border bg-card">
-            <TargetIcon className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <p className="text-muted-foreground text-lg">Nenhuma revisão pendente para hoje</p>
-          </div>
-        )}
-      </section>
-
-      <div className="mt-8 space-y-6">
-        {programadasAmanha.length > 0 && (
-          <details className="group">
-            <summary className="cursor-pointer text-foreground hover:text-primary transition-colors flex items-center gap-2 text-lg font-medium">Amanhã ({programadasAmanha.length})</summary>
-            <div className="mt-4 space-y-4">
-              <AnimatePresence>
-                {programadasAmanha.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
-              </AnimatePresence>
-            </div>
-          </details>
-        )}
-        {programadasProximaSemana.length > 0 && (
-          <details className="group">
-            <summary className="cursor-pointer text-foreground hover:text-primary transition-colors flex items-center gap-2 text-lg font-medium">Próxima Semana ({programadasProximaSemana.length})</summary>
-            <div className="mt-4 space-y-4">
-              <AnimatePresence>
-                {programadasProximaSemana.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
-              </AnimatePresence>
-            </div>
-          </details>
-        )}
-        {programadasFuturas.length > 0 && (
-          <details className="group">
-            <summary className="cursor-pointer text-foreground hover:text-primary transition-colors flex items-center gap-2 text-lg font-medium">Futuras ({programadasFuturas.length})</summary>
-            <div className="mt-4 space-y-4">
-              <AnimatePresence>
-                {programadasFuturas.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
-              </AnimatePresence>
-            </div>
-          </details>
-        )}
-
-        <details className="group">
-          <summary className="cursor-pointer text-primary hover:text-primary/80 transition-colors flex items-center gap-2 text-lg font-medium">Ver revisões concluídas ({concluidas.length})</summary>
-          <div className="mt-4 space-y-4">
-            <AnimatePresence>
-              {concluidas.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
-            </AnimatePresence>
-          </div>
-        </details>
-      </div>
     </div>
   );
 };

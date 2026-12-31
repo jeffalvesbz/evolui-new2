@@ -48,10 +48,10 @@ const MinhasSolicitacoes: React.FC = () => {
 
     const getStatusBadge = (status: SolicitacaoEdital['status']) => {
         const badges = {
-            pendente: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-            em_analise: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-            aprovado: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-            rejeitado: 'bg-red-500/10 text-red-400 border-red-500/20'
+            pendente: 'bg-accent text-accent-foreground border-marca',
+            em_analise: 'bg-secondary/10 text-secondary border-secondary/20',
+            aprovado: 'bg-success/10 text-success border-success/20',
+            rejeitado: 'bg-destructive/10 text-destructive border-destructive/20'
         };
         return badges[status] || badges.pendente;
     };
@@ -163,7 +163,7 @@ const MinhasSolicitacoes: React.FC = () => {
                                                     href={solicitacao.link_edital}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 rounded-lg text-sm transition-colors"
+                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-secondary/10 text-secondary hover:bg-secondary/20 rounded-lg text-sm transition-colors"
                                                 >
                                                     <LinkIcon className="w-4 h-4" />
                                                     Ver Link do Edital
@@ -191,7 +191,7 @@ const MinhasSolicitacoes: React.FC = () => {
                                                     }}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 rounded-lg text-sm transition-colors"
+                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-secondary/10 text-secondary hover:bg-secondary/20 rounded-lg text-sm transition-colors"
                                                 >
                                                     <FileTextIcon className="w-4 h-4" />
                                                     Ver PDF Enviado

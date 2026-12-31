@@ -5,8 +5,7 @@ import { useFlashcardsStore } from '../stores/useFlashcardStore';
 import { useFlashcardStudyStore, StudySession } from '../stores/useFlashcardStudyStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { Flashcard as FlashcardType, Disciplina, FlashcardStats } from '../types';
-import {
-    LayersIcon,
+import { SearchIcon, LayersIcon,
     ChevronLeftIcon,
     CheckCircle2Icon,
     EyeIcon,
@@ -42,15 +41,6 @@ import { TrophyIcon, DownloadIcon } from './icons';
 import { useNavigate } from 'react-router-dom';
 
 // --- Helper & Sub-components ---
-
-const PurpleBackground = () => (
-    <div style={{
-        position: 'fixed',
-        top: 0, left: 0, right: 0, bottom: 0,
-        backgroundImage: 'linear-gradient(180deg, #4c1d95, #020617 40%)',
-        zIndex: -2
-    }} />
-);
 
 const FlippableCard: React.FC<{
     flashcard: { pergunta: string; resposta: string };
@@ -142,7 +132,7 @@ const DeckCard: React.FC<{
                                     {onDelete && (
                                         <button
                                             onClick={handleDelete}
-                                            className="w-full px-4 py-2.5 text-left text-sm hover:bg-red-500/10 flex items-center gap-2 text-red-500 hover:text-red-600"
+                                            className="w-full px-4 py-2.5 text-left text-sm hover:bg-destructive/10 flex items-center gap-2 text-destructive hover:text-destructive"
                                         >
                                             <XIcon className="w-4 h-4" />
                                             Excluir Disciplina
@@ -331,7 +321,7 @@ const DefaultDecksSection: React.FC<{
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 bg-[#06140f]/60 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
             {/* Matches CriarFlashcardModal style: bg-card, border-border, shadow-2xl */}
             <div className="bg-card border border-border rounded-xl max-w-5xl w-full shadow-2xl h-[85vh] relative overflow-hidden">
                 <div className="absolute inset-0 overflow-y-auto">
@@ -341,13 +331,13 @@ const DefaultDecksSection: React.FC<{
                         <div className="flex-1 w-full sm:w-auto">
                             <div className="flex items-center gap-3 mb-1">
                                 <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                                    <span className="p-1.5 bg-purple-600/10 rounded-lg text-purple-500">
+                                    <span className="p-1.5 bg-secondary/10 rounded-lg text-secondary">
                                         <GiftIcon className="w-5 h-5" />
                                     </span>
                                     Flashcards Prontos
                                 </h2>
                                 {!isPro && (
-                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border uppercase tracking-wider">
+                                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border ">
                                         Pro
                                     </span>
                                 )}
@@ -362,17 +352,14 @@ const DefaultDecksSection: React.FC<{
                             {/* Ícone de busca absoluto dentro do input */}
                             <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
                                 {/* SVG de Lupa simples */}
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
+                                <SearchIcon className="h-4 w-4" />
                             </div>
                             <input
                                 type="text"
                                 placeholder="Buscar decks..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full h-10 pl-9 pr-4 rounded-lg bg-muted/50 border border-border text-sm focus:bg-background focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all outline-none placeholder:text-muted-foreground/70"
+                                className="w-full h-10 pl-9 pr-4 rounded-lg bg-muted/50 border border-border text-sm focus:bg-background focus:ring-2 focus:ring-secondary/20 focus:border-secondary transition-all outline-none placeholder:text-muted-foreground/70"
                             />
                         </div>
 
@@ -407,10 +394,7 @@ const DefaultDecksSection: React.FC<{
                         ) : filteredDecks.length === 0 ? (
                             <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                                 <div className="opacity-20 mb-4">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
+                                    <SearchIcon className="h-12 w-12" />
                                 </div>
                                 <p>Nenhum resultado para "{searchQuery}"</p>
                             </div>
@@ -419,7 +403,7 @@ const DefaultDecksSection: React.FC<{
                                 {filteredDecks.map((deck) => (
                                     <div
                                         key={deck.id}
-                                        className="group bg-card border border-border rounded-xl p-5 flex flex-col justify-between hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/5 transition-all duration-300 relative overflow-hidden"
+                                        className="group bg-card border border-border rounded-xl p-5 flex flex-col justify-between hover:border-secondary/50 hover:shadow-lg hover:shadow-secondary/5 transition-all duration-300 relative overflow-hidden"
                                     >
                                         {/* Top colored line indicator */}
                                         <div className="absolute top-0 left-0 w-full h-0.5 bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -466,11 +450,10 @@ const DefaultDecksSection: React.FC<{
                             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center pb-20 bg-gradient-to-b from-transparent via-background/60 to-background/80">
                                 <div className="bg-card/95 backdrop-blur-md border border-border/50 p-8 rounded-2xl shadow-2xl flex flex-col items-center max-w-sm text-center mx-4 relative overflow-hidden">
                                     {/* Gradiente decorativo sutil */}
-                                    <div className="absolute inset-0 bg-gradient-to-br from-transparent to-transparent pointer-events-none" />
 
                                     {/* Ícone de cadeado discreto */}
-                                    <div className="w-12 h-12 bg-purple-500/10 dark:bg-purple-500/20 rounded-full flex items-center justify-center mb-4 border border-purple-500/20">
-                                        <LockIcon className="w-5 h-5 text-purple-500 dark:text-purple-400" />
+                                    <div className="w-12 h-12 bg-secondary/10 rounded-full flex items-center justify-center mb-4 border border-secondary/20">
+                                        <LockIcon className="w-5 h-5 text-secondary " />
                                     </div>
 
                                     <h3 className="text-lg font-bold text-foreground mb-2">Recurso Pro</h3>
@@ -480,7 +463,7 @@ const DefaultDecksSection: React.FC<{
 
                                     <button
                                         onClick={() => navigate('/pagamento')}
-                                        className="w-full py-2.5 px-6 bg-primary text-primary-foreground font-semibold rounded-lg hover:shadow-lg hover:shadow-purple-500/30 transition-all shadow-md flex items-center justify-center gap-2 text-sm"
+                                        className="w-full py-2.5 px-6 bg-primary text-primary-foreground font-semibold rounded-lg hover:shadow-lg hover:shadow-secondary/30 transition-all shadow-md flex items-center justify-center gap-2 text-sm"
                                     >
                                         <SparklesIcon className="w-4 h-4" />
                                         Ver análise completa
@@ -493,7 +476,7 @@ const DefaultDecksSection: React.FC<{
 
                 {/* Modal de seleção de disciplina (aninhado) */}
                 {showImportModal && (
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
+                    <div className="absolute inset-0 bg-[#06140f]/60 flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
                         <div className="bg-card border border-border rounded-xl p-6 max-w-md w-full shadow-2xl relative">
                             <button
                                 onClick={() => {
@@ -548,10 +531,10 @@ const DefaultDecksSection: React.FC<{
                                     </div>
                                 )}
 
-                                <div className="bg-amber-100 border border-amber-200 rounded-lg p-3 flex gap-3 items-start">
-                                    <AlertTriangleIcon className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                                    <p className="text-xs text-amber-900 leading-relaxed font-medium">
-                                        Estes flashcards possuem direitos autorais e <strong className="text-amber-950">não poderão ser exportados</strong>.
+                                <div className="bg-accent border border-marca rounded-lg p-3 flex gap-3 items-start">
+                                    <AlertTriangleIcon className="w-5 h-5 text-accent-foreground shrink-0 mt-0.5" />
+                                    <p className="text-xs text-accent-foreground leading-relaxed font-medium">
+                                        Estes flashcards possuem direitos autorais e <strong className="text-accent-foreground">não poderão ser exportados</strong>.
                                     </p>
                                 </div>
 
@@ -749,12 +732,12 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
     }
 
     return (
-        <div className="space-y-6 sm:space-y-8 px-4 sm:px-0">
+        <div className="space-y-6 sm:space-y-8">
             <header className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div>
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Flashcards</h1>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${planType === 'premium'
+                        <h1 className="text-3xl font-bold sm:text-4xl">Flashcards</h1>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold  ${planType === 'premium'
                             ? 'bg-accent text-accent-foreground'
                             : planType === 'pro'
                                 ? 'bg-accent text-accent-foreground'
@@ -822,7 +805,7 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                         if (dueFlashcards.length > 0) {
                             handleDeckSelection({ deck: dueFlashcards, name: 'Revisão', isReviewSession: true, totalCards: dueFlashcards.length });
                         } else {
-                            toast("Nenhum card para revisar hoje! 🎉");
+                            toast("Nenhum card para revisar hoje!");
                         }
                     }}
                 />
@@ -923,10 +906,10 @@ const StudySummary: React.FC = () => {
             <p className="text-muted-foreground mt-2">Você revisou {stats.answeredCount} de {stats.total} cards em {stats.duration}.</p>
 
             <div className="w-full my-8 p-4 bg-card/60 rounded-xl border border-border space-y-3">
-                <div className="flex justify-between items-center text-sm"><span className="text-red-400 font-bold">Errei</span><span>{stats.errei}</span></div>
-                <div className="flex justify-between items-center text-sm"><span className="text-orange-400 font-bold">Difícil</span><span>{stats.dificil}</span></div>
-                <div className="flex justify-between items-center text-sm"><span className="text-blue-400 font-bold">Bom</span><span>{stats.bom}</span></div>
-                <div className="flex justify-between items-center text-sm"><span className="text-green-400 font-bold">Fácil</span><span>{stats.facil}</span></div>
+                <div className="flex justify-between items-center text-sm"><span className="text-destructive font-bold">Errei</span><span>{stats.errei}</span></div>
+                <div className="flex justify-between items-center text-sm"><span className="text-accent-foreground font-bold">Difícil</span><span>{stats.dificil}</span></div>
+                <div className="flex justify-between items-center text-sm"><span className="text-secondary font-bold">Bom</span><span>{stats.bom}</span></div>
+                <div className="flex justify-between items-center text-sm"><span className="text-success font-bold">Fácil</span><span>{stats.facil}</span></div>
             </div>
 
             <button onClick={exitSession} className="mt-6 h-10 px-6 rounded-lg bg-primary text-primary-foreground font-semibold">
@@ -1143,7 +1126,7 @@ const StudyView: React.FC = () => {
                                 <button onClick={handleEdit} className="w-full text-left px-4 py-2 text-sm text-foreground hover:bg-muted flex items-center gap-2">
                                     <EditIcon className="w-4 h-4" /> Editar Card
                                 </button>
-                                <button onClick={handleDelete} className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-muted flex items-center gap-2">
+                                <button onClick={handleDelete} className="w-full text-left px-4 py-2 text-sm text-destructive hover:bg-muted flex items-center gap-2">
                                     <Trash2Icon className="w-4 h-4" /> Excluir Card
                                 </button>
                             </div>
@@ -1167,7 +1150,7 @@ const StudyView: React.FC = () => {
                             key="show"
                             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
                             onClick={flipCard}
-                            className="h-12 sm:h-14 px-6 sm:px-8 flex items-center gap-2 rounded-full bg-violet-200 text-violet-800 font-bold text-sm sm:text-base"
+                            className="h-12 sm:h-14 px-6 sm:px-8 flex items-center gap-2 rounded-full bg-secondary/10 text-secondary font-bold text-sm sm:text-base"
                         >
                             <EyeIcon className="w-4 h-4 sm:w-5 sm:h-5" /> Mostrar Resposta
                         </motion.button>
@@ -1180,28 +1163,28 @@ const StudyView: React.FC = () => {
                             <button
                                 onClick={() => handleAnswer('errei')}
                                 disabled={isSaving}
-                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-red-200 text-red-800 font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-destructive/10 text-destructive font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
                             >
                                 Errei (1)
                             </button>
                             <button
                                 onClick={() => handleAnswer('dificil')}
                                 disabled={isSaving}
-                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-orange-200 text-orange-800 font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-accent text-accent-foreground font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
                             >
                                 Difícil (2)
                             </button>
                             <button
                                 onClick={() => handleAnswer('bom')}
                                 disabled={isSaving}
-                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-blue-200 text-blue-800 font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-secondary/10 text-secondary font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
                             >
                                 Bom (3)
                             </button>
                             <button
                                 onClick={() => handleAnswer('facil')}
                                 disabled={isSaving}
-                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-green-200 text-green-800 font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                                className="h-11 sm:h-12 w-full sm:w-28 rounded-full bg-success/10 text-success font-bold text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
                             >
                                 Fácil (4)
                             </button>
@@ -1225,7 +1208,6 @@ const FlashcardsPage: React.FC = () => {
 
     return (
         <div data-tutorial="flashcards-content" className="w-full">
-            <PurpleBackground />
             <AnimatePresence mode="wait">
                 {session ? (
                     <motion.div

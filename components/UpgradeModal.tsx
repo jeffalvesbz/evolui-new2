@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Check, Loader2 } from 'lucide-react';
+import { SparklesIcon as Sparkles, CheckIcon as Check, LoaderIcon as Loader2 } from './icons';
 import { Modal } from './ui/BaseModal';
 import { createCheckoutSession, PLAN_INFO, calculateYearlyDiscount, type PlanType } from '../services/stripeService';
 import { supabase } from '../services/supabaseClient';
@@ -61,7 +61,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                 `}
             >
                 {plan === 'premium' && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-amber-500 to-yellow-500 text-white text-xs font-bold rounded-full">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-marca text-marca-foreground text-xs font-bold rounded-full">
                         MAIS POPULAR
                     </div>
                 )}
@@ -141,7 +141,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                             }`}
                     >
                         Anual
-                        <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-green-500 text-white text-xs font-bold rounded-full">
+                        <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-success text-white dark:text-background text-xs font-bold rounded-full">
                             -{calculateYearlyDiscount('pro')}%
                         </span>
                     </button>
@@ -181,7 +181,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             </Modal.Footer>
 
             <p className="text-xs text-center text-muted-foreground pb-4 -mt-2">
-                ✨ 3 dias de teste grátis • Sem cartão de crédito • Cancele quando quiser
+                3 dias de teste grátis • Sem cartão de crédito • Cancele quando quiser
             </p>
         </Modal>
     );

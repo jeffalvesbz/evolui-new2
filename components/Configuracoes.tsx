@@ -47,20 +47,17 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
   };
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-4xl mx-auto">
+    <div>
+      <div className="max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <SettingsIcon className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl font-bold text-foreground">Configurações</h1>
-          </div>
-          <p className="text-muted-foreground">Gerencie suas preferências e configurações da aplicação</p>
+          <h1 className="text-3xl font-bold sm:text-4xl">Configurações</h1>
+          <p className="mt-1.5 text-muted-foreground">Tema, avisos, cronômetro e assinatura.</p>
         </div>
 
         <div className="space-y-6">
           {/* Seção: Aparência */}
-          <section className="bg-card border border-border rounded-xl p-6 shadow-lg">
+          <section className="bg-card border border-border rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-6">
               {theme === 'light' ? (
                 <SunIcon className="w-6 h-6 text-primary" />
@@ -89,7 +86,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
           </section>
 
           {/* Seção: Notificações */}
-          <section className="bg-card border border-border rounded-xl p-6 shadow-lg">
+          <section className="bg-card border border-border rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-6">
               <BellIcon className="w-6 h-6 text-primary" />
               <h2 className="text-xl font-semibold text-foreground">Notificações</h2>
@@ -110,7 +107,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
                     onChange={(e) => setNotificationsEnabled(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                 </label>
               </div>
 
@@ -128,14 +125,14 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
                     onChange={(e) => setSoundEnabled(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                 </label>
               </div>
             </div>
           </section>
 
           {/* Seção: Pomodoro */}
-          <section className="bg-card border border-border rounded-xl p-6 shadow-lg">
+          <section className="bg-card border border-border rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-6">
               <ClockIcon className="w-6 h-6 text-primary" />
               <h2 className="text-xl font-semibold text-foreground">Pomodoro</h2>
@@ -203,7 +200,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
           </section>
 
           {/* Seção: Metas */}
-          <section className="bg-card border border-border rounded-xl p-6 shadow-lg">
+          <section className="bg-card border border-border rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-6">
               <TargetIcon className="w-6 h-6 text-primary" />
               <h2 className="text-xl font-semibold text-foreground">Metas de Estudo</h2>
@@ -246,7 +243,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
           <SubscriptionSection />
 
           {/* Seção: Conta */}
-          <section className="bg-card border border-border rounded-xl p-6 shadow-lg">
+          <section className="bg-card border border-border rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-6">
               <UserIcon className="w-6 h-6 text-primary" />
               <h2 className="text-xl font-semibold text-foreground">Conta</h2>
@@ -268,7 +265,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
 
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30 transition-colors font-semibold"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/30 transition-colors font-semibold"
               >
                 <LogOutIcon className="w-5 h-5" />
                 Sair da Conta

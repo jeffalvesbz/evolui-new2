@@ -28,7 +28,7 @@ const FriendsManagement: React.FC = () => {
         >
             {label}
             {count && count > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 text-xs bg-red-500 text-white rounded-full flex items-center justify-center">{count}</span>
+                <span className="absolute top-1 right-1 w-4 h-4 text-xs bg-destructive text-white dark:text-background rounded-full flex items-center justify-center">{count}</span>
             )}
             {activeTab === tab && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-t-full" />}
         </button>
@@ -200,8 +200,8 @@ const FriendRequests: React.FC = () => {
                     <div className="flex-1">
                          <p className="text-sm font-bold text-foreground truncate">{req.requester_name}</p>
                     </div>
-                    <button onClick={() => handleDecline(req.friendship_id)} className="p-2 text-muted-foreground hover:text-red-500"><UserXIcon className="w-5 h-5"/></button>
-                    <button onClick={() => handleAccept(req.friendship_id)} className="p-2 text-muted-foreground hover:text-green-500"><UserCheckIcon className="w-5 h-5"/></button>
+                    <button onClick={() => handleDecline(req.friendship_id)} className="p-2 text-muted-foreground hover:text-destructive"><UserXIcon className="w-5 h-5"/></button>
+                    <button onClick={() => handleAccept(req.friendship_id)} className="p-2 text-muted-foreground hover:text-success"><UserCheckIcon className="w-5 h-5"/></button>
                 </div>
             ))}
         </div>

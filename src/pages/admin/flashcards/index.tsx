@@ -112,16 +112,16 @@ const AdminFlashcardsList: React.FC = () => {
                                 <div className="flex items-center gap-4">
                                     <div className="flex items-center gap-2">
                                         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${deck.visivel
-                                            ? 'bg-green-500/10 text-green-400'
-                                            : 'bg-zinc-500/10 text-zinc-400'
+                                            ? 'bg-success/10 text-success'
+                                            : 'bg-muted text-muted-foreground'
                                             }`}>
                                             {deck.visivel ? 'Visível' : 'Oculto'}
                                         </span>
                                         <button
                                             onClick={() => toggleVisibility(deck.id, deck.visivel)}
                                             className={`p-2 rounded-md transition-colors ${deck.visivel
-                                                ? 'bg-green-500/10 text-green-500 hover:bg-green-500/20'
-                                                : 'bg-zinc-500/10 text-zinc-500 hover:bg-zinc-500/20'
+                                                ? 'bg-success/10 text-success hover:bg-success/20'
+                                                : 'bg-muted text-muted-foreground hover:bg-muted'
                                                 }`}
                                             title={deck.visivel ? 'Ocultar' : 'Tornar visível'}
                                         >
@@ -132,14 +132,14 @@ const AdminFlashcardsList: React.FC = () => {
                                     </div>
                                     <button
                                         onClick={() => navigate(`/admin/flashcards/${deck.id}`)}
-                                        className="p-2 rounded-md bg-blue-500/10 text-blue-500 hover:bg-blue-500/20"
+                                        className="p-2 rounded-md bg-secondary/10 text-secondary hover:bg-secondary/20"
                                         title="Gerenciar"
                                     >
                                         <SettingsIcon className="w-5 h-5" />
                                     </button>
                                     <button
                                         onClick={() => deleteDeck(deck.id)}
-                                        className="p-2 rounded-md bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                                        className="p-2 rounded-md bg-destructive/10 text-destructive hover:bg-destructive/20"
                                         title="Excluir"
                                     >
                                         <Trash2Icon className="w-5 h-5" />

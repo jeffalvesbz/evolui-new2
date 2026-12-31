@@ -125,11 +125,11 @@ const Simulados = () => {
 
   return (
     <div data-tutorial="simulados-content" className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <section className="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+      <section>
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-foreground">Simulados</h2>
-            <p className="text-sm text-muted-foreground">Acompanhe acertos, erros e evolução da sua preparação.</p>
+            <h1 className="text-3xl font-bold sm:text-4xl">Simulados</h1>
+            <p className="text-muted-foreground">Acompanhe acertos, erros e evolução da sua preparação.</p>
           </div>
           <button type="button" onClick={() => { resetForm(); setEditingSimulation(null); setIsCreateOpen(true); }}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
@@ -148,7 +148,7 @@ const Simulados = () => {
                 const netScore = simulation.correct - simulation.wrong;
                 scoreDisplay = netScore;
                 scoreLabel = 'Pontos Líquidos';
-                scoreClass = 'bg-yellow-500/20 text-yellow-400';
+                scoreClass = 'bg-accent text-accent-foreground';
               } else {
                 scoreDisplay = totalQuestions ? Math.round((simulation.correct / totalQuestions) * 100) : 0;
                 scoreLabel = 'de acertos';
@@ -161,7 +161,7 @@ const Simulados = () => {
                     <div>
                       <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
                         {simulation.name}
-                        {simulation.isCebraspe && <span className="text-xs font-bold bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">Cebraspe</span>}
+                        {simulation.isCebraspe && <span className="text-xs font-bold bg-accent text-accent-foreground px-2 py-0.5 rounded-full">Cebraspe</span>}
                       </h3>
                       <p className="text-xs text-muted-foreground">{new Date(simulation.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })} • {simulation.durationMinutes} min</p>
                     </div>
@@ -170,14 +170,14 @@ const Simulados = () => {
                         {scoreDisplay}{!simulation.isCebraspe && '%'} {scoreLabel}
                       </span>
                       <button type="button" onClick={() => openEdit(simulation)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-muted text-muted-foreground transition hover:border-primary hover:text-primary"><EditIcon className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => setDeleteTarget(simulation)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-muted text-muted-foreground transition hover:border-red-500 hover:text-red-500"><Trash2Icon className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => setDeleteTarget(simulation)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-muted text-muted-foreground transition hover:border-destructive hover:text-destructive"><Trash2Icon className="h-4 w-4" /></button>
                     </div>
                   </div>
                   <div className="mt-4 grid gap-2 text-xs grid-cols-2 sm:grid-cols-5">
-                    <span className="rounded-lg bg-blue-500/20 px-3 py-2 text-center font-bold text-blue-400">Acertos: {simulation.correct}</span>
-                    <span className="rounded-lg bg-red-500/20 px-3 py-2 text-center font-bold text-red-400">Erros: {simulation.wrong}</span>
-                    <span className="rounded-lg bg-yellow-500/20 px-3 py-2 text-center font-bold text-yellow-500">Brancos: {simulation.blank}</span>
-                    <span className="rounded-lg bg-purple-500/20 px-3 py-2 text-center font-bold text-purple-400">Líquidos: {simulation.correct - simulation.wrong}</span>
+                    <span className="rounded-lg bg-secondary/20 px-3 py-2 text-center font-bold text-secondary">Acertos: {simulation.correct}</span>
+                    <span className="rounded-lg bg-destructive/20 px-3 py-2 text-center font-bold text-destructive">Erros: {simulation.wrong}</span>
+                    <span className="rounded-lg bg-accent px-3 py-2 text-center font-bold text-accent-foreground">Brancos: {simulation.blank}</span>
+                    <span className="rounded-lg bg-secondary/20 px-3 py-2 text-center font-bold text-secondary">Líquidos: {simulation.correct - simulation.wrong}</span>
                     <span className="rounded-lg bg-muted/50 px-3 py-2 text-center font-bold text-foreground">Total: {totalQuestions}</span>
                   </div>
                   {simulation.notes && <p className="mt-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{simulation.notes}</p>}
@@ -341,7 +341,7 @@ const Simulados = () => {
           <button
             type="button"
             onClick={handleDeleteConfirm}
-            className="h-9 px-4 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors"
+            className="h-9 px-4 rounded-lg bg-destructive text-white dark:text-background hover:bg-destructive transition-colors"
           >
             Excluir
           </button>

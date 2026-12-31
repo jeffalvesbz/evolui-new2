@@ -6,7 +6,7 @@ import { useEstudosStore } from '../stores/useEstudosStore';
 import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { scheduleAutoRevisoes } from '../hooks/useAutoRevisoes';
 import { Modal } from './ui/BaseModal';
-import { BookOpenIcon, ClockIcon, SaveIcon, SparklesIcon, PlusIcon, XIcon } from './icons';
+import { ChevronDownIcon, LoaderIcon, BookOpenIcon, ClockIcon, SaveIcon, SparklesIcon, PlusIcon, XIcon } from './icons';
 import { startOfWeek, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { sortTopicosPorNumero } from '../utils/sortTopicos';
@@ -364,7 +364,7 @@ const SalvarSessaoModal: React.FC = () => {
                                 <option value="">Selecione a disciplina</option>
                                 {disciplinas.map(d => <option key={d.id} value={d.id}>{d.nome}</option>)}
                             </select>
-                            {errors.disciplinaId && <p className="text-xs text-red-500 mt-1">Campo obrigatório</p>}
+                            {errors.disciplinaId && <p className="text-xs text-destructive mt-1">Campo obrigatório</p>}
                         </div>
                         <div className="md:col-span-2">
                             <label className="text-sm font-medium text-muted-foreground mb-1 block">Tópico *</label>
@@ -390,9 +390,7 @@ const SalvarSessaoModal: React.FC = () => {
                                     ))}
                                 </select>
                                 <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                                    <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
+                                    <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
                                 </div>
                                 {/* Tooltip com tópico completo ao passar o mouse */}
                                 {topicoSelecionado && topicoSelecionado.length > 50 && (
@@ -401,7 +399,7 @@ const SalvarSessaoModal: React.FC = () => {
                                     </div>
                                 )}
                             </div>
-                            {errors.topico && <p className="text-xs text-red-500 mt-1">Campo obrigatório</p>}
+                            {errors.topico && <p className="text-xs text-destructive mt-1">Campo obrigatório</p>}
                         </div>
 
                         {/* Novo campo de Data */}
@@ -450,27 +448,27 @@ const SalvarSessaoModal: React.FC = () => {
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                 <div>
-                                    <label className="text-xs font-medium text-green-600 dark:text-green-400 mb-1 block">Certas</label>
+                                    <label className="text-xs font-medium text-success mb-1 block">Certas</label>
                                     <input
                                         {...register('questoesCertas')}
                                         type="number"
                                         min="0"
-                                        className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground focus:ring-green-500 focus:border-green-500"
+                                        className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground focus:ring-success focus:border-success"
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-medium text-red-600 dark:text-red-400 mb-1 block">Erradas</label>
+                                    <label className="text-xs font-medium text-destructive mb-1 block">Erradas</label>
                                     <input
                                         {...register('questoesErradas')}
                                         type="number"
                                         min="0"
-                                        className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground focus:ring-red-500 focus:border-red-500"
+                                        className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground focus:ring-destructive focus:border-destructive"
                                     />
                                 </div>
                                 <div className="col-span-2 sm:col-span-1">
                                     <label className="text-xs font-medium text-muted-foreground mb-1 block">Saldo Líquido</label>
-                                    <div className={`w-full px-3 py-2 text-sm font-bold rounded-md border ${saldoLiquido > 0 ? 'bg-green-500/10 text-green-600 border-green-200 dark:border-green-900' :
-                                        saldoLiquido < 0 ? 'bg-red-500/10 text-red-600 border-red-200 dark:border-red-900' :
+                                    <div className={`w-full px-3 py-2 text-sm font-bold rounded-md border ${saldoLiquido > 0 ? 'bg-success/10 text-success border-success/30 ' :
+                                        saldoLiquido < 0 ? 'bg-destructive/10 text-destructive border-destructive/30 ' :
                                             'bg-muted text-muted-foreground border-border'
                                         }`}>
                                         {saldoLiquido}
@@ -608,10 +606,7 @@ const SalvarSessaoModal: React.FC = () => {
                     >
                         {isSubmitting ? (
                             <>
-                                <svg className="animate-spin h-4 w-4 text-primary-foreground" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
+                                <LoaderIcon className="h-4 w-4 animate-spin" />
                                 Salvando...
                             </>
                         ) : (

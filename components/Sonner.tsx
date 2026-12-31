@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { LoaderIcon } from './icons';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning' | 'loading';
 
@@ -79,15 +80,15 @@ export const Toaster: React.FC = () => {
   const getToastClasses = (type: ToastType) => {
     switch (type) {
       case 'success':
-        return 'bg-green-500 border-green-600';
+        return 'bg-success text-white';
       case 'error':
-        return 'bg-red-500 border-red-600';
+        return 'bg-destructive text-white';
       case 'warning':
-        return 'bg-yellow-500 border-yellow-600';
+        return 'bg-marca text-marca-foreground';
       case 'loading':
-        return 'bg-gray-500 border-gray-600';
+        return 'border border-border bg-card text-foreground';
       default:
-        return 'bg-blue-500 border-blue-600';
+        return 'bg-foreground text-background';
     }
   };
 
@@ -96,13 +97,10 @@ export const Toaster: React.FC = () => {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`px-3 py-2 sm:px-4 sm:py-3 rounded-md text-white border-b-4 shadow-lg text-xs sm:text-sm font-medium animate-fade-in-down ${getToastClasses(t.type)} flex items-center gap-2`}
+          className={`px-3 py-2 sm:px-4 sm:py-3 rounded-xl shadow-lg text-sm font-medium animate-fade-in-down ${getToastClasses(t.type)} flex items-center gap-2`}
         >
           {t.type === 'loading' && (
-            <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
+            <LoaderIcon className="h-4 w-4 animate-spin" />
           )}
           {t.message}
         </div>

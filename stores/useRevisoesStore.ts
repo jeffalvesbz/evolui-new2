@@ -1,7 +1,8 @@
 
 import { create } from 'zustand';
 import { Revisao, NivelDificuldade } from '../types';
-import { addDays, startOfDay, isBefore } from 'date-fns';
+import { parseLocalDateISO } from '../utils/dateUtils';
+import { addDays, format, startOfDay, isBefore } from 'date-fns';
 import { getRevisoes, createRevisao, updateRevisaoApi, deleteRevisao } from '../services/geminiService';
 import { useEditalStore } from './useEditalStore';
 import { toast } from '../components/Sonner';
@@ -42,7 +43,7 @@ export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
       // Calcular status de atraso imediatamente para evitar update extra
       const hoje = startOfDay(new Date());
       const revisoesProcessadas = revisoes.map(r => {
-        const dataPrevista = startOfDay(new Date(r.data_prevista));
+        const dataPrevista = startOfDay(parseLocalDateISO(r.data_prevista.slice(0, 10)));
         if (r.status === 'pendente' && isBefore(dataPrevista, hoje)) {
           return { ...r, status: 'atrasada' as const };
         }
@@ -110,7 +111,7 @@ export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
     if (resultado === 'errou') {
       const novaRevisaoData: Omit<Revisao, 'id' | 'studyPlanId'> = {
         ...revisaoOriginal,
-        data_prevista: addDays(new Date(), 1).toISOString(),
+        data_prevista: format(addDays(new Date(), 1), 'yyyy-MM-dd'),
         status: 'pendente',
         dificuldade: mappedNovaDificuldade || 'difícil',
       };
@@ -120,7 +121,7 @@ export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
   reagendarRevisao: async (id, dias) => {
     const novaData = addDays(new Date(), dias);
     await get().updateRevisao(id, {
-      data_prevista: novaData.toISOString(),
+      data_prevista: format(novaData, 'yyyy-MM-dd'),
       status: 'pendente'
     });
   },
@@ -131,7 +132,7 @@ export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
       hoje.setHours(0, 0, 0, 0);
 
       const revisoesAtualizadas = state.revisoes.map(r => {
-        const dataPrevista = new Date(r.data_prevista);
+        const dataPrevista = parseLocalDateISO(r.data_prevista.slice(0, 10));
         dataPrevista.setHours(0, 0, 0, 0);
 
         if (r.status === 'pendente' && dataPrevista < hoje) {

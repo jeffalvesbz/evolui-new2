@@ -4,8 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, signupSchema, forgotPasswordSchema, type LoginInput, type SignupInput, type ForgotPasswordInput } from '../schemas/auth.schema';
 import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from './Sonner';
-import { LandmarkIcon, EyeIcon, EyeOffIcon, MailIcon, LockIcon, UserIcon, ArrowRightIcon, AlertCircleIcon } from './icons';
-import { motion, AnimatePresence } from 'framer-motion';
+import { GithubLogoIcon } from '@phosphor-icons/react';
+import { AlertCircleIcon, ArrowLeftIcon, EyeIcon, EyeOffIcon } from './icons';
+import { Marca } from './Marca';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
 
 // Ícones OAuth
 const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
@@ -17,17 +20,12 @@ const GoogleIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
-const GitHubIcon: React.FC<{ className?: string }> = ({ className }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-  </svg>
-);
-
 interface LoginPageProps {
   initialAuthMode?: 'login' | 'signup' | 'forgot';
+  onVoltar?: () => void;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login' }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login', onVoltar }) => {
   const { login, signup, signInWithOAuth, resetPassword, loading } = useAuthStore();
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'forgot'>(initialAuthMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -98,436 +96,108 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login' 
     }
   };
 
+  const trocarModo = (modo: 'login' | 'signup' | 'forgot') => {
+    setAuthMode(modo);
+    setEmailSent(false);
+    loginForm.reset();
+    signupForm.reset();
+    forgotForm.reset();
+  };
+
+  const campoSenha = (
+    <button
+      type="button"
+      onClick={() => setShowPassword(!showPassword)}
+      aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+      className="pointer-events-auto -mr-1 flex h-8 w-8 items-center justify-center rounded-md hover:text-foreground"
+    >
+      {showPassword ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+    </button>
+  );
+  const erroGeral = (mensagem?: string) =>
+    mensagem && (
+      <p role="alert" className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+        <AlertCircleIcon className="h-5 w-5 shrink-0" />
+        {mensagem}
+      </p>
+    );
+  const titulo = { login: 'Entre na sua conta', signup: 'Crie sua conta', forgot: 'Recupere sua senha' }[authMode];
+  const link = 'font-semibold text-primary underline-offset-4 hover:underline';
+
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background decorativo */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-0 w-96 h-96 bg-primary/20 rounded-full blur-[100px] -translate-x-1/2 -translate-y-1/2"></div>
-        <div className="absolute bottom-0 right-0 w-96 h-96 bg-secondary/20 rounded-full blur-[100px] translate-x-1/2 translate-y-1/2"></div>
-      </div>
+    <div className="grid min-h-dvh bg-background text-foreground lg:grid-cols-2">
+      <aside className="hidden flex-col justify-between bg-mata p-12 text-mata-foreground lg:flex">
+        <Marca />
+        <p className="max-w-md font-display text-5xl font-bold leading-[1.15]">
+          Abra, veja a <span className="grifo">próxima meta</span> e comece.
+        </p>
+        <p className="max-w-sm text-mata-foreground/80">O que você não terminou ontem já está no começo da fila de hoje.</p>
+      </aside>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md relative z-10"
-      >
-        <div className="glass-card p-8 space-y-6">
-          {/* Logo e título */}
-          <div className="text-center space-y-2">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: 'spring' }}
-              className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-2xl mb-4 shadow-lg"
-            >
-              <LandmarkIcon className="w-8 h-8 text-black" />
-            </motion.div>
-            <h1 className="text-3xl font-bold text-foreground">Bem-vindo ao Eleva</h1>
-            <p className="text-muted-foreground">
-              {authMode === 'login' && 'Faça login para continuar seus estudos'}
-              {authMode === 'signup' && 'Crie sua conta e comece sua jornada'}
-              {authMode === 'forgot' && 'Recupere sua senha'}
-            </p>
-          </div>
-
-          {/* Tabs de modo */}
-          {authMode !== 'forgot' && (
-            <div className="flex bg-muted/50 p-1 rounded-lg">
-              <button
-                onClick={() => {
-                  setAuthMode('login');
-                  loginForm.reset();
-                }}
-                className={`flex-1 p-2 rounded-md text-sm font-semibold transition-all ${authMode === 'login'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-                  }`}
-              >
-                Entrar
-              </button>
-              <button
-                onClick={() => {
-                  setAuthMode('signup');
-                  signupForm.reset();
-                }}
-                className={`flex-1 p-2 rounded-md text-sm font-semibold transition-all ${authMode === 'signup'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-                  }`}
-              >
-                Registrar
-              </button>
-            </div>
-          )}
-
-          {/* OAuth Buttons */}
-          {authMode !== 'forgot' && (
-            <div className="space-y-3">
-              <button
-                onClick={() => handleOAuthLogin('google')}
-                disabled={loading}
-                className="w-full h-11 px-4 flex items-center justify-center gap-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
-              >
-                <GoogleIcon className="w-5 h-5" />
-                <span className="text-sm font-medium text-foreground">
-                  Continuar com Google
-                </span>
-              </button>
-
-              <button
-                onClick={() => handleOAuthLogin('github')}
-                disabled={loading}
-                className="w-full h-11 px-4 flex items-center justify-center gap-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
-              >
-                <GitHubIcon className="w-5 h-5" />
-                <span className="text-sm font-medium text-foreground">
-                  Continuar com GitHub
-                </span>
-              </button>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-border"></div>
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Ou continue com</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Forms */}
-          <AnimatePresence mode="wait">
-            {authMode === 'login' && (
-              <motion.form
-                key="login"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={loginForm.handleSubmit(onLoginSubmit)}
-                className="space-y-4"
-              >
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Email
-                  </label>
-                  <div className="relative">
-                    <MailIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <input
-                      type="email"
-                      {...loginForm.register('email')}
-                      placeholder="seu@email.com"
-                      className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                    />
-                  </div>
-                  {loginForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircleIcon className="w-3 h-3" />
-                      {loginForm.formState.errors.email.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Senha
-                  </label>
-                  <div className="relative">
-                    <LockIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      {...loginForm.register('password')}
-                      placeholder="••••••••"
-                      className="w-full pl-10 pr-12 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? (
-                        <EyeOffIcon className="w-5 h-5" />
-                      ) : (
-                        <EyeIcon className="w-5 h-5" />
-                      )}
-                    </button>
-                  </div>
-                  {loginForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircleIcon className="w-3 h-3" />
-                      {loginForm.formState.errors.password.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setAuthMode('forgot')}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    Esqueceu a senha?
-                  </button>
-                </div>
-
-                {loginForm.formState.errors.root && (
-                  <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-                    <p className="text-xs text-red-500 flex items-center gap-2">
-                      <AlertCircleIcon className="w-4 h-4" />
-                      {loginForm.formState.errors.root.message}
-                    </p>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full h-11 px-4 flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20"
-                >
-                  {loading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></div>
-                      Entrando...
-                    </>
-                  ) : (
-                    <>
-                      Entrar
-                      <ArrowRightIcon className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </motion.form>
-            )}
-
-            {authMode === 'signup' && (
-              <motion.form
-                key="signup"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={signupForm.handleSubmit(onSignupSubmit)}
-                className="space-y-4"
-              >
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Nome completo
-                  </label>
-                  <div className="relative">
-                    <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <input
-                      type="text"
-                      {...signupForm.register('name')}
-                      placeholder="Seu nome"
-                      className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                    />
-                  </div>
-                  {signupForm.formState.errors.name && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircleIcon className="w-3 h-3" />
-                      {signupForm.formState.errors.name.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Email
-                  </label>
-                  <div className="relative">
-                    <MailIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <input
-                      type="email"
-                      {...signupForm.register('email')}
-                      placeholder="seu@email.com"
-                      className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                    />
-                  </div>
-                  {signupForm.formState.errors.email && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircleIcon className="w-3 h-3" />
-                      {signupForm.formState.errors.email.message}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-2 block">
-                    Senha
-                  </label>
-                  <div className="relative">
-                    <LockIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      {...signupForm.register('password')}
-                      placeholder="••••••••"
-                      className="w-full pl-10 pr-12 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? (
-                        <EyeOffIcon className="w-5 h-5" />
-                      ) : (
-                        <EyeIcon className="w-5 h-5" />
-                      )}
-                    </button>
-                  </div>
-                  {signupForm.formState.errors.password && (
-                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircleIcon className="w-3 h-3" />
-                      {signupForm.formState.errors.password.message}
-                    </p>
-                  )}
-                </div>
-
-                {signupForm.formState.errors.root && (
-                  <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-                    <p className="text-xs text-red-500 flex items-center gap-2">
-                      <AlertCircleIcon className="w-4 h-4" />
-                      {signupForm.formState.errors.root.message}
-                    </p>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full h-11 px-4 flex items-center justify-center gap-2 btn-gradient shadow-lg shadow-primary/20 hover:shadow-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></div>
-                      Criando conta...
-                    </>
-                  ) : (
-                    <>
-                      Criar conta
-                      <ArrowRightIcon className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </motion.form>
-            )}
-
-            {authMode === 'forgot' && (
-              <motion.form
-                key="forgot"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.2 }}
-                onSubmit={forgotForm.handleSubmit(onForgotSubmit)}
-                className="space-y-4"
-              >
-                {!emailSent ? (
-                  <>
-                    <div>
-                      <label className="text-sm font-medium text-foreground mb-2 block">
-                        Email
-                      </label>
-                      <div className="relative">
-                        <MailIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                        <input
-                          type="email"
-                          {...forgotForm.register('email')}
-                          placeholder="seu@email.com"
-                          className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
-                        />
-                      </div>
-                      {forgotForm.formState.errors.email && (
-                        <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
-                          <AlertCircleIcon className="w-3 h-3" />
-                          {forgotForm.formState.errors.email.message}
-                        </p>
-                      )}
-                    </div>
-
-                    {forgotForm.formState.errors.root && (
-                      <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-                        <p className="text-xs text-red-500 flex items-center gap-2">
-                          <AlertCircleIcon className="w-4 h-4" />
-                          {forgotForm.formState.errors.root.message}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthMode('login');
-                          setEmailSent(false);
-                          forgotForm.reset();
-                        }}
-                        className="flex-1 h-11 px-4 flex items-center justify-center rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-all"
-                      >
-                        Voltar
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="flex-1 h-11 px-4 flex items-center justify-center gap-2 btn-gradient shadow-lg shadow-primary/20 hover:shadow-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {loading ? (
-                          <>
-                            <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin"></div>
-                            Enviando...
-                          </>
-                        ) : (
-                          'Enviar link'
-                        )}
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-center space-y-4 py-4">
-                    <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                      <MailIcon className="w-8 h-8 text-green-500" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-foreground mb-2">
-                        Email enviado!
-                      </h3>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Verifique sua caixa de entrada e siga as instruções para redefinir sua senha.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthMode('login');
-                        setEmailSent(false);
-                        forgotForm.reset();
-                      }}
-                      className="w-full h-11 px-4 flex items-center justify-center gap-2 btn-gradient shadow-lg shadow-primary/20 hover:shadow-primary/40"
-                    >
-                      Voltar ao login
-                    </button>
-                  </div>
-                )}
-              </motion.form>
-            )}
-          </AnimatePresence>
+      <main className="flex flex-col px-5 py-6 sm:px-10">
+        <div className="flex h-10 items-center justify-between">
+          {onVoltar ? (
+            <button type="button" onClick={onVoltar} className="flex items-center gap-2 text-muted-foreground hover:text-foreground">
+              <ArrowLeftIcon className="h-5 w-5" />
+              Voltar
+            </button>
+          ) : <span />}
+          <Marca className="lg:hidden" />
         </div>
 
-        {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          Ao continuar, você concorda com nossos{' '}
-          <a href="#" className="text-primary hover:underline">
-            Termos de Serviço
-          </a>{' '}
-          e{' '}
-          <a href="#" className="text-primary hover:underline">
-            Política de Privacidade
-          </a>
-        </p>
-      </motion.div>
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+          <h1 className="text-3xl font-bold sm:text-4xl">{titulo}</h1>
+          <p className="mb-8 mt-2 text-muted-foreground">
+            {authMode === 'login' && <>Ainda não tem conta? <button type="button" className={link} onClick={() => trocarModo('signup')}>Criar conta</button></>}
+            {authMode === 'signup' && <>Já tem conta? <button type="button" className={link} onClick={() => trocarModo('login')}>Entrar</button></>}
+            {authMode === 'forgot' && 'Enviaremos um link para você criar uma senha nova.'}
+          </p>
+
+          {authMode !== 'forgot' && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Button type="button" variant="outline" className="bg-card" disabled={loading} onClick={() => handleOAuthLogin('google')} leftIcon={<GoogleIcon className="h-5 w-5" />}>Google</Button>
+                <Button type="button" variant="outline" className="bg-card" disabled={loading} onClick={() => handleOAuthLogin('github')} leftIcon={<GithubLogoIcon size={20} weight="fill" />}>GitHub</Button>
+              </div>
+              <p className="my-6 flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">ou com e-mail</p>
+            </>
+          )}
+
+          {authMode === 'login' && (
+            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} noValidate className="space-y-4">
+              <Input id="login-email" label="E-mail" type="email" autoComplete="email" error={loginForm.formState.errors.email?.message} {...loginForm.register('email')} />
+              <Input id="login-senha" label="Senha" type={showPassword ? 'text' : 'password'} autoComplete="current-password" rightIcon={campoSenha} error={loginForm.formState.errors.password?.message} {...loginForm.register('password')} />
+              <button type="button" onClick={() => trocarModo('forgot')} className={`text-sm ${link}`}>Esqueci a senha</button>
+              {erroGeral(loginForm.formState.errors.root?.message)}
+              <Button type="submit" size="lg" fullWidth loading={loading}>Entrar</Button>
+            </form>
+          )}
+
+          {authMode === 'signup' && (
+            <form onSubmit={signupForm.handleSubmit(onSignupSubmit)} noValidate className="space-y-4">
+              <Input id="cadastro-nome" label="Nome" type="text" autoComplete="name" error={signupForm.formState.errors.name?.message} {...signupForm.register('name')} />
+              <Input id="cadastro-email" label="E-mail" type="email" autoComplete="email" error={signupForm.formState.errors.email?.message} {...signupForm.register('email')} />
+              <Input id="cadastro-senha" label="Senha" type={showPassword ? 'text' : 'password'} autoComplete="new-password" rightIcon={campoSenha} error={signupForm.formState.errors.password?.message} {...signupForm.register('password')} />
+              {erroGeral(signupForm.formState.errors.root?.message)}
+              <Button type="submit" size="lg" fullWidth loading={loading}>Criar conta</Button>
+            </form>
+          )}
+
+          {authMode === 'forgot' && (emailSent ? (
+            <div className="space-y-5">
+              <p className="rounded-xl bg-success/10 p-4">Link enviado. Confira sua caixa de entrada e o spam.</p>
+              <Button fullWidth size="lg" onClick={() => trocarModo('login')}>Voltar para entrar</Button>
+            </div>
+          ) : (
+            <form onSubmit={forgotForm.handleSubmit(onForgotSubmit)} noValidate className="space-y-4">
+              <Input id="recuperar-email" label="E-mail" type="email" autoComplete="email" error={forgotForm.formState.errors.email?.message} {...forgotForm.register('email')} />
+              {erroGeral(forgotForm.formState.errors.root?.message)}
+              <Button type="submit" size="lg" fullWidth loading={loading}>Enviar link</Button>
+              <Button type="button" variant="ghost" fullWidth onClick={() => trocarModo('login')}>Voltar para entrar</Button>
+            </form>
+          ))}
+        </div>
+      </main>
     </div>
   );
 };
-

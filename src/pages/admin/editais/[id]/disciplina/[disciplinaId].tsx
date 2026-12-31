@@ -142,7 +142,7 @@ const AdminDisciplinaDetalhes: React.FC = () => {
                             <textarea
                                 value={manualInput}
                                 onChange={(e) => setManualInput(e.target.value)}
-                                className="w-full h-[500px] p-4 rounded-md bg-zinc-950 border border-input font-mono text-sm focus:border-primary outline-none"
+                                className="w-full h-[500px] p-4 rounded-md bg-muted border border-input font-mono text-sm focus:border-primary outline-none"
                                 placeholder="Tópico 1&#10;Tópico 2&#10;Tópico 3"
                             />
                         </div>
@@ -152,7 +152,7 @@ const AdminDisciplinaDetalhes: React.FC = () => {
                             <textarea
                                 value={jsonInput}
                                 onChange={(e) => setJsonInput(e.target.value)}
-                                className="w-full h-[500px] p-4 rounded-md bg-zinc-950 border border-input font-mono text-sm focus:border-primary outline-none"
+                                className="w-full h-[500px] p-4 rounded-md bg-muted border border-input font-mono text-sm focus:border-primary outline-none"
                                 placeholder='["Tópico 1", "Tópico 2"]'
                             />
                         </div>

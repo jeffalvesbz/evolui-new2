@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar, Legend, CartesianGrid } from 'recharts';
-import { PencilRulerIcon, SparklesIcon, CameraIcon, HistoryIcon, AlertTriangleIcon, Trash2Icon } from './icons';
+import { CheckCircle2Icon, PencilRulerIcon, SparklesIcon, CameraIcon, HistoryIcon, AlertTriangleIcon, Trash2Icon } from './icons';
 import { corrigirRedacao, extrairTextoDeImagem } from '../services/geminiService';
 import { toast } from './Sonner';
 import { CorrecaoCompleta, CorrecaoErroDetalhado, RedacaoCorrigida, NotasPesosEntrada } from '../types';
@@ -153,25 +153,25 @@ const ErrorTooltip: React.FC<{ erro: CorrecaoErroDetalhado }> = ({ erro }) => {
 
     const gravidade = getGravidade(erro.tipo);
     const gravidadeColors = {
-        leve: 'border-yellow-500/50 bg-yellow-500/5',
-        moderado: 'border-orange-500/50 bg-orange-500/5',
-        grave: 'border-red-500/50 bg-red-500/5'
+        leve: 'border-marca bg-accent',
+        moderado: 'border-marca bg-accent',
+        grave: 'border-destructive/50 bg-destructive/5'
     };
 
     return (
         <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-80 p-4 bg-card rounded-lg border-2 ${gravidadeColors[gravidade]} shadow-2xl z-20 pointer-events-none transition-all duration-200`}>
             <div className="flex items-start justify-between mb-2">
                 <h4 className="font-bold text-sm text-foreground flex-1">{erro.tipo}</h4>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${gravidade === 'grave' ? 'bg-red-500/20 text-red-500' :
-                    gravidade === 'moderado' ? 'bg-orange-500/20 text-orange-500' :
-                        'bg-yellow-500/20 text-yellow-500'
+                <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${gravidade === 'grave' ? 'bg-destructive/20 text-destructive' :
+                    gravidade === 'moderado' ? 'bg-accent text-accent-foreground' :
+                        'bg-accent text-accent-foreground'
                     }`}>
                     {gravidade === 'grave' ? 'Grave' : gravidade === 'moderado' ? 'Moderado' : 'Leve'}
                 </span>
             </div>
             <p className="text-xs text-muted-foreground mb-3 leading-relaxed">{erro.explicacao}</p>
             <div className="border-t border-border pt-2">
-                <p className="text-xs font-semibold text-primary mb-1">💡 Sugestão de correção:</p>
+                <p className="text-xs font-semibold text-primary mb-1">Sugestão de correção:</p>
                 <p className="text-xs text-foreground bg-muted/30 p-2 rounded border border-border leading-relaxed">{erro.sugestao}</p>
             </div>
         </div>
@@ -182,10 +182,8 @@ const renderRedacaoComErros = (texto: string, erros: CorrecaoErroDetalhado[]) =>
     if (!erros || erros.length === 0) {
         return (
             <div className="space-y-2">
-                <div className="flex items-center gap-2 text-green-500 mb-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                <div className="flex items-center gap-2 text-success mb-2">
+                    <CheckCircle2Icon className="h-5 w-5" />
                     <span className="text-sm font-semibold">Nenhum erro encontrado! Parabéns!</span>
                 </div>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed">{texto}</p>
@@ -229,7 +227,7 @@ const renderRedacaoComErros = (texto: string, erros: CorrecaoErroDetalhado[]) =>
 
         return (
             <div className="space-y-2">
-                <div className="flex items-center gap-2 text-orange-500 mb-2">
+                <div className="flex items-center gap-2 text-accent-foreground mb-2">
                     <AlertTriangleIcon className="w-5 h-5" />
                     <span className="text-sm font-semibold">{erros.length} {erros.length === 1 ? 'erro encontrado' : 'erros encontrados'}</span>
                 </div>
@@ -239,7 +237,7 @@ const renderRedacaoComErros = (texto: string, erros: CorrecaoErroDetalhado[]) =>
                         if (erro) {
                             return (
                                 <span key={index} className="relative group inline-block">
-                                    <span className="bg-red-500/20 underline decoration-red-500 decoration-wavy decoration-from-font underline-offset-2 cursor-pointer transition-colors hover:bg-red-500/30 px-0.5">
+                                    <span className="bg-destructive/20 underline decoration-destructive decoration-wavy decoration-from-font underline-offset-2 cursor-pointer transition-colors hover:bg-destructive/30 px-0.5">
                                         {part}
                                     </span>
                                     <ErrorTooltip erro={erro} />
@@ -255,7 +253,7 @@ const renderRedacaoComErros = (texto: string, erros: CorrecaoErroDetalhado[]) =>
 
     return (
         <div className="space-y-2">
-            <div className="flex items-center gap-2 text-orange-500 mb-2">
+            <div className="flex items-center gap-2 text-accent-foreground mb-2">
                 <AlertTriangleIcon className="w-5 h-5" />
                 <span className="text-sm font-semibold">{erros.length} {erros.length === 1 ? 'erro encontrado' : 'erros encontrados'}</span>
             </div>
@@ -264,7 +262,7 @@ const renderRedacaoComErros = (texto: string, erros: CorrecaoErroDetalhado[]) =>
                     if (part.isError && part.erro) {
                         return (
                             <span key={index} className="relative group inline-block">
-                                <span className="bg-red-500/20 underline decoration-red-500 decoration-wavy decoration-from-font underline-offset-2 cursor-pointer transition-colors hover:bg-red-500/30 px-0.5">
+                                <span className="bg-destructive/20 underline decoration-destructive decoration-wavy decoration-from-font underline-offset-2 cursor-pointer transition-colors hover:bg-destructive/30 px-0.5">
                                     {part.text}
                                 </span>
                                 <ErrorTooltip erro={part.erro} />
@@ -290,7 +288,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
         {correcao.avaliacaoGeral && (
             <div className="bg-muted/30 rounded-lg p-6 border border-border">
                 <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-                    <span className="text-2xl">📊</span>
+                    
                     Avaliação Geral
                 </h3>
                 <div className="text-sm text-foreground leading-relaxed space-y-3">
@@ -313,16 +311,16 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
 
         <div>
             <h3 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-                <span className="text-2xl">📋</span>
+                
                 Análise por Critério
             </h3>
             <div className="space-y-4">
                 {correcao.avaliacaoDetalhada.map((item, i) => {
                     const percentual = (item.pontuacao / item.maximo) * 100;
                     const getColorClass = (percent: number) => {
-                        if (percent >= 80) return 'text-green-500 bg-green-500/10 border-green-500/30';
-                        if (percent >= 60) return 'text-yellow-500 bg-yellow-500/10 border-yellow-500/30';
-                        return 'text-red-500 bg-red-500/10 border-red-500/30';
+                        if (percent >= 80) return 'text-success bg-success/10 border-success/30';
+                        if (percent >= 60) return 'text-accent-foreground bg-accent border-marca';
+                        return 'text-destructive bg-destructive/10 border-destructive/30';
                     };
 
                     return (
@@ -356,7 +354,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                                     if (trimmed.startsWith('-') || trimmed.startsWith('•') || trimmed.startsWith('*')) {
                                         return (
                                             <div key={idx} className="flex items-start gap-2 pl-2">
-                                                <span className="text-primary/70 mt-0.5">▸</span>
+                                                <span className="text-primary/70 mt-0.5">•</span>
                                                 <span>{trimmed.replace(/^[-•*]\s*/, '')}</span>
                                             </div>
                                         );
@@ -382,7 +380,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
         {correcao.textoCorrigido && (
             <div>
                 <h3 className="text-lg font-bold text-foreground mb-2 flex items-center gap-2">
-                    📝 Texto Corrigido
+                    Texto Corrigido
                     {textoOriginal && (
                         <span className="text-xs font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded">
                             com alterações destacadas
@@ -397,7 +395,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                                     return (
                                         <span
                                             key={index}
-                                            className="bg-red-500/20 text-red-600 dark:text-red-400 line-through decoration-red-500"
+                                            className="bg-destructive/20 text-destructive line-through decoration-destructive"
                                             title="Texto removido"
                                         >
                                             {part.text}
@@ -408,7 +406,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                                     return (
                                         <span
                                             key={index}
-                                            className="bg-green-500/20 text-green-700 dark:text-green-400 font-medium"
+                                            className="bg-success/20 text-success font-medium"
                                             title="Texto adicionado/corrigido"
                                         >
                                             {part.text}
@@ -425,11 +423,11 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                 {textoOriginal && (
                     <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
-                            <span className="w-3 h-3 bg-red-500/20 border border-red-500/30 rounded inline-block"></span>
+                            <span className="w-3 h-3 bg-destructive/20 border border-destructive/30 rounded inline-block"></span>
                             Removido
                         </span>
                         <span className="flex items-center gap-1">
-                            <span className="w-3 h-3 bg-green-500/20 border border-green-500/30 rounded inline-block"></span>
+                            <span className="w-3 h-3 bg-success/20 border border-success/30 rounded inline-block"></span>
                             Adicionado/Corrigido
                         </span>
                     </div>
@@ -438,7 +436,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
         )}
 
         <div className="bg-muted/30 rounded-lg p-5 border border-border">
-            <h3 className="text-lg font-bold text-foreground mb-3">📝 Comentários Gerais</h3>
+            <h3 className="text-lg font-bold text-foreground mb-3">Comentários Gerais</h3>
             <div className="text-sm text-foreground leading-relaxed space-y-2">
                 {correcao.comentariosGerais.split('\n').map((paragrafo, idx) => {
                     const trimmed = paragrafo.trim();
@@ -446,7 +444,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                     if (trimmed.startsWith('-') || trimmed.startsWith('•') || trimmed.startsWith('*')) {
                         return (
                             <div key={idx} className="flex items-start gap-2 pl-2">
-                                <span className="text-primary/70 mt-0.5">▸</span>
+                                <span className="text-primary/70 mt-0.5">•</span>
                                 <span>{trimmed.replace(/^[-•*]\s*/, '')}</span>
                             </div>
                         );
@@ -459,7 +457,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
         {correcao.sinteseFinal && (
             <div className="bg-card rounded-xl p-6 border border-primary/20 shadow-lg">
                 <h3 className="text-xl font-bold text-foreground mb-6 flex items-center gap-3">
-                    <span className="text-3xl">💡</span>
+                    
                     <span>Síntese Final</span>
                     <span className="text-sm font-normal text-muted-foreground bg-muted px-3 py-1 rounded-full">Feedback Pedagógico</span>
                 </h3>
@@ -467,15 +465,15 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                 <div className="space-y-6">
                     {(() => {
                         // Dividir o texto em seções baseadas nos cabeçalhos
-                        const sections: Array<{ title: string; icon: string; color: string; content: string[] }> = [];
-                        let currentSection: { title: string; icon: string; color: string; content: string[] } | null = null;
+                        const sections: Array<{ title: string; color: string; content: string[] }> = [];
+                        let currentSection: { title: string; color: string; content: string[] } | null = null;
 
                         const sectionPatterns = [
-                            { regex: /^\*?\*?PONTOS?\s*FORTES?\s*(DO\s*TEXTO)?:?\*?\*?$/i, icon: '✅', color: 'green', title: 'Pontos Fortes' },
-                            { regex: /^\*?\*?ASPECTOS?\s*A\s*DESENVOLVER\s*(URGENTEMENTE)?:?\*?\*?$/i, icon: '⚠️', color: 'yellow', title: 'Aspectos a Desenvolver' },
-                            { regex: /^\*?\*?SUGEST[ÕO]ES?\s*(PERSONALIZADAS?)?\s*(PARA\s*A\s*PR[ÓO]XIMA\s*REDA[ÇC][ÃA]O)?:?\*?\*?$/i, icon: '💡', color: 'blue', title: 'Sugestões para Próxima Redação' },
-                            { regex: /^\*?\*?FOCO\s*(NOS\s*CRIT[ÉE]RIOS\s*(QUE\s*MAIS\s*IMPACTAM\s*A\s*NOTA)?)?(\s*\([^)]+\))?:?\*?\*?$/i, icon: '🎯', color: 'purple', title: 'Foco nos Critérios Importantes' },
-                            { regex: /^\*?\*?PLANO\s*DE\s*A[ÇC][ÃA]O:?\*?\*?$/i, icon: '📋', color: 'cyan', title: 'Plano de Ação' },
+                            { regex: /^\*?\*?PONTOS?\s*FORTES?\s*(DO\s*TEXTO)?:?\*?\*?$/i, color: 'green', title: 'Pontos Fortes' },
+                            { regex: /^\*?\*?ASPECTOS?\s*A\s*DESENVOLVER\s*(URGENTEMENTE)?:?\*?\*?$/i, color: 'yellow', title: 'Aspectos a Desenvolver' },
+                            { regex: /^\*?\*?SUGEST[ÕO]ES?\s*(PERSONALIZADAS?)?\s*(PARA\s*A\s*PR[ÓO]XIMA\s*REDA[ÇC][ÃA]O)?:?\*?\*?$/i, color: 'blue', title: 'Sugestões para Próxima Redação' },
+                            { regex: /^\*?\*?FOCO\s*(NOS\s*CRIT[ÉE]RIOS\s*(QUE\s*MAIS\s*IMPACTAM\s*A\s*NOTA)?)?(\s*\([^)]+\))?:?\*?\*?$/i, color: 'purple', title: 'Foco nos Critérios Importantes' },
+                            { regex: /^\*?\*?PLANO\s*DE\s*A[ÇC][ÃA]O:?\*?\*?$/i, color: 'cyan', title: 'Plano de Ação' },
                         ];
 
                         const lines = correcao.sinteseFinal.split('\n');
@@ -492,7 +490,6 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                                 }
                                 currentSection = {
                                     title: matchedPattern.title,
-                                    icon: matchedPattern.icon,
                                     color: matchedPattern.color,
                                     content: []
                                 };
@@ -505,7 +502,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                             } else {
                                 // Conteúdo sem seção - criar seção geral
                                 if (sections.length === 0 || sections[sections.length - 1].title !== 'Visão Geral') {
-                                    sections.push({ title: 'Visão Geral', icon: '📊', color: 'primary', content: [] });
+                                    sections.push({ title: 'Visão Geral', color: 'primary', content: [] });
                                 }
                                 sections[sections.length - 1].content.push(trimmed);
                             }
@@ -538,11 +535,11 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
 
                         // Renderizar seções detectadas
                         const colorClasses: Record<string, { bg: string; border: string; icon: string }> = {
-                            green: { bg: 'bg-green-500/10', border: 'border-green-500/30', icon: 'text-green-500' },
-                            yellow: { bg: 'bg-yellow-500/10', border: 'border-yellow-500/30', icon: 'text-yellow-500' },
-                            blue: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', icon: 'text-blue-500' },
-                            purple: { bg: 'bg-purple-500/10', border: 'border-purple-500/30', icon: 'text-purple-500' },
-                            cyan: { bg: 'bg-cyan-500/10', border: 'border-cyan-500/30', icon: 'text-cyan-500' },
+                            green: { bg: 'bg-success/10', border: 'border-success/30', icon: 'text-success' },
+                            yellow: { bg: 'bg-accent', border: 'border-marca', icon: 'text-accent-foreground' },
+                            blue: { bg: 'bg-secondary/10', border: 'border-secondary/30', icon: 'text-secondary' },
+                            purple: { bg: 'bg-secondary/10', border: 'border-secondary/30', icon: 'text-secondary' },
+                            cyan: { bg: 'bg-secondary/10', border: 'border-secondary/30', icon: 'text-secondary' },
                             primary: { bg: 'bg-primary/10', border: 'border-primary/30', icon: 'text-primary' },
                         };
 
@@ -552,7 +549,6 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                             return (
                                 <div key={sectionIdx} className={`${colors.bg} rounded-lg p-5 border ${colors.border}`}>
                                     <h4 className={`font-bold text-base mb-4 flex items-center gap-2 ${colors.icon}`}>
-                                        <span className="text-xl">{section.icon}</span>
                                         <span className="text-foreground">{section.title}</span>
                                     </h4>
                                     <div className="space-y-3">
@@ -579,7 +575,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                                                 const content = line.replace(/^[-•*]\s*/, '').replace(/\*\*/g, '');
                                                 return (
                                                     <div key={lineIdx} className="flex items-start gap-3 pl-2">
-                                                        <span className={`${colors.icon} mt-1.5`}>▸</span>
+                                                        <span className={`${colors.icon} mt-1.5`}>•</span>
                                                         <span className="text-sm text-foreground leading-relaxed">{content}</span>
                                                     </div>
                                                 );
@@ -845,7 +841,7 @@ const HistoricoProgresso: React.FC = () => {
             {Object.keys(estatisticasPorBanca).length > 1 && (
                 <div className="bg-card rounded-xl border border-border p-6">
                     <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
-                        <span className="text-2xl">📊</span>
+                        
                         Desempenho por Banca
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -862,11 +858,11 @@ const HistoricoProgresso: React.FC = () => {
                                     </div>
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Melhor:</span>
-                                        <span className="font-bold text-green-500">{stats.melhor.toFixed(1)}%</span>
+                                        <span className="font-bold text-success">{stats.melhor.toFixed(1)}%</span>
                                     </div>
                                     <div className="flex justify-between text-sm">
                                         <span className="text-muted-foreground">Pior:</span>
-                                        <span className="font-bold text-red-500">{stats.pior.toFixed(1)}%</span>
+                                        <span className="font-bold text-destructive">{stats.pior.toFixed(1)}%</span>
                                     </div>
                                 </div>
                             </div>
@@ -879,13 +875,13 @@ const HistoricoProgresso: React.FC = () => {
             {melhoresRedacoes.length > 0 && (
                 <div className="bg-card rounded-xl border border-border p-6">
                     <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
-                        <span className="text-2xl">🏆</span>
+                        
                         Melhores Avaliações
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {melhoresRedacoes.map((redacao, index) => {
                             const percentual = (redacao.correcao.notaFinal / redacao.correcao.notaMaxima) * 100;
-                            const medalha = index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉';
+                            const medalha = `${index + 1}º`;
                             const titulo = gerarTituloRedacao(redacao);
                             return (
                                 <div key={redacao.data} className="bg-card/50 rounded-lg p-4 border border-border hover:shadow-lg transition-all">
@@ -906,13 +902,13 @@ const HistoricoProgresso: React.FC = () => {
                                         </div>
                                         <div className="flex justify-between items-center">
                                             <span className="text-sm text-muted-foreground">Nota:</span>
-                                            <span className="text-2xl font-bold text-green-500">
+                                            <span className="text-2xl font-bold text-success">
                                                 {redacao.correcao.notaFinal.toFixed(1)}
                                             </span>
                                         </div>
                                         <div className="flex justify-between items-center text-xs">
                                             <span className="text-muted-foreground">de {redacao.correcao.notaMaxima} pontos</span>
-                                            <span className="font-semibold text-green-500">{percentual.toFixed(1)}%</span>
+                                            <span className="font-semibold text-success">{percentual.toFixed(1)}%</span>
                                         </div>
                                         <div className="w-full h-2 bg-muted rounded-full overflow-hidden mt-2">
                                             <div
@@ -938,14 +934,14 @@ const HistoricoProgresso: React.FC = () => {
                 <div className="relative overflow-hidden bg-card rounded-xl border border-border p-6">
                     {!isPremium && (
                         <div className="absolute inset-0 z-10 bg-background/60 backdrop-blur-[2px] flex flex-col items-center justify-center text-center p-4">
-                            <SparklesIcon className="w-8 h-8 text-amber-500 mb-2" />
+                            <SparklesIcon className="w-8 h-8 text-accent-foreground mb-2" />
                             <h3 className="text-lg font-bold text-foreground">Recurso Premium</h3>
                             <p className="text-sm text-muted-foreground mb-4 max-w-xs">
                                 A análise comparativa detalhada e evolução por critério são exclusivas do plano Premium.
                             </p>
                             <button
                                 onClick={() => window.location.href = '/pagamento'}
-                                className="px-4 py-2 bg-gradient-to-r from-amber-500 to-yellow-500 text-black font-bold rounded-lg text-sm shadow-lg hover:scale-105 transition-transform"
+                                className="px-4 py-2 bg-marca text-marca-foreground font-bold rounded-lg text-sm shadow-lg hover:scale-105 transition-transform"
                             >
                                 Fazer Upgrade
                             </button>
@@ -954,7 +950,7 @@ const HistoricoProgresso: React.FC = () => {
 
                     <div className={`flex items-center justify-between mb-4 ${!isPremium ? 'blur-sm' : ''}`}>
                         <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
-                            <span className="text-2xl">📈</span>
+                            
                             Análise Comparativa
                         </h3>
                         <button
@@ -973,7 +969,7 @@ const HistoricoProgresso: React.FC = () => {
                         </div>
                         <div className="bg-card/50 rounded-lg p-3 border border-border">
                             <p className="text-xs text-muted-foreground mb-1">Melhor Nota</p>
-                            <p className="text-2xl font-bold text-green-500">{estatisticasComparativas.melhorNota.toFixed(1)}</p>
+                            <p className="text-2xl font-bold text-success">{estatisticasComparativas.melhorNota.toFixed(1)}</p>
                         </div>
                         <div className="bg-card/50 rounded-lg p-3 border border-border">
                             <p className="text-xs text-muted-foreground mb-1">Última Nota</p>
@@ -981,7 +977,7 @@ const HistoricoProgresso: React.FC = () => {
                         </div>
                         <div className="bg-card/50 rounded-lg p-3 border border-border">
                             <p className="text-xs text-muted-foreground mb-1">Evolução</p>
-                            <p className={`text-2xl font-bold ${estatisticasComparativas.evolucao >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                            <p className={`text-2xl font-bold ${estatisticasComparativas.evolucao >= 0 ? 'text-success' : 'text-destructive'}`}>
                                 {estatisticasComparativas.evolucao >= 0 ? '+' : ''}{estatisticasComparativas.evolucao.toFixed(1)}
                             </p>
                         </div>
@@ -995,7 +991,7 @@ const HistoricoProgresso: React.FC = () => {
                                     <div key={criterio} className="bg-card/50 rounded-lg p-3 border border-border">
                                         <div className="flex justify-between items-center mb-2">
                                             <p className="text-sm font-semibold text-foreground">{criterio}</p>
-                                            <span className={`text-xs font-bold px-2 py-1 rounded ${stats.evolucao >= 0 ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
+                                            <span className={`text-xs font-bold px-2 py-1 rounded ${stats.evolucao >= 0 ? 'bg-success/20 text-success' : 'bg-destructive/20 text-destructive'
                                                 }`}>
                                                 {stats.evolucao >= 0 ? '+' : ''}{stats.evolucao.toFixed(1)}
                                             </span>
@@ -1119,9 +1115,9 @@ const HistoricoProgresso: React.FC = () => {
                             });
 
                             const getNotaColor = (percent: number) => {
-                                if (percent >= 80) return 'text-green-500 bg-green-500/10 border-green-500/30';
-                                if (percent >= 60) return 'text-yellow-500 bg-yellow-500/10 border-yellow-500/30';
-                                return 'text-red-500 bg-red-500/10 border-red-500/30';
+                                if (percent >= 80) return 'text-success bg-success/10 border-success/30';
+                                if (percent >= 60) return 'text-accent-foreground bg-accent border-marca';
+                                return 'text-destructive bg-destructive/10 border-destructive/30';
                             };
 
                             return (
@@ -1406,7 +1402,7 @@ const CorretorRedacao: React.FC = () => {
         <div data-tutorial="corretor-content" className="space-y-6">
             <style>{`.tooltip-container:hover .tooltip-content { opacity: 1; }`}</style>
             <header>
-                <h1 className="text-3xl font-bold text-foreground flex items-center gap-3"><PencilRulerIcon className="w-8 h-8" /> Corretor de Redação IA</h1>
+                <h1 className="text-3xl font-bold sm:text-4xl">Redação</h1>
                 <p className="text-muted-foreground mt-1">Receba uma análise detalhada da sua redação e acompanhe seu progresso.</p>
             </header>
 
@@ -1421,11 +1417,11 @@ const CorretorRedacao: React.FC = () => {
                         <div className="space-y-8">
                             {/* Indicador de Correção em Andamento */}
                             {correcaoEmAndamento && (
-                                <div className="bg-blue-500/10 border-2 border-blue-500/50 rounded-xl p-4 flex items-center justify-between gap-3">
+                                <div className="bg-secondary/10 border-2 border-secondary/50 rounded-xl p-4 flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-3 flex-1">
-                                        <SparklesIcon className="w-6 h-6 text-blue-500 animate-pulse flex-shrink-0" />
+                                        <SparklesIcon className="w-6 h-6 text-secondary animate-pulse flex-shrink-0" />
                                         <div className="flex-1">
-                                            <p className="font-semibold text-blue-500">Correção em andamento...</p>
+                                            <p className="font-semibold text-secondary">Correção em andamento...</p>
                                             <p className="text-sm text-muted-foreground mt-1">
                                                 {correcaoEmAndamento.tema
                                                     ? `Tema: ${correcaoEmAndamento.tema.length > 50 ? correcaoEmAndamento.tema.substring(0, 50) + '...' : correcaoEmAndamento.tema}`
@@ -1436,7 +1432,7 @@ const CorretorRedacao: React.FC = () => {
                                     </div>
                                     <button
                                         onClick={cancelarCorrecao}
-                                        className="px-3 py-1.5 text-xs font-semibold bg-red-500/20 text-red-500 rounded-md hover:bg-red-500/30 transition-colors"
+                                        className="px-3 py-1.5 text-xs font-semibold bg-destructive/20 text-destructive rounded-md hover:bg-destructive/30 transition-colors"
                                     >
                                         Cancelar
                                     </button>
@@ -1445,25 +1441,25 @@ const CorretorRedacao: React.FC = () => {
 
                             {/* Aviso de Limite de Redações */}
                             {!correcaoEmAndamento && LIMITE_REDACOES_MES !== -1 && redacoesNoMes >= LIMITE_REDACOES_MES ? (
-                                <div className="bg-red-500/10 border-2 border-red-500/50 rounded-xl p-4 flex items-center gap-3 animate-pulse">
-                                    <AlertTriangleIcon className="w-6 h-6 text-red-500 flex-shrink-0" />
+                                <div className="bg-destructive/10 border-2 border-destructive/50 rounded-xl p-4 flex items-center gap-3 animate-pulse">
+                                    <AlertTriangleIcon className="w-6 h-6 text-destructive flex-shrink-0" />
                                     <div className="flex-1">
-                                        <p className="font-bold text-red-500 text-lg">Limite de {LIMITE_REDACOES_MES} redações atingido!</p>
+                                        <p className="font-bold text-destructive text-lg">Limite de {LIMITE_REDACOES_MES} redações atingido!</p>
                                         <p className="text-sm text-muted-foreground mt-1">Faça upgrade para o plano Premium para ter correções ilimitadas.</p>
                                     </div>
-                                    <button onClick={() => window.location.href = '/pagamento'} className="px-4 py-2 bg-red-500 text-white font-bold rounded-lg text-sm shadow-lg hover:bg-red-600 transition-colors">
+                                    <button onClick={() => window.location.href = '/pagamento'} className="px-4 py-2 bg-destructive text-white dark:text-background font-bold rounded-lg text-sm shadow-lg hover:bg-destructive transition-colors">
                                         Fazer Upgrade
                                     </button>
                                 </div>
                             ) : !correcaoEmAndamento && LIMITE_REDACOES_MES !== -1 && redacoesRestantes <= 3 ? (
-                                <div className="bg-yellow-500/10 border-2 border-yellow-500/50 rounded-xl p-4 flex items-center gap-3">
-                                    <AlertTriangleIcon className="w-6 h-6 text-yellow-500 flex-shrink-0" />
+                                <div className="bg-accent border-2 border-marca rounded-xl p-4 flex items-center gap-3">
+                                    <AlertTriangleIcon className="w-6 h-6 text-accent-foreground flex-shrink-0" />
                                     <div className="flex-1">
-                                        <p className="font-bold text-yellow-500">Atenção: Apenas {redacoesRestantes} {redacoesRestantes === 1 ? 'correção restante' : 'correções restantes'}</p>
+                                        <p className="font-bold text-accent-foreground">Atenção: Apenas {redacoesRestantes} {redacoesRestantes === 1 ? 'correção restante' : 'correções restantes'}</p>
                                         <p className="text-sm text-muted-foreground mt-1">Você já usou {redacoesNoMes} de {LIMITE_REDACOES_MES} correções este mês.</p>
                                     </div>
                                     {!isPremium && (
-                                        <button onClick={() => window.location.href = '/pagamento'} className="px-3 py-1.5 bg-yellow-500/20 text-yellow-500 font-semibold rounded-lg text-xs hover:bg-yellow-500/30 transition-colors border border-yellow-500/30">
+                                        <button onClick={() => window.location.href = '/pagamento'} className="px-3 py-1.5 bg-accent text-accent-foreground font-semibold rounded-lg text-xs hover:bg-accent transition-colors border border-marca">
                                             Aumentar Limite
                                         </button>
                                     )}
@@ -1471,7 +1467,7 @@ const CorretorRedacao: React.FC = () => {
                             ) : !correcaoEmAndamento && (
                                 <div className="bg-card border border-border rounded-xl p-4 flex items-center justify-between shadow-sm">
                                     <div className="flex items-center gap-3">
-                                        <div className={`p-2 rounded-lg ${isPremium ? 'bg-purple-500/10 text-purple-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                                        <div className={`p-2 rounded-lg ${isPremium ? 'bg-secondary/10 text-secondary' : 'bg-secondary/10 text-secondary'}`}>
                                             <SparklesIcon className="w-5 h-5" />
                                         </div>
                                         <div>
@@ -1509,7 +1505,7 @@ const CorretorRedacao: React.FC = () => {
                                             <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
                                             <div className="flex items-center gap-2">
                                                 {!isPremium && (
-                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-accent text-accent-foreground border border-transparent">
+                                                    <span className="px-1.5 py-0.5 rounded text-xs font-bold  bg-accent text-accent-foreground border border-transparent">
                                                         PREMIUM
                                                     </span>
                                                 )}
@@ -1721,12 +1717,12 @@ const CorretorRedacao: React.FC = () => {
                                                             const minutos = Math.floor(tempoDecorrido / 60);
                                                             const segundos = tempoDecorrido % 60;
                                                             return (
-                                                                <div className="mt-4 p-3 bg-blue-500/10 rounded-lg border border-blue-500/30">
-                                                                    <p className="text-sm text-blue-500 font-medium">
-                                                                        ⏱️ Processando há {minutos > 0 ? `${minutos}min ` : ''}{segundos}s
+                                                                <div className="mt-4 p-3 bg-secondary/10 rounded-lg border border-secondary/30">
+                                                                    <p className="text-sm text-secondary font-medium">
+                                                                        Processando há {minutos > 0 ? `${minutos}min ` : ''}{segundos}s
                                                                     </p>
                                                                     {tempoDecorrido > 180 && (
-                                                                        <p className="text-xs text-yellow-500 mt-1">
+                                                                        <p className="text-xs text-accent-foreground mt-1">
                                                                             A correção está demorando mais que o normal. Verifique o console para mais informações.
                                                                         </p>
                                                                     )}
@@ -1738,13 +1734,13 @@ const CorretorRedacao: React.FC = () => {
                                                     <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="p-6 space-y-8">
                                                         {/* Resumo de Erros */}
                                                         {correcao.errosDetalhados && correcao.errosDetalhados.length > 0 && (
-                                                            <div className="bg-card rounded-xl border-2 border-orange-500/30 p-4">
+                                                            <div className="bg-card rounded-xl border-2 border-marca p-4">
                                                                 <div className="flex items-center justify-between mb-3">
                                                                     <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                                                                        <AlertTriangleIcon className="w-5 h-5 text-orange-500" />
+                                                                        <AlertTriangleIcon className="w-5 h-5 text-accent-foreground" />
                                                                         Resumo de Erros
                                                                     </h3>
-                                                                    <span className="text-sm font-semibold text-orange-500">
+                                                                    <span className="text-sm font-semibold text-accent-foreground">
                                                                         {correcao.errosDetalhados.length} {correcao.errosDetalhados.length === 1 ? 'erro encontrado' : 'erros encontrados'}
                                                                     </span>
                                                                 </div>

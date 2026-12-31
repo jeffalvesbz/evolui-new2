@@ -72,7 +72,7 @@ const Etapa1: React.FC<{ formMethods: any }> = ({ formMethods }) => {
             <div>
                 <label htmlFor="nomeCiclo" className="block text-sm font-medium text-muted-foreground mb-1">Nome do Ciclo *</label>
                 <input {...register('nomeCiclo', { required: 'O nome do ciclo é obrigatório.' })} id="nomeCiclo" placeholder="Ex: Ciclo de Estudos para Concurso X" className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground" />
-                {errors.nomeCiclo && <p className="text-xs text-red-500 mt-1">{errors.nomeCiclo.message as string}</p>}
+                {errors.nomeCiclo && <p className="text-xs text-destructive mt-1">{errors.nomeCiclo.message as string}</p>}
             </div>
 
             <div>
@@ -86,7 +86,7 @@ const Etapa1: React.FC<{ formMethods: any }> = ({ formMethods }) => {
                         </span>
                     ))}
                 </div>
-                {errors.materias && <p className="text-xs text-red-500 mt-1">{errors.materias.message as string}</p>}
+                {errors.materias && <p className="text-xs text-destructive mt-1">{errors.materias.message as string}</p>}
             </div>
 
             <div className="space-y-4">
@@ -207,7 +207,7 @@ const Etapa3: React.FC<{ formMethods: any }> = ({ formMethods }) => {
                                 <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} className="p-1 rounded-md hover:bg-background disabled:opacity-30"><ArrowUpIcon className="w-3 h-3" /></button>
                                 <button type="button" onClick={() => move(index, index + 1)} disabled={index === fields.length - 1} className="p-1 rounded-md hover:bg-background disabled:opacity-30"><ArrowDownIcon className="w-3 h-3" /></button>
                             </div>
-                            <button type="button" onClick={() => remove(index)} className="p-1.5 rounded-md hover:bg-background"><Trash2Icon className="w-4 h-4 text-red-500" /></button>
+                            <button type="button" onClick={() => remove(index)} className="p-1.5 rounded-md hover:bg-background"><Trash2Icon className="w-4 h-4 text-destructive" /></button>
                         </div>
                     )
                 })}

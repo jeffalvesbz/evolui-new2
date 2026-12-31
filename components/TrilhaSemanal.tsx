@@ -107,7 +107,7 @@ const TrilhaSemanal: React.FC = () => {
 
     const handleOpenAiPlanning = () => {
         if (!canAccessPlanning()) {
-            toast.error("Funcionalidade exclusiva para assinantes Premium! 💎");
+            toast.error("Funcionalidade exclusiva para assinantes Premium!");
             return;
         }
         setIsAiModalOpen(true);
@@ -681,11 +681,11 @@ const TrilhaSemanal: React.FC = () => {
         >
             <div data-tutorial="planejamento-content" className="flex flex-col h-full overflow-hidden bg-background">
                 <div className="flex flex-1 justify-center overflow-hidden">
-                    <div className="flex w-full max-w-screen-2xl flex-col gap-6 h-full overflow-hidden">
+                    <div className="flex w-full flex-col gap-6 h-full overflow-hidden">
                         {/* Título e Botão IA */}
                         <div className="px-2 flex-shrink-0 flex items-center justify-between gap-4">
-                            <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">
-                                Trilha de Estudos Semanal
+                            <h1 className="text-3xl font-bold sm:text-4xl">
+                                Trilha da semana
                             </h1>
                             <button
                                 onClick={handleOpenAiPlanning}
@@ -821,8 +821,8 @@ const TrilhaSemanal: React.FC = () => {
                             {/* Header */}
                             <div className="p-3 sm:p-4 border-b border-border flex items-start sm:items-center justify-between gap-2 flex-shrink-0">
                                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <div className="p-2 bg-purple-500/10 rounded-lg flex-shrink-0">
-                                        <SparklesIcon className="w-5 h-5 text-purple-500" />
+                                    <div className="p-2 bg-secondary/10 rounded-lg flex-shrink-0">
+                                        <SparklesIcon className="w-5 h-5 text-secondary" />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <h2 className="text-lg sm:text-xl font-bold truncate">Planejamento Inteligente</h2>
@@ -894,11 +894,11 @@ const TrilhaSemanal: React.FC = () => {
                                                 onChange={(e) => setAiConfig({ ...aiConfig, foco: e.target.value })}
                                                 className="w-full px-3 py-2 bg-background border border-border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
                                             >
-                                                <option value="equilibrado">⚖️ Equilibrado</option>
-                                                <option value="teoria">📘 Foco em Teoria (Avançar Conteúdo)</option>
-                                                <option value="questoes">📝 Foco em Questões (Prática)</option>
-                                                <option value="revisao">🔄 Foco em Revisão</option>
-                                                <option value="lei_seca">⚖️ Foco em Lei Seca</option>
+                                                <option value="equilibrado">Equilibrado</option>
+                                                <option value="teoria">Foco em Teoria (Avançar Conteúdo)</option>
+                                                <option value="questoes">Foco em Questões (Prática)</option>
+                                                <option value="revisao">Foco em Revisão</option>
+                                                <option value="lei_seca">Foco em Lei Seca</option>
                                             </select>
                                         </div>
                                     </div>
@@ -917,8 +917,8 @@ const TrilhaSemanal: React.FC = () => {
                                                 className="text-xs text-primary hover:underline font-semibold"
                                             >
                                                 {aiConfig.materiasSelecionadas.length === disciplinas.length
-                                                    ? '✗ Desmarcar Todas'
-                                                    : '✓ Marcar Todas'}
+                                                    ? 'Desmarcar Todas'
+                                                    : 'Marcar Todas'}
                                             </button>
                                         </div>
                                         <div className="space-y-2">
@@ -970,7 +970,7 @@ const TrilhaSemanal: React.FC = () => {
                                     <button
                                         onClick={handleGenerateAiParams}
                                         disabled={loadingEstudos}
-                                        className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-purple-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm  hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {loadingEstudos ? (
                                             <>
@@ -1080,14 +1080,14 @@ const TrilhaSemanal: React.FC = () => {
                                 <div className="flex items-center gap-1.5 sm:gap-2">
                                     <button
                                         onClick={selecionarTodosTopicos}
-                                        className="text-[10px] sm:text-xs text-primary hover:underline"
+                                        className="text-xs sm:text-xs text-primary hover:underline"
                                     >
                                         Selecionar todos
                                     </button>
                                     <span className="text-muted-foreground">•</span>
                                     <button
                                         onClick={deselecionarTodos}
-                                        className="text-[10px] sm:text-xs text-muted-foreground hover:text-foreground"
+                                        className="text-xs sm:text-xs text-muted-foreground hover:text-foreground"
                                     >
                                         Desmarcar todos
                                     </button>
@@ -1125,7 +1125,7 @@ const TrilhaSemanal: React.FC = () => {
                                                     })}
                                                 </div>
                                                 {topicos.length === 0 && (
-                                                    <p className="text-[10px] sm:text-xs text-muted-foreground">Nenhum tópico encontrado</p>
+                                                    <p className="text-xs sm:text-xs text-muted-foreground">Nenhum tópico encontrado</p>
                                                 )}
                                             </div>
                                         ))}
@@ -1163,13 +1163,13 @@ const TrilhaSemanal: React.FC = () => {
                                                                 className={`text-left p-2 rounded border-2 transition-all relative ${isSelected
                                                                     ? 'border-primary bg-primary/10 shadow-sm'
                                                                     : 'border-border hover:border-primary/50 hover:bg-primary/5'
-                                                                    } ${isAtrasada ? 'border-orange-500/50 bg-orange-500/5' : ''}`}
+                                                                    } ${isAtrasada ? 'border-marca bg-accent' : ''}`}
                                                             >
                                                                 <div className="flex items-start justify-between gap-2">
                                                                     <div className="flex-1 min-w-0">
                                                                         <div className="flex items-center gap-2 mb-1">
                                                                             {isAtrasada && (
-                                                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-500/20 text-orange-500">
+                                                                                <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-accent text-accent-foreground">
                                                                                     ATRASADA
                                                                                 </span>
                                                                             )}
@@ -1177,7 +1177,7 @@ const TrilhaSemanal: React.FC = () => {
                                                                         <p className="text-xs sm:text-sm text-foreground font-medium truncate">
                                                                             {topico?.titulo || 'Tópico não encontrado'}
                                                                         </p>
-                                                                        <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 line-clamp-2">
+                                                                        <p className="text-xs sm:text-xs text-muted-foreground mt-1 line-clamp-2">
                                                                             {revisao.conteudo}
                                                                         </p>
                                                                     </div>
@@ -1192,7 +1192,7 @@ const TrilhaSemanal: React.FC = () => {
                                                     })}
                                                 </div>
                                                 {revisoesDisciplina.length === 0 && (
-                                                    <p className="text-[10px] sm:text-xs text-muted-foreground">Nenhuma revisão encontrada</p>
+                                                    <p className="text-xs sm:text-xs text-muted-foreground">Nenhuma revisão encontrada</p>
                                                 )}
                                             </div>
                                         ))}

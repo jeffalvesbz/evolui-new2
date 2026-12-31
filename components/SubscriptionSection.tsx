@@ -25,13 +25,13 @@ const UsageBar: React.FC<UsageBarProps> = ({ label, current, max, unit = '', ico
                     {icon}
                     <span>{label}</span>
                 </div>
-                <span className={`font-medium ${isAtLimit ? 'text-red-400' : isNearLimit ? 'text-amber-400' : 'text-foreground'}`}>
+                <span className={`font-medium ${isAtLimit ? 'text-destructive' : isNearLimit ? 'text-accent-foreground' : 'text-foreground'}`}>
                     {current}{unit} / {isUnlimited ? '∞' : `${max}${unit}`}
                 </span>
             </div>
             <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div
-                    className={`h-full rounded-full transition-all duration-500 ${isAtLimit ? 'bg-red-500' : isNearLimit ? 'bg-amber-500' : 'bg-primary'
+                    className={`h-full rounded-full transition-all duration-500 ${isAtLimit ? 'bg-destructive' : isNearLimit ? 'bg-marca' : 'bg-primary text-primary-foreground'
                         }`}
                     style={{ width: isUnlimited ? '100%' : `${percentage}%` }}
                 />
@@ -86,9 +86,9 @@ const SubscriptionSection: React.FC = () => {
 
     const getPlanColor = () => {
         switch (planType) {
-            case 'premium': return 'from-amber-500 to-orange-500';
-            case 'pro': return 'from-primary to-secondary';
-            default: return 'from-gray-500 to-gray-600';
+            case 'premium': return 'bg-marca text-marca-foreground';
+            case 'pro': return 'bg-primary text-primary-foreground';
+            default: return 'bg-muted text-foreground';
         }
     };
 
@@ -107,17 +107,17 @@ const SubscriptionSection: React.FC = () => {
             <div className="mb-6 p-4 bg-muted/30 rounded-lg">
                 <div className="flex items-center justify-between flex-wrap gap-4">
                     <div className="flex items-center gap-3">
-                        <div className={`px-4 py-2 rounded-lg bg-gradient-to-r ${getPlanColor()} text-white font-bold text-lg shadow-lg`}>
+                        <div className={`px-4 py-2 rounded-lg ${getPlanColor()} font-bold text-lg shadow-lg`}>
                             {getPlanDisplayName()}
                         </div>
                         {isActive && (
-                            <div className="flex items-center gap-1.5 text-emerald-400">
+                            <div className="flex items-center gap-1.5 text-success">
                                 <CheckCircle2Icon className="w-5 h-5" />
                                 <span className="text-sm font-medium">Ativo</span>
                             </div>
                         )}
                         {isTrial && (
-                            <div className="flex items-center gap-1.5 text-amber-400">
+                            <div className="flex items-center gap-1.5 text-accent-foreground">
                                 <SparklesIcon className="w-5 h-5" />
                                 <span className="text-sm font-medium">Teste Grátis</span>
                             </div>
@@ -127,7 +127,7 @@ const SubscriptionSection: React.FC = () => {
                     {/* Renewal/Trial End Info */}
                     {isTrial && trialEndsAt && (
                         <div className="text-sm text-muted-foreground">
-                            <span className="text-amber-400 font-medium">Teste expira em:</span> {formatDate(trialEndsAt)}
+                            <span className="text-accent-foreground font-medium">Teste expira em:</span> {formatDate(trialEndsAt)}
                         </div>
                     )}
                     {!isTrial && subscriptionEndsAt && planType !== 'free' && (
@@ -141,7 +141,7 @@ const SubscriptionSection: React.FC = () => {
             {/* Usage Statistics */}
             {planType !== 'free' && isActive && (
                 <div className="mb-6 space-y-4">
-                    <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                    <h3 className="text-sm font-semibold text-muted-foreground  mb-3">
                         Uso do Plano
                     </h3>
 
@@ -178,9 +178,9 @@ const SubscriptionSection: React.FC = () => {
 
             {/* Free Plan CTA */}
             {planType === 'free' && (
-                <div className="mb-6 p-4 bg-gradient-to-r from-primary/10 to-secondary/10 rounded-lg border border-primary/20">
+                <div className="mb-6 p-4 bg-primary/10 rounded-lg border border-primary/20">
                     <div className="flex items-start gap-3">
-                        <FlameIcon className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                        <FlameIcon className="w-5 h-5 text-accent-foreground flex-shrink-0 mt-0.5" />
                         <div>
                             <p className="font-medium text-foreground mb-1">Você está no plano gratuito</p>
                             <p className="text-sm text-muted-foreground">
@@ -218,7 +218,7 @@ const SubscriptionSection: React.FC = () => {
                 {(planType === 'free' || planType === 'pro') && (
                     <button
                         onClick={() => window.location.href = '/pagamento'}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity font-semibold shadow-lg shadow-primary/20"
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity font-semibold "
                     >
                         <SparklesIcon className="w-5 h-5" />
                         {planType === 'free' ? 'Fazer Upgrade' : 'Upgrade para Premium'}

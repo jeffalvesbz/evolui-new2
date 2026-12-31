@@ -36,19 +36,19 @@ export const FlashcardStatsCard: React.FC<FlashcardStatsCardProps> = ({ stats, l
                     icon={<TargetIcon className="w-5 h-5" />}
                     label="Hoje"
                     value={stats.cardsStudiedToday}
-                    color="text-blue-400"
+                    color="text-secondary"
                 />
                 <StatItem
                     icon={<CheckCircle2Icon className="w-5 h-5" />}
                     label="Esta Semana"
                     value={stats.cardsStudiedThisWeek}
-                    color="text-green-400"
+                    color="text-success"
                 />
                 <StatItem
                     icon={<TrendingUpIcon className="w-5 h-5" />}
                     label="Taxa de Acerto"
                     value={`${stats.accuracyRate}%`}
-                    color="text-purple-400"
+                    color="text-secondary"
                 />
             </div>
         </div>

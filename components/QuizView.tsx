@@ -94,7 +94,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ onExit, onComplete }) => {
                     {session.timerEnabled && timeLeft !== null && (
                         <div className="flex items-center gap-1.5 text-xs">
                             <ClockIcon className="w-3.5 h-3.5" />
-                            <span className={timeLeft <= 5 ? 'text-red-400 font-bold' : 'text-foreground'}>
+                            <span className={timeLeft <= 5 ? 'text-destructive font-bold' : 'text-foreground'}>
                                 {timeLeft}s
                             </span>
                         </div>
@@ -133,9 +133,9 @@ export const QuizView: React.FC<QuizViewProps> = ({ onExit, onComplete }) => {
                                     onClick={() => handleAnswer(option)}
                                     disabled={showResult}
                                     className={`w-full p-3 rounded-lg border-2 text-left transition-all ${showCorrect
-                                        ? 'border-green-500 bg-green-500/20'
+                                        ? 'border-success bg-success/20'
                                         : showIncorrect
-                                            ? 'border-red-500 bg-red-500/20'
+                                            ? 'border-destructive bg-destructive/20'
                                             : isSelected
                                                 ? 'border-primary bg-primary/20'
                                                 : 'border-border hover:border-primary/50 hover:bg-foreground/5'
@@ -143,8 +143,8 @@ export const QuizView: React.FC<QuizViewProps> = ({ onExit, onComplete }) => {
                                 >
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-foreground">{option}</span>
-                                        {showCorrect && <CheckCircle2Icon className="w-4 h-4 text-green-500" />}
-                                        {showIncorrect && <XCircleIcon className="w-4 h-4 text-red-500" />}
+                                        {showCorrect && <CheckCircle2Icon className="w-4 h-4 text-success" />}
+                                        {showIncorrect && <XCircleIcon className="w-4 h-4 text-destructive" />}
                                     </div>
                                 </motion.button>
                             );
@@ -157,10 +157,10 @@ export const QuizView: React.FC<QuizViewProps> = ({ onExit, onComplete }) => {
                     <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className={`mt-4 p-3 rounded-lg ${isCorrect ? 'bg-green-500/20 border border-green-500/50' : 'bg-red-500/20 border border-red-500/50'
+                        className={`mt-4 p-3 rounded-lg ${isCorrect ? 'bg-success/20 border border-success/50' : 'bg-destructive/20 border border-destructive/50'
                             }`}
                     >
-                        <p className={`text-xs font-semibold ${isCorrect ? 'text-green-400' : 'text-red-400'}`}>
+                        <p className={`text-xs font-semibold ${isCorrect ? 'text-success' : 'text-destructive'}`}>
                             {isCorrect ? '✓ Correto!' : `✗ Resposta: ${currentQuestion.correctAnswer}`}
                         </p>
 

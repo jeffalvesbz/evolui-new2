@@ -82,35 +82,35 @@ const TopicCard: React.FC<TopicCardProps> = ({
         return {
           borderColor: 'border-border',
           bgColor: 'bg-background',
-          icon: <LandmarkIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-green-500'}`} />,
+          icon: <LandmarkIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-success'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       case 'questao':
         return {
           borderColor: 'border-border',
           bgColor: 'bg-background',
-          icon: <ClipboardListIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-blue-500'}`} />,
+          icon: <ClipboardListIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-secondary'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       case 'redacao':
         return {
           borderColor: 'border-border',
           bgColor: 'bg-background',
-          icon: <PencilRulerIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-pink-500'}`} />,
+          icon: <PencilRulerIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-secondary'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       case 'revisao':
         return {
           borderColor: 'border-border',
           bgColor: 'bg-background',
-          icon: <RepeatIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-orange-500'}`} />,
+          icon: <RepeatIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-accent-foreground'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       default: // teoria
         return {
           borderColor: 'border-border',
           bgColor: 'bg-background',
-          icon: <BookOpenIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-purple-500'}`} />,
+          icon: <BookOpenIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-secondary'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
     }

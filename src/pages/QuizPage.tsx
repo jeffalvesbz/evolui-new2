@@ -9,15 +9,6 @@ import { SavedQuizzesList } from '../../components/SavedQuizzesList';
 import { Quiz } from '../../types';
 import { PlusCircleIcon } from '../../components/icons';
 
-const PurpleBackground = () => (
-    <div style={{
-        position: 'fixed',
-        top: 0, left: 0, right: 0, bottom: 0,
-        backgroundImage: 'linear-gradient(180deg, #4c1d95, #020617 40%)',
-        zIndex: -2
-    }} />
-);
-
 const QuizPage: React.FC = () => {
     const { startQuiz, resetQuiz, loadSavedQuiz, isGenerating, generationProgress, geracaoEmAndamento, session: quizSession, clearPersistedSession } = useQuizStore();
     const { disciplinas } = useDisciplinasStore();
@@ -95,10 +86,9 @@ const QuizPage: React.FC = () => {
     };
 
     return (
-        <div className="w-full min-h-screen relative">
-            <PurpleBackground />
+        <div className="w-full">
 
-            <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+            <div className="">
                 <AnimatePresence mode="wait">
                     {quizMode === 'generating' ? (
                         <motion.div
@@ -156,7 +146,7 @@ const QuizPage: React.FC = () => {
                             <div className="flex justify-end">
                                 <button
                                     onClick={() => setShowQuizConfig(true)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium shadow-lg shadow-primary/20"
+                                    className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors font-medium "
                                 >
                                     <PlusCircleIcon className="w-5 h-5" />
                                     Novas Questões
@@ -181,7 +171,7 @@ const QuizPage: React.FC = () => {
 
                 {/* Modal de Retomada */}
                 {showResumeModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#06140f]/60 p-4">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}

@@ -85,7 +85,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary
             disabled:cursor-not-allowed disabled:opacity-50
             ${autoResize ? 'resize-none overflow-hidden' : ''}
-            ${hasError ? 'border-red-500' : 'border-border'}
+            ${hasError ? 'border-destructive' : 'border-border'}
             ${className}
           `.trim().replace(/\s+/g, ' ')}
                     {...props}
@@ -101,7 +101,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                         className="text-sm font-medium text-muted-foreground"
                     >
                         {label}
-                        {required && <span className="text-red-400 ml-0.5">*</span>}
+                        {required && <span className="text-destructive ml-0.5">*</span>}
                     </label>
                 )}
 
@@ -116,7 +116,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary
             disabled:cursor-not-allowed disabled:opacity-50
             ${autoResize ? 'resize-none overflow-hidden' : ''}
-            ${hasError ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500' : 'border-border'}
+            ${hasError ? 'border-destructive focus:ring-destructive/50 focus:border-destructive' : 'border-border'}
             ${className}
           `.trim().replace(/\s+/g, ' ')}
                     aria-invalid={hasError}
@@ -125,7 +125,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
                 />
 
                 {error && (
-                    <p id={`${textareaId}-error`} className="text-xs text-red-500">
+                    <p id={`${textareaId}-error`} className="text-xs text-destructive">
                         {error}
                     </p>
                 )}

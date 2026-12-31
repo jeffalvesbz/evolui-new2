@@ -8,7 +8,7 @@ import { Skeleton } from '../ui/Skeleton';
 export const ModalSkeleton: React.FC = () => {
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#06140f]/60"
             data-testid="modal-skeleton"
         >
             <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-2xl mx-4">

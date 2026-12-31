@@ -54,7 +54,7 @@ const plans: Plan[] = [
     cta: 'Assinar Premium',
     ctaStyle: 'solid',
     tag: 'Mais Popular',
-    color: 'bg-gradient-to-br from-amber-100 to-yellow-100 dark:from-amber-500/20 dark:to-yellow-500/20 border-amber-300 dark:border-amber-500/50',
+    color: 'bg-gradient-to-br from-accent to-accent border-marca ',
     yearlyDiscount: 30,
     isPremium: true
   }
@@ -188,8 +188,8 @@ const PaymentPage: React.FC = () => {
             <button
               onClick={() => setBillingPeriod(billingPeriod === 'monthly' ? 'yearly' : 'monthly')}
               className={`relative h-10 w-20 rounded-full p-1.5 transition-all duration-300 focus:outline-none ${billingPeriod === 'yearly'
-                ? 'bg-gradient-to-r from-cyan-400 to-blue-500 ring-2 ring-purple-500 ring-offset-4 ring-offset-background shadow-[0_0_20px_rgba(168,85,247,0.3)]'
-                : 'bg-zinc-800 ring-2 ring-zinc-700'
+                ? 'bg-gradient-to-r from-secondary to-secondary ring-2 ring-secondary ring-offset-4 ring-offset-background shadow-[0_0_20px_rgba(168,85,247,0.3)]'
+                : 'bg-muted ring-2 ring-muted'
                 }`}
             >
               <div className={`flex w-full h-full items-center ${billingPeriod === 'yearly' ? 'justify-end' : 'justify-start'}`}>
@@ -204,7 +204,7 @@ const PaymentPage: React.FC = () => {
               <motion.span
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="inline-flex items-center gap-1.5 bg-emerald-900/30 border border-emerald-500/30 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold shadow-lg backdrop-blur-sm"
+                className="inline-flex items-center gap-1.5 bg-success/30 border border-success/30 text-success px-3 py-1 rounded-full text-xs font-bold shadow-lg backdrop-blur-sm"
               >
                 <TargetIcon className="w-3 h-3" />
                 Economize 30%
@@ -234,19 +234,19 @@ const PaymentPage: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: index * 0.1 }}
-              className={`relative rounded-2xl border p-6 lg:p-8 ${plan.color} backdrop-blur-sm flex flex-col hover:border-opacity-50 dark:hover:border-white/20 transition-all duration-300 ${plan.isPremium ? 'scale-105 lg:scale-110 z-10 shadow-2xl' : ''
+              className={`relative rounded-2xl border p-6 lg:p-8 ${plan.color} backdrop-blur-sm flex flex-col hover:border-opacity-50 transition-all duration-300 ${plan.isPremium ? 'scale-105 lg:scale-110 z-10 shadow-2xl' : ''
                 }`}
             >
               {/* Tag do Premium */}
               {plan.tag && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-yellow-500 text-black font-bold px-4 py-1 rounded-full text-sm shadow-lg shadow-amber-500/30">
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-marca to-marca text-black font-bold px-4 py-1 rounded-full text-sm shadow-lg shadow-marca/30">
                   {plan.tag}
                 </div>
               )}
 
               {/* Badge de desconto anual */}
               {billingPeriod === 'yearly' && plan.yearlyDiscount && (
-                <div className="absolute -top-3 right-4 bg-gradient-to-r from-green-600 to-emerald-600 dark:from-green-500 dark:to-emerald-500 text-white font-bold px-3 py-1 rounded-full text-xs shadow-lg">
+                <div className="absolute -top-3 right-4 bg-gradient-to-r from-success to-success text-white font-bold px-3 py-1 rounded-full text-xs shadow-lg">
                   {plan.yearlyDiscount}% OFF
                 </div>
               )}
@@ -271,7 +271,7 @@ const PaymentPage: React.FC = () => {
                           ou {formatPrice(plan.yearlyPrice)}/ano
                         </span>
                         {savings > 0 && (
-                          <span className="text-xs font-bold text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-500/20 px-2 py-0.5 rounded">
+                          <span className="text-xs font-bold text-success bg-success/10 px-2 py-0.5 rounded">
                             Economize {formatPrice(savings)}
                           </span>
                         )}
@@ -302,7 +302,7 @@ const PaymentPage: React.FC = () => {
                   onClick={() => handleStartTrial(plan.name)}
                   disabled={startingTrial !== null || subscriptionLoading}
                   className={`w-full py-3.5 rounded-xl font-bold transition-all duration-200 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${plan.ctaStyle === 'solid'
-                    ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-black hover:opacity-90 shadow-lg shadow-amber-500/30'
+                    ? 'bg-gradient-to-r from-marca to-marca text-black hover:opacity-90 shadow-lg shadow-marca/30'
                     : 'bg-transparent border-2 border-primary text-primary hover:bg-primary/10 dark:hover:bg-primary/20'
                     }`}
                 >
@@ -314,7 +314,7 @@ const PaymentPage: React.FC = () => {
               </div>
 
               {/* Rodapé do Card */}
-              <div className="mt-6 pt-6 border-t border-zinc-200 dark:border-white/10">
+              <div className="mt-6 pt-6 border-t border-border ">
                 <p className="text-xs text-center text-muted-foreground italic">
                   *Após 7 dias, sua conta bloqueia recursos pagos. Nenhuma cobrança automática será feita.
                 </p>
@@ -329,7 +329,7 @@ const PaymentPage: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-4xl mx-auto mt-12 p-6 rounded-xl bg-zinc-50 dark:bg-white/5 border border-zinc-200 dark:border-white/10"
+          className="max-w-4xl mx-auto mt-12 p-6 rounded-xl bg-muted border border-border "
         >
           <h3 className="text-lg font-semibold text-foreground mb-4 text-center">
             Por que escolher o plano anual?
@@ -374,11 +374,11 @@ const PaymentPage: React.FC = () => {
               <motion.div
                 key={index}
                 initial={false}
-                className="rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 backdrop-blur-sm overflow-hidden"
+                className="rounded-xl border border-border bg-muted backdrop-blur-sm overflow-hidden"
               >
                 <button
                   onClick={() => setOpenFAQIndex(isOpen ? null : index)}
-                  className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-zinc-100 dark:hover:bg-white/5 transition-colors"
+                  className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-muted transition-colors"
                 >
                   <span className="font-semibold text-foreground pr-4">{faq.question}</span>
                   <motion.div

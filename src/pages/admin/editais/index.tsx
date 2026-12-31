@@ -340,7 +340,7 @@ const AdminEditaisList: React.FC = () => {
                 <div className="flex gap-2">
                     <button
                         onClick={() => navigate('/admin/editais/solicitacoes')}
-                        className="bg-purple-600 text-white hover:bg-purple-700 px-4 py-2 rounded-md flex items-center gap-2 font-medium"
+                        className="bg-secondary text-secondary-foreground hover:bg-secondary px-4 py-2 rounded-md flex items-center gap-2 font-medium"
                     >
                         <FileTextIcon className="w-5 h-5" />
                         Solicitações
@@ -429,18 +429,18 @@ const AdminEditaisList: React.FC = () => {
                                                     <div className="flex items-center gap-4">
                                                         <div className="flex items-center gap-2">
                                                             <span className={`text-xs font-semibold px-2 py-1 rounded-full ${status === 'oculto'
-                                                                ? 'bg-zinc-500/10 text-zinc-400'
+                                                                ? 'bg-muted text-muted-foreground'
                                                                 : status === 'pendente'
-                                                                    ? 'bg-amber-500/10 text-amber-400'
-                                                                    : 'bg-green-500/10 text-green-400'
+                                                                    ? 'bg-accent text-accent-foreground'
+                                                                    : 'bg-success/10 text-success'
                                                                 }`}>
                                                                 {status}
                                                             </span>
                                                             <button
                                                                 onClick={() => toggleVisibility(edital.id, status)}
                                                                 className={`p-2 rounded-md transition-colors ${!isVisible
-                                                                    ? 'bg-zinc-500/10 text-zinc-500 hover:bg-zinc-500/20'
-                                                                    : 'bg-green-500/10 text-green-500 hover:bg-green-500/20'
+                                                                    ? 'bg-muted text-muted-foreground hover:bg-muted'
+                                                                    : 'bg-success/10 text-success hover:bg-success/20'
                                                                     }`}
                                                                 title={isVisible ? 'Visível' : 'Oculto'}
                                                             >
@@ -451,14 +451,14 @@ const AdminEditaisList: React.FC = () => {
                                                         </div>
                                                         <button
                                                             onClick={() => navigate(`/admin/editais/${edital.id}`)}
-                                                            className="p-2 rounded-md bg-blue-500/10 text-blue-500 hover:bg-blue-500/20"
+                                                            className="p-2 rounded-md bg-secondary/10 text-secondary hover:bg-secondary/20"
                                                             title="Gerenciar"
                                                         >
                                                             <SettingsIcon className="w-5 h-5" />
                                                         </button>
                                                         <button
                                                             onClick={() => deleteEdital(edital.id)}
-                                                            className="p-2 rounded-md bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                                                            className="p-2 rounded-md bg-destructive/10 text-destructive hover:bg-destructive/20"
                                                             title="Excluir"
                                                         >
                                                             <Trash2Icon className="w-5 h-5" />

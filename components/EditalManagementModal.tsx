@@ -102,14 +102,14 @@ const EditalManagementModal: React.FC = () => {
                         </div>
                         {deleteConfirmationId === edital.id ? (
                             <div className="flex items-center gap-2">
-                                <span className="text-sm text-red-400">Confirmar?</span>
-                                <button onClick={() => handleDelete(edital.id)} className="px-2 py-1 text-xs rounded bg-red-500 text-white">Sim</button>
+                                <span className="text-sm text-destructive">Confirmar?</span>
+                                <button onClick={() => handleDelete(edital.id)} className="px-2 py-1 text-xs rounded bg-destructive text-white dark:text-background">Sim</button>
                                 <button onClick={() => setDeleteConfirmationId(null)} className="px-2 py-1 text-xs rounded border border-border">Não</button>
                             </div>
                         ) : (
                             <div className="flex items-center gap-2">
                                 <button onClick={() => handleStartEdit(edital)} className="p-2 rounded hover:bg-background"><EditIcon className="w-4 h-4 text-muted-foreground" /></button>
-                                <button onClick={() => setDeleteConfirmationId(edital.id)} className="p-2 rounded hover:bg-background"><Trash2Icon className="w-4 h-4 text-red-500" /></button>
+                                <button onClick={() => setDeleteConfirmationId(edital.id)} className="p-2 rounded hover:bg-background"><Trash2Icon className="w-4 h-4 text-destructive" /></button>
                             </div>
                         )}
                     </div>
@@ -135,7 +135,7 @@ const EditalManagementModal: React.FC = () => {
                 <div>
                     <label className="text-sm font-medium text-muted-foreground mb-1 block">Nome do Edital *</label>
                     <input {...register('nome', { required: 'O nome é obrigatório' })} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground focus:ring-primary focus:border-primary" />
-                    {errors.nome && <p className="text-xs text-red-500 mt-1">{errors.nome.message}</p>}
+                    {errors.nome && <p className="text-xs text-destructive mt-1">{errors.nome.message}</p>}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -154,7 +154,7 @@ const EditalManagementModal: React.FC = () => {
                 <div>
                     <label className="text-sm font-medium text-muted-foreground mb-1 block">Data Alvo *</label>
                     <input type="date" {...register('data_alvo', { required: 'A data é obrigatória' })} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground focus:ring-primary focus:border-primary" />
-                    {errors.data_alvo && <p className="text-xs text-red-500 mt-1">{errors.data_alvo.message}</p>}
+                    {errors.data_alvo && <p className="text-xs text-destructive mt-1">{errors.data_alvo.message}</p>}
                 </div>
             </Modal.Body>
 

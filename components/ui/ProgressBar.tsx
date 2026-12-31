@@ -3,10 +3,10 @@ import React from 'react';
 // Variantes de cor
 const progressVariants = {
     default: 'bg-primary',
-    success: 'bg-emerald-500',
-    warning: 'bg-amber-500',
-    danger: 'bg-red-500',
-    info: 'bg-blue-500',
+    success: 'bg-success',
+    warning: 'bg-marca',
+    danger: 'bg-destructive',
+    info: 'bg-secondary',
     gradient: 'bg-primary',
 };
 
@@ -149,10 +149,10 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
     // Map variant to stroke color
     const strokeColors: Record<string, string> = {
         default: 'stroke-primary',
-        success: 'stroke-emerald-500',
-        warning: 'stroke-amber-500',
-        danger: 'stroke-red-500',
-        info: 'stroke-blue-500',
+        success: 'stroke-success',
+        warning: 'stroke-marca',
+        danger: 'stroke-destructive',
+        info: 'stroke-secondary',
         gradient: 'stroke-primary', // Gradient não funciona bem em SVG stroke
     };
 

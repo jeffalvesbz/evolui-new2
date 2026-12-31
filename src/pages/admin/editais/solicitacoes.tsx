@@ -188,10 +188,10 @@ const AdminSolicitacoesEditais: React.FC = () => {
 
     const getStatusBadge = (status: SolicitacaoEdital['status']) => {
         const badges = {
-            pendente: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-            em_analise: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-            aprovado: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-            rejeitado: 'bg-red-500/10 text-red-400 border-red-500/20'
+            pendente: 'bg-accent text-accent-foreground border-marca',
+            em_analise: 'bg-secondary/10 text-secondary border-secondary/20',
+            aprovado: 'bg-success/10 text-success border-success/20',
+            rejeitado: 'bg-destructive/10 text-destructive border-destructive/20'
         };
         return badges[status] || badges.pendente;
     };
@@ -230,7 +230,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                 <button
                     onClick={fetchSolicitacoes}
                     disabled={loading}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors disabled:opacity-60"
+                    className="flex items-center gap-2 px-4 py-2 bg-muted hover:bg-muted text-muted-foreground rounded-lg transition-colors disabled:opacity-60"
                 >
                     <RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     Atualizar
@@ -243,7 +243,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         filterStatus === 'todos'
                             ? 'bg-primary text-primary-foreground'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'bg-muted text-muted-foreground hover:bg-muted'
                     }`}
                 >
                     Todos
@@ -252,8 +252,8 @@ const AdminSolicitacoesEditais: React.FC = () => {
                     onClick={() => setFilterStatus('pendente')}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         filterStatus === 'pendente'
-                            ? 'bg-amber-500 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            ? 'bg-marca text-marca-foreground'
+                            : 'bg-muted text-muted-foreground hover:bg-muted'
                     }`}
                 >
                     Pendentes
@@ -262,8 +262,8 @@ const AdminSolicitacoesEditais: React.FC = () => {
                     onClick={() => setFilterStatus('em_analise')}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         filterStatus === 'em_analise'
-                            ? 'bg-blue-500 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            ? 'bg-secondary text-secondary-foreground'
+                            : 'bg-muted text-muted-foreground hover:bg-muted'
                     }`}
                 >
                     Em Análise
@@ -272,8 +272,8 @@ const AdminSolicitacoesEditais: React.FC = () => {
                     onClick={() => setFilterStatus('aprovado')}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         filterStatus === 'aprovado'
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            ? 'bg-success text-white dark:text-background'
+                            : 'bg-muted text-muted-foreground hover:bg-muted'
                     }`}
                 >
                     Aprovados
@@ -282,8 +282,8 @@ const AdminSolicitacoesEditais: React.FC = () => {
                     onClick={() => setFilterStatus('rejeitado')}
                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                         filterStatus === 'rejeitado'
-                            ? 'bg-red-500 text-white'
-                            : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            ? 'bg-destructive text-white dark:text-background'
+                            : 'bg-muted text-muted-foreground hover:bg-muted'
                     }`}
                 >
                     Rejeitados
@@ -343,7 +343,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                     href={solicitacao.link_edital}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 rounded-lg text-sm transition-colors"
+                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-secondary/10 text-secondary hover:bg-secondary/20 rounded-lg text-sm transition-colors"
                                                 >
                                                     <LinkIcon className="w-4 h-4" />
                                                     Ver Link do Edital
@@ -363,7 +363,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                     }}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 rounded-lg text-sm transition-colors"
+                                                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-secondary/10 text-secondary hover:bg-secondary/20 rounded-lg text-sm transition-colors"
                                                 >
                                                     <FileTextIcon className="w-4 h-4" />
                                                     Ver PDF
@@ -372,11 +372,11 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                         </div>
 
                                         {solicitacao.status === 'pendente' || solicitacao.status === 'em_analise' ? (
-                                            <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg p-2">
+                                            <div className="text-xs text-accent-foreground bg-accent border border-marca rounded-lg p-2">
                                                 <strong>Próximo passo:</strong> Após aprovar, você será redirecionado para cadastrar as disciplinas e tópicos do edital.
                                             </div>
                                         ) : solicitacao.status === 'aprovado' && solicitacao.edital_default_id ? (
-                                            <div className="text-xs text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-lg p-2">
+                                            <div className="text-xs text-secondary bg-secondary/10 border border-secondary/20 rounded-lg p-2">
                                                 <strong>Status:</strong> Edital criado. Use o botão "Completar Edital" para adicionar disciplinas e tópicos baseado no PDF.
                                             </div>
                                         ) : null}
@@ -387,14 +387,14 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                             <>
                                                 <button
                                                     onClick={() => updateStatus(solicitacao.id, 'em_analise')}
-                                                    className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium transition-colors"
+                                                    className="px-4 py-2 bg-secondary hover:bg-secondary text-secondary-foreground rounded-lg text-sm font-medium transition-colors"
                                                 >
                                                     Em Análise
                                                 </button>
                                                 <button
                                                     onClick={() => updateStatus(solicitacao.id, 'aprovado')}
                                                     disabled={creatingEdital === solicitacao.id}
-                                                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                                                    className="px-4 py-2 bg-success hover:bg-success text-white dark:text-background rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                                                 >
                                                     {creatingEdital === solicitacao.id ? (
                                                         <>
@@ -410,13 +410,13 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                 </button>
                                                 <button
                                                     onClick={() => updateStatus(solicitacao.id, 'rejeitado')}
-                                                    className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors"
+                                                    className="px-4 py-2 bg-destructive hover:bg-destructive text-white dark:text-background rounded-lg text-sm font-medium transition-colors"
                                                 >
                                                     Rejeitar
                                                 </button>
                                                 <button
                                                     onClick={() => deleteSolicitacao(solicitacao.id, solicitacao.nome_edital)}
-                                                    className="px-4 py-2 bg-red-500/80 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 border border-red-500/50"
+                                                    className="px-4 py-2 bg-destructive/80 hover:bg-destructive text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 border border-destructive/50"
                                                 >
                                                     <Trash2Icon className="w-4 h-4" />
                                                     Excluir
@@ -428,7 +428,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                 <button
                                                     onClick={() => updateStatus(solicitacao.id, 'aprovado')}
                                                     disabled={creatingEdital === solicitacao.id}
-                                                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                                                    className="px-4 py-2 bg-success hover:bg-success text-white dark:text-background rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                                                 >
                                                     {creatingEdital === solicitacao.id ? (
                                                         <>
@@ -444,13 +444,13 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                 </button>
                                                 <button
                                                     onClick={() => updateStatus(solicitacao.id, 'rejeitado')}
-                                                    className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors"
+                                                    className="px-4 py-2 bg-destructive hover:bg-destructive text-white dark:text-background rounded-lg text-sm font-medium transition-colors"
                                                 >
                                                     Rejeitar
                                                 </button>
                                                 <button
                                                     onClick={() => deleteSolicitacao(solicitacao.id, solicitacao.nome_edital)}
-                                                    className="px-4 py-2 bg-red-500/80 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 border border-red-500/50"
+                                                    className="px-4 py-2 bg-destructive/80 hover:bg-destructive text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 border border-destructive/50"
                                                 >
                                                     <Trash2Icon className="w-4 h-4" />
                                                     Excluir
@@ -461,13 +461,13 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                             <div className="space-y-2">
                                                 {solicitacao.edital_default_id ? (
                                                     <>
-                                                        <div className="text-xs text-muted-foreground text-center p-2 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
-                                                            <CheckCircle2Icon className="w-4 h-4 mx-auto mb-1 text-emerald-400" />
+                                                        <div className="text-xs text-muted-foreground text-center p-2 bg-success/10 rounded-lg border border-success/20">
+                                                            <CheckCircle2Icon className="w-4 h-4 mx-auto mb-1 text-success" />
                                                             Edital criado
                                                         </div>
                                                         <button
                                                             onClick={() => navigate(`/admin/editais/${solicitacao.edital_default_id}`)}
-                                                            className="w-full px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                                                            className="w-full px-4 py-2 bg-secondary hover:bg-secondary text-secondary-foreground rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
                                                         >
                                                             <SettingsIcon className="w-4 h-4" />
                                                             Completar Edital
@@ -475,14 +475,14 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <div className="text-xs text-amber-400 text-center p-2 bg-amber-500/10 rounded-lg border border-amber-500/20 mb-2">
+                                                        <div className="text-xs text-accent-foreground text-center p-2 bg-accent rounded-lg border border-marca mb-2">
                                                             <ClockIcon className="w-4 h-4 mx-auto mb-1" />
                                                             Aguardando criação
                                                         </div>
                                                         <button
                                                             onClick={() => criarEditalDaSolicitacao(solicitacao)}
                                                             disabled={creatingEdital === solicitacao.id}
-                                                            className="w-full px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                                                            className="w-full px-4 py-2 bg-success hover:bg-success text-white dark:text-background rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                                                         >
                                                             {creatingEdital === solicitacao.id ? (
                                                                 <>
@@ -500,7 +500,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                                 )}
                                                 <button
                                                     onClick={() => deleteSolicitacao(solicitacao.id, solicitacao.nome_edital)}
-                                                    className="w-full px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                                                    className="w-full px-4 py-2 bg-destructive hover:bg-destructive text-white dark:text-background rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
                                                 >
                                                     <Trash2Icon className="w-4 h-4" />
                                                     Excluir
@@ -510,7 +510,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
                                         {solicitacao.status === 'rejeitado' && (
                                             <button
                                                 onClick={() => deleteSolicitacao(solicitacao.id, solicitacao.nome_edital)}
-                                                className="w-full px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                                                className="w-full px-4 py-2 bg-destructive hover:bg-destructive text-white dark:text-background rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2"
                                             >
                                                 <Trash2Icon className="w-4 h-4" />
                                                 Excluir

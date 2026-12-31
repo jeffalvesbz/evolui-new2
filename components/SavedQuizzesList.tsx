@@ -74,21 +74,13 @@ export const SavedQuizzesList: React.FC<SavedQuizzesListProps> = ({ onStartQuiz,
     }
 
     return (
-        <div className="space-y-6 px-4 sm:px-0">
+        <div className="space-y-6">
             {/* Header */}
             <header className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div>
-                    <div className="flex items-center gap-3 mb-2">
-                        <button
-                            onClick={onBack}
-                            className="text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                            <XIcon className="w-6 h-6" />
-                        </button>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Questões Salvas</h1>
-                    </div>
+                    <h1 className="text-3xl font-bold sm:text-4xl">Questões</h1>
                     <p className="text-muted-foreground text-sm sm:text-base">
-                        Evolua seus estudos com questões geradas por IA.
+                        Gere questões de um assunto e refaça quando quiser.
                     </p>
                 </div>
 
@@ -182,7 +174,7 @@ export const SavedQuizzesList: React.FC<SavedQuizzesListProps> = ({ onStartQuiz,
                             {/* Delete Button */}
                             <button
                                 onClick={(e) => handleDelete(quiz, e)}
-                                className="absolute top-3 right-3 p-2 rounded-lg bg-background/50 text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100"
+                                className="absolute top-3 right-3 p-2 rounded-lg bg-background/50 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
                             >
                                 <Trash2Icon className="w-4 h-4" />
                             </button>
@@ -190,8 +182,8 @@ export const SavedQuizzesList: React.FC<SavedQuizzesListProps> = ({ onStartQuiz,
                             {/* Quiz Icon */}
                             <div className="mb-4">
                                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${quiz.mode === 'standard'
-                                    ? 'bg-blue-500/20 text-blue-400'
-                                    : 'bg-green-500/20 text-green-400'
+                                    ? 'bg-secondary/20 text-secondary'
+                                    : 'bg-success/20 text-success'
                                     }`}>
                                     <TrophyIcon className="w-6 h-6" />
                                 </div>
@@ -211,8 +203,8 @@ export const SavedQuizzesList: React.FC<SavedQuizzesListProps> = ({ onStartQuiz,
                             {/* Metadata */}
                             <div className="flex flex-wrap gap-2 mb-4">
                                 <span className={`px-2 py-1 rounded text-xs font-medium ${quiz.mode === 'standard'
-                                    ? 'bg-blue-500/20 text-blue-400'
-                                    : 'bg-green-500/20 text-green-400'
+                                    ? 'bg-secondary/20 text-secondary'
+                                    : 'bg-success/20 text-success'
                                     }`}>
                                     {quiz.mode === 'standard' ? 'Múltipla Escolha' : 'Certo/Errado'}
                                 </span>

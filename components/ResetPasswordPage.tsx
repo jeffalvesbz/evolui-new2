@@ -160,8 +160,8 @@ export const ResetPasswordPage: React.FC = () => {
                     {/* Erro */}
                     {error && (
                         <div className="text-center space-y-4 py-4">
-                            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto">
-                                <AlertCircleIcon className="w-8 h-8 text-red-500" />
+                            <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto">
+                                <AlertCircleIcon className="w-8 h-8 text-destructive" />
                             </div>
                             <div>
                                 <h3 className="text-lg font-semibold text-foreground mb-2">
@@ -174,7 +174,7 @@ export const ResetPasswordPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => navigate('/')}
-                                className="w-full h-11 px-4 flex items-center justify-center gap-2 btn-gradient shadow-lg shadow-primary/20 hover:shadow-primary/40"
+                                className="w-full h-11 px-4 flex items-center justify-center gap-2 btn-gradient  hover:shadow-primary/40"
                             >
                                 Voltar para o início
                             </button>
@@ -184,8 +184,8 @@ export const ResetPasswordPage: React.FC = () => {
                     {/* Sucesso */}
                     {success && !error && (
                         <div className="text-center space-y-4 py-4">
-                            <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto">
-                                <CheckCircle2Icon className="w-8 h-8 text-green-500" />
+                            <div className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mx-auto">
+                                <CheckCircle2Icon className="w-8 h-8 text-success" />
                             </div>
                             <div>
                                 <h3 className="text-lg font-semibold text-foreground mb-2">
@@ -198,7 +198,7 @@ export const ResetPasswordPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => window.location.href = '/dashboard'}
-                                className="w-full h-11 px-4 flex items-center justify-center gap-2 btn-gradient shadow-lg shadow-primary/20 hover:shadow-primary/40"
+                                className="w-full h-11 px-4 flex items-center justify-center gap-2 btn-gradient  hover:shadow-primary/40"
                             >
                                 Ir para o Dashboard
                                 <ArrowRightIcon className="w-4 h-4" />
@@ -225,7 +225,7 @@ export const ResetPasswordPage: React.FC = () => {
                                         type={showPassword ? 'text' : 'password'}
                                         {...form.register('password')}
                                         placeholder="••••••••"
-                                        className="w-full pl-10 pr-12 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                        className="w-full pl-10 pr-12 py-2.5 bg-muted border border-border rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
                                     />
                                     <button
                                         type="button"
@@ -240,7 +240,7 @@ export const ResetPasswordPage: React.FC = () => {
                                     </button>
                                 </div>
                                 {form.formState.errors.password && (
-                                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
+                                    <p className="mt-1 text-xs text-destructive flex items-center gap-1">
                                         <AlertCircleIcon className="w-3 h-3" />
                                         {form.formState.errors.password.message}
                                     </p>
@@ -257,7 +257,7 @@ export const ResetPasswordPage: React.FC = () => {
                                         type={showConfirmPassword ? 'text' : 'password'}
                                         {...form.register('confirmPassword')}
                                         placeholder="••••••••"
-                                        className="w-full pl-10 pr-12 py-2.5 bg-white/5 border border-white/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
+                                        className="w-full pl-10 pr-12 py-2.5 bg-muted border border-border rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary/50 transition-all"
                                     />
                                     <button
                                         type="button"
@@ -272,7 +272,7 @@ export const ResetPasswordPage: React.FC = () => {
                                     </button>
                                 </div>
                                 {form.formState.errors.confirmPassword && (
-                                    <p className="mt-1 text-xs text-red-500 flex items-center gap-1">
+                                    <p className="mt-1 text-xs text-destructive flex items-center gap-1">
                                         <AlertCircleIcon className="w-3 h-3" />
                                         {form.formState.errors.confirmPassword.message}
                                     </p>
@@ -284,25 +284,25 @@ export const ResetPasswordPage: React.FC = () => {
                                 <p className="text-xs text-muted-foreground mb-2">A senha deve conter:</p>
                                 <ul className="text-xs text-muted-foreground space-y-1">
                                     <li className="flex items-center gap-2">
-                                        <span className={form.watch('password')?.length >= 8 ? 'text-green-500' : ''}>
+                                        <span className={form.watch('password')?.length >= 8 ? 'text-success' : ''}>
                                             {form.watch('password')?.length >= 8 ? '✓' : '○'}
                                         </span>
                                         Pelo menos 8 caracteres
                                     </li>
                                     <li className="flex items-center gap-2">
-                                        <span className={/[A-Z]/.test(form.watch('password') || '') ? 'text-green-500' : ''}>
+                                        <span className={/[A-Z]/.test(form.watch('password') || '') ? 'text-success' : ''}>
                                             {/[A-Z]/.test(form.watch('password') || '') ? '✓' : '○'}
                                         </span>
                                         Uma letra maiúscula
                                     </li>
                                     <li className="flex items-center gap-2">
-                                        <span className={/[a-z]/.test(form.watch('password') || '') ? 'text-green-500' : ''}>
+                                        <span className={/[a-z]/.test(form.watch('password') || '') ? 'text-success' : ''}>
                                             {/[a-z]/.test(form.watch('password') || '') ? '✓' : '○'}
                                         </span>
                                         Uma letra minúscula
                                     </li>
                                     <li className="flex items-center gap-2">
-                                        <span className={/[0-9]/.test(form.watch('password') || '') ? 'text-green-500' : ''}>
+                                        <span className={/[0-9]/.test(form.watch('password') || '') ? 'text-success' : ''}>
                                             {/[0-9]/.test(form.watch('password') || '') ? '✓' : '○'}
                                         </span>
                                         Um número
@@ -311,8 +311,8 @@ export const ResetPasswordPage: React.FC = () => {
                             </div>
 
                             {form.formState.errors.root && (
-                                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-                                    <p className="text-xs text-red-500 flex items-center gap-2">
+                                <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                                    <p className="text-xs text-destructive flex items-center gap-2">
                                         <AlertCircleIcon className="w-4 h-4" />
                                         {form.formState.errors.root.message}
                                     </p>
@@ -322,7 +322,7 @@ export const ResetPasswordPage: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full h-11 px-4 flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20"
+                                className="w-full h-11 px-4 flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all "
                             >
                                 {loading ? (
                                     <>

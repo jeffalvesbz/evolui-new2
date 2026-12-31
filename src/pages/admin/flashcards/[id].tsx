@@ -407,7 +407,7 @@ const FlashcardItem: React.FC<FlashcardItemProps> = ({
                     </button>
                     <button
                         onClick={onDelete}
-                        className="p-2 rounded-md hover:bg-red-500/10 text-red-500"
+                        className="p-2 rounded-md hover:bg-destructive/10 text-destructive"
                         title="Excluir"
                     >
                         <Trash2Icon className="w-4 h-4" />

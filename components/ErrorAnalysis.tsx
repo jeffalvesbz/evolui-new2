@@ -49,7 +49,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({ erros }) => {
                         </div>
                         <div className="h-2 w-full bg-secondary/30 rounded-full overflow-hidden">
                             <div
-                                className="h-full bg-red-500/80 rounded-full"
+                                className="h-full bg-destructive/80 rounded-full"
                                 style={{ width: `${(item.count / data[0].count) * 100}%` }}
                             />
                         </div>

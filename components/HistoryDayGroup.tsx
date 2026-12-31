@@ -48,7 +48,7 @@ const HistoryDayGroup: React.FC<HistoryDayGroupProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div className="flex items-center gap-2 text-foreground">
                     <CalendarDaysIcon className="w-4 h-4 text-primary" />
-                    <span className="font-bold capitalize text-base">
+                    <span className="inline-block font-bold text-base first-letter:uppercase">
                         {formatDataCompleta(data)}
                     </span>
                     <span className="text-sm text-muted-foreground">

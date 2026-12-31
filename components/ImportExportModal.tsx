@@ -166,7 +166,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
                             <option value="">Selecione uma disciplina...</option>
                             {disciplinas.map(disc => (
                                 <option key={disc.id} value={disc.id}>
-                                    📚 {disc.nome} (todos os tópicos)
+                                    {disc.nome} (todos os tópicos)
                                 </option>
                             ))}
                         </select>
@@ -186,7 +186,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
                             <option value="">Selecione um tópico específico...</option>
                             {allTopics.map(topic => (
                                 <option key={topic.id} value={topic.id}>
-                                    📖 {topic.disciplina} → {topic.titulo}
+                                    {topic.disciplina} → {topic.titulo}
                                 </option>
                             ))}
                         </select>
@@ -208,8 +208,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
                     )}
 
                     <p className="text-xs text-muted-foreground mt-2">
-                        💡 <strong>CSV:</strong> aceita separadores , ou ; com/sem cabeçalho (pergunta,resposta,tags)<br />
-                        💡 <strong>TXT:</strong> uma pergunta por linha separada por | ou tab (Pergunta|Resposta)
+                        <strong>CSV:</strong> aceita separadores , ou ; com/sem cabeçalho (pergunta,resposta,tags)<br />
+                        <strong>TXT:</strong> uma pergunta por linha separada por | ou tab (Pergunta|Resposta)
                     </p>
                 </div>
             </Modal.Body>

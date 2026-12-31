@@ -64,7 +64,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex items-center justify-center min-h-screen bg-background p-4">
           <div className="max-w-md w-full bg-[#0a0f1e] border-2 border-[#1e293b] p-8 rounded-2xl text-center space-y-6 shadow-[0_10px_40px_rgba(0,0,0,0.4)]">
             <div className="flex justify-center">
-              <AlertTriangleIcon className="w-16 h-16 text-red-500" />
+              <AlertTriangleIcon className="w-16 h-16 text-destructive" />
             </div>
 
             <div>
@@ -77,8 +77,8 @@ export class ErrorBoundary extends Component<Props, State> {
             </div>
 
             {import.meta.env.DEV && this.state.error && (
-              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-left">
-                <p className="text-sm font-mono text-red-400 mb-2">
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 text-left">
+                <p className="text-sm font-mono text-destructive mb-2">
                   {this.state.error.name}: {this.state.error.message}
                 </p>
                 {this.state.error.stack && (

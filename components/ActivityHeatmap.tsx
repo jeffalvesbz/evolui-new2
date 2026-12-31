@@ -77,29 +77,29 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ sessoes }) => 
 
     const getLevelColor = (level: number) => {
         switch (level) {
-            case 0: return 'bg-secondary/30';
-            case 1: return 'bg-emerald-200 dark:bg-emerald-900';
-            case 2: return 'bg-emerald-300 dark:bg-emerald-700';
-            case 3: return 'bg-emerald-400 dark:bg-emerald-600';
-            case 4: return 'bg-emerald-500 dark:bg-emerald-500';
-            default: return 'bg-secondary/30';
+            case 0: return 'bg-muted';
+            case 1: return 'bg-primary/25';
+            case 2: return 'bg-primary/50';
+            case 3: return 'bg-primary/75';
+            case 4: return 'bg-primary';
+            default: return 'bg-muted';
         }
     };
 
     return (
         <div className="w-full pb-4 flex flex-col items-center">
-            <div className="flex gap-2 flex-wrap justify-center">
+            <div className="flex w-full justify-center gap-1 sm:gap-1.5">
                 {weeks.map((week, weekIndex) => (
-                    <div key={weekIndex} className="flex flex-col gap-2">
+                    <div key={weekIndex} className="flex min-w-0 max-w-7 flex-1 flex-col gap-1 sm:gap-1.5">
                         {week.map((day, dayIndex) => {
-                            if (!day) return <div key={`empty-${weekIndex}-${dayIndex}`} className="w-7 h-7" />;
+                            if (!day) return <div key={`empty-${weekIndex}-${dayIndex}`} className="aspect-square w-full" />;
 
                             return (
                                 <TooltipProvider key={day.date.toISOString()}>
                                     <Tooltip>
                                         <TooltipTrigger asChild>
                                             <div
-                                                className={`w-7 h-7 rounded-md ${getLevelColor(day.level)} transition-all hover:scale-105 hover:shadow-sm cursor-pointer border border-transparent hover:border-border`}
+                                                className={`aspect-square w-full rounded-md ${getLevelColor(day.level)} transition-all hover:scale-105 hover:shadow-sm cursor-pointer border border-transparent hover:border-border`}
                                             />
                                         </TooltipTrigger>
                                         <TooltipContent side="top">
@@ -122,11 +122,11 @@ export const ActivityHeatmap: React.FC<ActivityHeatmapProps> = ({ sessoes }) => 
             <div className="flex items-center gap-4 mt-6 text-sm text-muted-foreground">
                 <span className="text-xs font-medium">Menos</span>
                 <div className="flex gap-2">
-                    <div className="w-5 h-5 rounded bg-secondary/30" />
-                    <div className="w-5 h-5 rounded bg-emerald-200 dark:bg-emerald-900" />
-                    <div className="w-5 h-5 rounded bg-emerald-300 dark:bg-emerald-700" />
-                    <div className="w-5 h-5 rounded bg-emerald-400 dark:bg-emerald-600" />
-                    <div className="w-5 h-5 rounded bg-emerald-500 dark:bg-emerald-500" />
+                    <div className="w-5 h-5 rounded bg-muted" />
+                    <div className="w-5 h-5 rounded bg-primary/25" />
+                    <div className="w-5 h-5 rounded bg-primary/50" />
+                    <div className="w-5 h-5 rounded bg-primary/75" />
+                    <div className="w-5 h-5 rounded bg-primary" />
                 </div>
                 <span className="text-xs font-medium">Mais</span>
             </div>

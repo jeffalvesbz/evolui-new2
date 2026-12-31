@@ -51,7 +51,7 @@ const DayColumn: React.FC<DayColumnProps> = ({
           ? 'border-primary'
           : 'border-border'
         } ${isDragOverThisColumn
-          ? 'ring-2 ring-primary/50 shadow-lg shadow-primary/20 scale-[1.01]'
+          ? 'ring-2 ring-primary/50  scale-[1.01]'
           : isOver && activeId
             ? 'ring-1 ring-primary/30'
             : ''
@@ -72,10 +72,10 @@ const DayColumn: React.FC<DayColumnProps> = ({
                         'Domingo'}
           </h3>
           {isDiaAtual && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary uppercase tracking-wider">Hoje</span>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary ">Hoje</span>
           )}
           {normalizedStats.progresso === 100 && normalizedStats.total > 0 && (
-            <div className="flex items-center justify-center w-5 h-5 rounded-full bg-green-500 text-white" title="Dia concluído!">
+            <div className="flex items-center justify-center w-5 h-5 rounded-full bg-success text-white dark:text-background" title="Dia concluído!">
               <CheckIcon className="w-3 h-3" />
             </div>
           )}
@@ -88,7 +88,7 @@ const DayColumn: React.FC<DayColumnProps> = ({
       {stats.total > 0 && (
         <div className="w-full h-1.5 bg-muted rounded-full mb-4 overflow-hidden">
           <div
-            className={`h-full transition-all duration-500 rounded-full ${normalizedStats.progresso === 100 ? 'bg-green-500' : 'bg-primary'
+            className={`h-full transition-all duration-500 rounded-full ${normalizedStats.progresso === 100 ? 'bg-success' : 'bg-primary'
               }`}
             style={{ width: `${normalizedStats.progresso}%` }}
           />

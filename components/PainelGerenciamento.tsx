@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { Disciplina, Topico, NivelDificuldade } from '../types';
 import { PlusIcon, Trash2Icon, SaveIcon } from './icons';
+import { Button } from './ui/Button';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { useEditalStore } from '../stores/useEditalStore';
 
@@ -81,30 +82,21 @@ const PainelGerenciamento: React.FC<PainelGerenciamentoProps> = ({
   };
 
   const renderDefaultView = () => (
-    <div className="bg-card rounded-xl border border-border p-6">
-      <div className="text-center mb-6">
-        <div className="mx-auto w-24 h-24 flex items-center justify-center rounded-full bg-muted/50 mb-4">
-          <span className="text-4xl font-bold text-primary">{averageProgress.toFixed(0)}%</span>
-        </div>
-        <h3 className="text-xl font-bold text-foreground">Progresso Médio</h3>
-        <p className="text-muted-foreground mb-2">Este é o seu avanço geral no edital. Continue focado!</p>
-        <p className="text-xs text-muted-foreground font-medium">
-          {editaisCriados}/{maxEditais === -1 ? '∞' : maxEditais} editais criados
-        </p>
+    <section className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="text-lg font-semibold">Avanço no edital</h2>
+      <p className="mt-2 font-display text-5xl font-bold tabular-nums">{averageProgress.toFixed(0)}%</p>
+      <div className="my-4 h-2.5 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${averageProgress}%` }} />
       </div>
-      <button
-        onClick={onStartCreate}
-        className="w-full h-11 px-4 flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
-        data-tutorial="adicionar-disciplina-button"
-      >
-        <PlusIcon className="w-5 h-5" />
-        Adicionar Disciplina
-      </button>
-    </div>
+      {maxEditais !== -1 && <p className="mb-4 text-sm text-muted-foreground">{editaisCriados} de {maxEditais} editais do seu plano</p>}
+      <Button fullWidth onClick={onStartCreate} leftIcon={<PlusIcon className="h-5 w-5" />} data-tutorial="adicionar-disciplina-button">
+        Adicionar disciplina
+      </Button>
+    </section>
   );
 
   const renderFormView = () => (
-    <form onSubmit={handleSubmit(onSubmit)} className="bg-card rounded-xl border border-border">
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-card rounded-2xl border border-border">
       <div className="p-6 border-b border-border">
         <h3 className="text-xl font-bold text-foreground">
           {mode === 'creating' ? 'Nova Disciplina' : 'Editando Disciplina'}
@@ -148,7 +140,7 @@ const PainelGerenciamento: React.FC<PainelGerenciamentoProps> = ({
             <div key={field.id} className="p-3 bg-muted/50 rounded-lg border border-border space-y-2">
               <div className="flex items-center gap-2">
                 <input {...register(`topicos.${index}.titulo`, { required: true })} placeholder={`Tópico ${index + 1}`} className="flex-1 bg-background border border-border rounded-md px-2 py-1.5 text-sm text-foreground" />
-                <button type="button" onClick={() => remove(index)} className="p-1.5 text-muted-foreground hover:text-red-500"><Trash2Icon className="w-4 h-4" /></button>
+                <button type="button" onClick={() => remove(index)} className="p-1.5 text-muted-foreground hover:text-destructive"><Trash2Icon className="w-4 h-4" /></button>
               </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -195,7 +187,7 @@ const PainelGerenciamento: React.FC<PainelGerenciamentoProps> = ({
   );
 
   return (
-    <div className="sticky top-24">
+    <div className="lg:sticky lg:top-6">
       {mode === 'default' && renderDefaultView()}
       {(mode === 'creating' || mode === 'editing') && renderFormView()}
     </div>

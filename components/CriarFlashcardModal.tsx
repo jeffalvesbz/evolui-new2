@@ -5,7 +5,7 @@ import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { useFlashcardsStore } from '../stores/useFlashcardStore';
 import { toast } from './Sonner';
 import { Modal } from './ui/BaseModal';
-import { LayersIcon, SaveIcon, SparklesIcon } from './icons';
+import { ChevronDownIcon, LayersIcon, SaveIcon, SparklesIcon } from './icons';
 import { FlashcardGenerator } from './FlashcardGenerator';
 
 interface FormData {
@@ -138,8 +138,8 @@ const CriarFlashcardModal: React.FC = () => {
                 type="button"
                 onClick={() => setMode('ai')}
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1 ${mode === 'ai'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-purple-400'
+                  ? 'bg-secondary text-secondary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-secondary'
                   }`}
               >
                 <SparklesIcon className="w-3 h-3" />
@@ -212,9 +212,7 @@ const CriarFlashcardModal: React.FC = () => {
                       ))}
                     </select>
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg className="w-4 h-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
+                      <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
                     </div>
                   </div>
                 </div>

@@ -60,7 +60,7 @@ const UserMenu: React.FC<UserMenuProps> = ({ user, logout, setActiveView, onClos
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className={`w-full p-3 flex items-center gap-3 rounded-xl transition-all duration-200 border ${isOpen
-                    ? 'bg-muted/40 border-primary/20 shadow-lg shadow-primary/5'
+                    ? 'bg-muted/40 border-primary/20 '
                     : 'bg-muted/10 border-transparent hover:bg-muted/20 hover:border-border'
                     }`}
             >
@@ -93,9 +93,9 @@ const UserMenu: React.FC<UserMenuProps> = ({ user, logout, setActiveView, onClos
                             {!isPremium && (
                                 <button
                                     onClick={() => handleNavigate('pagamento')}
-                                    className="w-full p-3 bg-gradient-to-r from-amber-500/10 to-yellow-500/10 hover:from-amber-500/20 hover:to-yellow-500/20 border border-amber-500/20 hover:border-amber-500/40 text-amber-500 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-3 group"
+                                    className="w-full p-3 bg-accent hover:from-accent hover:to-accent border border-marca hover:border-marca text-accent-foreground rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-3 group"
                                 >
-                                    <div className="p-1.5 bg-amber-500/20 rounded-md group-hover:scale-110 transition-transform">
+                                    <div className="p-1.5 bg-accent rounded-md group-hover:scale-110 transition-transform">
                                         <TrophyIcon className="w-4 h-4" />
                                     </div>
                                     <span>Fazer Upgrade</span>
@@ -114,7 +114,7 @@ const UserMenu: React.FC<UserMenuProps> = ({ user, logout, setActiveView, onClos
 
                             <button
                                 onClick={handleLogout}
-                                className="w-full p-2.5 hover:bg-red-500/10 text-muted-foreground hover:text-red-400 rounded-lg text-sm transition-colors flex items-center gap-3"
+                                className="w-full p-2.5 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded-lg text-sm transition-colors flex items-center gap-3"
                             >
                                 <LogOutIcon className="w-4 h-4" />
                                 <span>Sair</span>

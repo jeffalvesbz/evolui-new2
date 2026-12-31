@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { XIcon, TrophyIcon, LayersIcon, CheckIcon, BookOpenIcon, BrainIcon } from './icons';
+import { XIcon, TrophyIcon, LayersIcon, CheckIcon, BookOpenIcon, BrainIcon, ClockIcon, CrownIcon } from './icons';
 import { Disciplina } from '../types';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import PlanBadge from './PlanBadge';
@@ -129,7 +129,7 @@ export const QuizConfigModal: React.FC<QuizConfigModalProps> = ({
 
     return (
         <AnimatePresence>
-            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <div className="fixed inset-0 bg-[#06140f]/60 flex items-center justify-center z-50 p-4">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.95, y: 20 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -249,7 +249,7 @@ export const QuizConfigModal: React.FC<QuizConfigModalProps> = ({
                                     </div>
                                     {maxQuestionsPerDay > 0 && (
                                         <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1.5">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-success" />
                                             {questionsRemaining} de {maxQuestionsPerDay} disponíveis hoje
                                         </p>
                                     )}
@@ -350,13 +350,13 @@ export const QuizConfigModal: React.FC<QuizConfigModalProps> = ({
                     <div className="p-6 border-t border-border bg-muted/20">
                         {/* Mensagens de Erro/Aviso */}
                         {!canGenerate && maxQuestionsPerDay === 0 && (
-                            <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl flex items-center gap-3">
-                                <span className="text-xl">👑</span>
+                            <div className="mb-4 p-3 bg-accent border border-marca rounded-xl flex items-center gap-3">
+                                <CrownIcon className="h-5 w-5" />
                                 <div>
-                                    <p className="text-sm font-semibold text-yellow-600 dark:text-yellow-400">
+                                    <p className="text-sm font-semibold text-accent-foreground ">
                                         Recurso Premium
                                     </p>
-                                    <p className="text-xs text-yellow-600/80 dark:text-yellow-400/80">
+                                    <p className="text-xs text-accent-foreground ">
                                         Faça upgrade para gerar questões ilimitadas com IA.
                                     </p>
                                 </div>
@@ -377,17 +377,17 @@ export const QuizConfigModal: React.FC<QuizConfigModalProps> = ({
                                 : `${diffMinutes} minutos`;
 
                             return (
-                                <div className="mb-4 p-3 bg-orange-500/10 border border-orange-500/30 rounded-xl flex items-center gap-3">
-                                    <span className="text-xl">⏳</span>
+                                <div className="mb-4 p-3 bg-accent border border-marca rounded-xl flex items-center gap-3">
+                                    <ClockIcon className="h-5 w-5" />
                                     <div>
-                                        <p className="text-sm font-semibold text-orange-600 dark:text-orange-400">
+                                        <p className="text-sm font-semibold text-accent-foreground ">
                                             Limite Diário Atingido
                                         </p>
-                                        <p className="text-xs text-orange-600/80 dark:text-orange-400/80">
+                                        <p className="text-xs text-accent-foreground ">
                                             Você atingiu o limite de {maxQuestionsPerDay} questões hoje.
                                         </p>
-                                        <p className="text-xs text-orange-600/80 dark:text-orange-400/80 mt-1">
-                                            🕐 Você poderá gerar novamente em <span className="font-semibold">{timeUntilReset}</span>
+                                        <p className="text-xs text-accent-foreground mt-1">
+                                            Você poderá gerar novamente em <span className="font-semibold">{timeUntilReset}</span>
                                         </p>
                                     </div>
                                 </div>

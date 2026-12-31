@@ -9,7 +9,6 @@ import Breadcrumb from './Breadcrumb';
 import EditalSelector from './EditalSelector';
 import { BellIcon, SearchIcon, TimerIcon } from './icons';
 import { Marca } from './Marca';
-import { getTituloView } from './navegacao';
 import ThemeSwitcher from './ThemeSwitcher';
 import { useBreadcrumb } from '../contexts/BreadcrumbContext';
 
@@ -47,14 +46,22 @@ const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, s
           {breadcrumbs.length > 0 ? (
             <Breadcrumb activeView={activeView} setActiveView={setActiveView} />
           ) : (
-            <p className="truncate font-display text-lg font-semibold">{getTituloView(activeView)}</p>
+            <button
+              type="button"
+              onClick={onAbrirBusca}
+              className="flex h-10 w-72 items-center gap-2.5 rounded-lg bg-muted px-3 text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <SearchIcon className="h-5 w-5" />
+              Buscar no Eleva
+              <kbd className="ml-auto font-sans text-sm">Ctrl K</kbd>
+            </button>
           )}
         </div>
         <div className="min-w-0 flex-1 lg:ml-auto lg:max-w-60">
           <EditalSelector />
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" className={`${botaoIcone} hidden sm:flex`} onClick={onAbrirBusca} aria-label="Buscar no app" title="Buscar (Ctrl+K)">
+          <button type="button" className={`${botaoIcone} hidden sm:flex lg:hidden`} onClick={onAbrirBusca} aria-label="Buscar no app" title="Buscar (Ctrl+K)">
             <SearchIcon className="h-5 w-5" />
           </button>
           {!sessaoAtual && (

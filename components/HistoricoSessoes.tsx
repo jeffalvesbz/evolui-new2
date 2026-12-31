@@ -35,10 +35,10 @@ const HistoricoSessoes: React.FC<HistoricoSessoesProps> = ({ historico, onEdit, 
 
     const getOrigemBadge = (origem: string | undefined) => {
         const badges = {
-            manual: "bg-blue-500/10 text-blue-400",
-            timer: "bg-purple-500/10 text-purple-400",
-            ciclo_estudos: "bg-green-500/10 text-green-400",
-            trilha: "bg-orange-500/10 text-orange-400"
+            manual: "bg-secondary/10 text-secondary",
+            timer: "bg-secondary/10 text-secondary",
+            ciclo_estudos: "bg-success/10 text-success",
+            trilha: "bg-accent text-accent-foreground"
         };
         return badges[origem as keyof typeof badges] || badges.manual;
     };
@@ -90,7 +90,7 @@ const HistoricoSessoes: React.FC<HistoricoSessoesProps> = ({ historico, onEdit, 
                                                 </div>
                                                 <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button onClick={() => onEdit(item)} className="p-2 rounded-lg text-primary hover:bg-primary/10" title="Editar"><EditIcon className="w-4 h-4" /></button>
-                                                    <button onClick={() => onDelete(item.id, 'estudo', item.disciplina || 'Estudo')} className="p-2 rounded-lg text-red-500 hover:bg-red-500/10" title="Excluir"><Trash2Icon className="w-4 h-4" /></button>
+                                                    <button onClick={() => onDelete(item.id, 'estudo', item.disciplina || 'Estudo')} className="p-2 rounded-lg text-destructive hover:bg-destructive/10" title="Excluir"><Trash2Icon className="w-4 h-4" /></button>
                                                 </div>
                                             </div>
                                         </div>
@@ -111,14 +111,14 @@ const HistoricoSessoes: React.FC<HistoricoSessoesProps> = ({ historico, onEdit, 
                                                     </div>
                                                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                         <button onClick={() => onEdit(item)} className="p-2 rounded-lg text-primary hover:bg-primary/10" title="Editar"><EditIcon className="w-4 h-4" /></button>
-                                                        <button onClick={() => onDelete(item.id, 'simulado', item.nome || 'Simulado')} className="p-2 rounded-lg text-red-500 hover:bg-red-500/10" title="Excluir"><Trash2Icon className="w-4 h-4" /></button>
+                                                        <button onClick={() => onDelete(item.id, 'simulado', item.nome || 'Simulado')} className="p-2 rounded-lg text-destructive hover:bg-destructive/10" title="Excluir"><Trash2Icon className="w-4 h-4" /></button>
                                                     </div>
                                                 </div>
                                             </div>
                                             <div className="mt-3 pt-3 border-t border-border text-xs grid grid-cols-3 gap-2 text-center">
-                                                <div className="p-1.5 bg-blue-500/10 text-blue-400 rounded-full font-semibold">Acertos: {item.acertos}</div>
-                                                <div className="p-1.5 bg-red-500/10 text-red-400 rounded-full font-semibold">Erros: {item.erros}</div>
-                                                <div className="p-1.5 bg-yellow-500/10 text-yellow-400 rounded-full font-semibold">Brancos: {item.brancos}</div>
+                                                <div className="p-1.5 bg-secondary/10 text-secondary rounded-full font-semibold">Acertos: {item.acertos}</div>
+                                                <div className="p-1.5 bg-destructive/10 text-destructive rounded-full font-semibold">Erros: {item.erros}</div>
+                                                <div className="p-1.5 bg-accent text-accent-foreground rounded-full font-semibold">Brancos: {item.brancos}</div>
                                             </div>
                                         </>
                                     )}

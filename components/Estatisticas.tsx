@@ -40,40 +40,19 @@ const formatStudyDuration = (minutes: number) => {
     return `${hours}h ${remaining}min`;
 };
 
-const metricColorMap: Record<string, { iconBg: string; gradientFrom: string }> = {
-    'text-primary':    { iconBg: 'bg-primary/10',    gradientFrom: 'from-primary/5' },
-    'text-secondary':  { iconBg: 'bg-secondary/10',  gradientFrom: 'from-secondary/5' },
-    'text-orange-500': { iconBg: 'bg-orange-500/10', gradientFrom: 'from-orange-500/5' },
-    'text-purple-500': { iconBg: 'bg-purple-500/10', gradientFrom: 'from-purple-500/5' },
-    'text-indigo-500': { iconBg: 'bg-indigo-500/10', gradientFrom: 'from-indigo-500/5' },
-    'text-emerald-500':{ iconBg: 'bg-emerald-500/10',gradientFrom: 'from-emerald-500/5' },
-    'text-blue-500':   { iconBg: 'bg-blue-500/10',   gradientFrom: 'from-blue-500/5' },
-    'text-green-500':  { iconBg: 'bg-green-500/10',  gradientFrom: 'from-green-500/5' },
-};
 
-const MetricCard: React.FC<{ icon: React.ElementType; title: string; value: string | number; color: string; trend?: number; trendLabel?: string }> = ({ icon: Icon, title, value, color, trend, trendLabel }) => {
-    const colors = metricColorMap[color] ?? { iconBg: 'bg-primary/10', gradientFrom: 'from-primary/5' };
+const MetricCard: React.FC<{ icon: React.ElementType; title: string; value: string | number; color: string; trend?: number; trendLabel?: string }> = ({ icon: Icon, title, value, trend, trendLabel }) => {
     return (
-    <Card className="border-border shadow-md overflow-hidden relative group">
-        <div className={`absolute inset-0 opacity-0 transition-opacity duration-300`} />
-        <CardHeader className="flex flex-row items-center justify-between pb-2 relative z-10">
-            <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-            <div className={`p-2 rounded-md ${colors.iconBg}`}>
-                <Icon className={`w-4 h-4 ${color}`} />
-            </div>
-        </CardHeader>
-        <CardContent className="relative z-10">
-            <div className="text-3xl font-bold text-foreground tracking-tight">{value}</div>
-            {trend !== undefined && (
-                <div className="flex items-center gap-1.5 mt-2">
-                    <span className={`text-xs font-semibold flex items-center gap-0.5 ${trend > 0 ? 'text-emerald-500' : trend < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>
-                        {trend > 0 ? '↑' : trend < 0 ? '↓' : '−'} {Math.abs(trend)}%
-                    </span>
-                    {trendLabel && <span className="text-[10px] text-muted-foreground/80 lowercase">{trendLabel}</span>}
-                </div>
-            )}
-        </CardContent>
-    </Card>
+    <div className="rounded-2xl border border-border bg-card p-5">
+        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon className="h-[18px] w-[18px]" />{title}</p>
+        <p className="mt-2 font-display text-3xl font-bold tabular-nums">{value}</p>
+        {trend !== undefined && (
+            <p className="mt-1.5 text-sm text-muted-foreground">
+                <span className={`font-semibold ${trend > 0 ? 'text-success' : trend < 0 ? 'text-destructive' : ''}`}>{trend > 0 ? '+' : trend < 0 ? '−' : ''}{Math.abs(trend)}%</span>
+                {trendLabel && <> {trendLabel}</>}
+            </p>
+        )}
+    </div>
     );
 };
 
@@ -448,18 +427,18 @@ const Estatisticas: React.FC = () => {
     };
 
     const SortIcon = ({ columnKey }: { columnKey: string }) => {
-        if (!sortConfig || sortConfig.key !== columnKey) return <span className="text-muted-foreground/30 ml-1 text-[10px] w-2 inline-block">↕</span>;
+        if (!sortConfig || sortConfig.key !== columnKey) return <span className="text-muted-foreground/30 ml-1 text-xs w-2 inline-block">↕</span>;
         return <span className="text-primary ml-1 text-xs font-bold w-2 inline-block">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>;
     };
 
 
-    const COLORS = ['#3B82F6', '#22C55E', '#F97316', '#A855F7', '#EC4899', '#6366F1', '#F59E0B'];
+    const COLORS = ['#0c8a68', '#cf9200', '#2c6db3', '#d1573a', '#7a5bb5', '#5f8f1f', '#c2477f'];
 
     return (
         <div data-tutorial="estatisticas-content" className="space-y-6">
             <header>
-                <h1 className="text-3xl font-bold text-foreground">Estatísticas</h1>
-                <p className="text-muted-foreground mt-1">Analise seu desempenho e otimize sua rotina de estudos.</p>
+                <h1 className="text-3xl font-bold sm:text-4xl">Desempenho</h1>
+                <p className="text-muted-foreground mt-1">Tempo, acertos e constância neste edital.</p>
             </header>
 
             <section className="space-y-4">
@@ -470,12 +449,12 @@ const Estatisticas: React.FC = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
                     <MetricCard icon={ClockIcon} title="Tempo Total" value={generalStats.totalHorasEstudo} color="text-primary" trend={generalStats.tempoTrend} trendLabel="vs sem. anterior" />
                     <MetricCard icon={TrophyIcon} title="Progresso" value={generalStats.progressoEdital} color="text-secondary" />
-                    <MetricCard icon={FlameIcon} title="Sequência" value={`${streak} dias`} color="text-orange-500" />
-                    <MetricCard icon={BookCopyIcon} title="Atividades" value={generalStats.totalSessoes} color="text-purple-500" trend={generalStats.sessoesTrend} trendLabel="vs sem. anterior" />
-                    <MetricCard icon={CheckCircle2Icon} title="Questões" value={performanceStats.totalQuestoesResolvidas} color="text-indigo-500" />
-                    <MetricCard icon={TrendingUpIcon} title="Acerto Geral" value={performanceStats.taxaAcertoGeral} color="text-emerald-500" />
-                    <MetricCard icon={BookOpenCheckIcon} title="Taxa Revisão" value={performanceStats.taxaRevisao} color="text-blue-500" />
-                    <MetricCard icon={FileTextIcon} title="Média Simulados" value={performanceStats.mediaAcertosSimulados} color="text-green-500" />
+                    <MetricCard icon={FlameIcon} title="Sequência" value={`${streak} dias`} color="text-accent-foreground" />
+                    <MetricCard icon={BookCopyIcon} title="Atividades" value={generalStats.totalSessoes} color="text-secondary" trend={generalStats.sessoesTrend} trendLabel="vs sem. anterior" />
+                    <MetricCard icon={CheckCircle2Icon} title="Questões" value={performanceStats.totalQuestoesResolvidas} color="text-secondary" />
+                    <MetricCard icon={TrendingUpIcon} title="Acerto Geral" value={performanceStats.taxaAcertoGeral} color="text-success" />
+                    <MetricCard icon={BookOpenCheckIcon} title="Taxa Revisão" value={performanceStats.taxaRevisao} color="text-secondary" />
+                    <MetricCard icon={FileTextIcon} title="Média Simulados" value={performanceStats.mediaAcertosSimulados} color="text-success" />
                 </div>
             </section>
 
@@ -487,7 +466,7 @@ const Estatisticas: React.FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Card className="border-border shadow-md">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><LayersIcon className="w-5 h-5 text-emerald-500" /> Tempo por Disciplina</CardTitle>
+                            <CardTitle className="flex items-center gap-2"><LayersIcon className="w-5 h-5 text-success" /> Tempo por Disciplina</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <PremiumFeatureWrapper
@@ -564,7 +543,7 @@ const Estatisticas: React.FC = () => {
 
                     <Card className="border-border shadow-md">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><CalendarDaysIcon className="w-5 h-5 text-emerald-500" /> Mapa de Atividades (Últimos 3 meses)</CardTitle>
+                            <CardTitle className="flex items-center gap-2"><CalendarDaysIcon className="w-5 h-5 text-success" /> Mapa de Atividades (Últimos 3 meses)</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <PremiumFeatureWrapper
@@ -627,7 +606,7 @@ const Estatisticas: React.FC = () => {
                                         tickFormatter={(value) => `${value}h`}
                                     />
                                     <Tooltip
-                                        cursor={{ fill: 'var(--color-primary-a, rgba(59, 130, 246, 0.1))' }}
+                                        cursor={{ fill: 'var(--color-primary-a, transparent)' }}
                                         contentStyle={{ backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-foreground)' }}
                                         itemStyle={{ color: 'var(--color-foreground)' }}
                                         formatter={(value: number) => [`${value}h`, 'Tempo']}
@@ -641,7 +620,7 @@ const Estatisticas: React.FC = () => {
 
                 <Card className="border-border shadow-md">
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><TargetIcon className="w-5 h-5 text-purple-500" /> Desempenho por Tópico</CardTitle>
+                        <CardTitle className="flex items-center gap-2"><TargetIcon className="w-5 h-5 text-secondary" /> Desempenho por Tópico</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <PremiumFeatureWrapper
@@ -680,7 +659,7 @@ const Estatisticas: React.FC = () => {
                                                 cy="50%"
                                                 outerRadius={80}
                                                 innerRadius={50}
-                                                fill="#8884d8"
+                                                fill="var(--color-primary)"
                                                 paddingAngle={3}
                                                 strokeWidth={0}
                                             >
@@ -727,7 +706,7 @@ const Estatisticas: React.FC = () => {
 
                 <Card className="border-border shadow-md">
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><ClockIcon className="w-5 h-5 text-blue-500" /> Horários de Pico</CardTitle>
+                        <CardTitle className="flex items-center gap-2"><ClockIcon className="w-5 h-5 text-secondary" /> Horários de Pico</CardTitle>
                     </CardHeader>
                     <CardContent>
                         <PremiumFeatureWrapper
@@ -803,19 +782,19 @@ const Estatisticas: React.FC = () => {
                                         <th className="px-4 py-3 text-center cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('total')}>
                                             Questões <SortIcon columnKey="total" />
                                         </th>
-                                        <th className="px-4 py-3 text-center text-green-600 dark:text-green-400 cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('certas')}>
+                                        <th className="px-4 py-3 text-center text-success cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('certas')}>
                                             Certas <SortIcon columnKey="certas" />
                                         </th>
-                                        <th className="px-4 py-3 text-center text-red-600 dark:text-red-400 cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('erradas')}>
+                                        <th className="px-4 py-3 text-center text-destructive cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('erradas')}>
                                             Erradas <SortIcon columnKey="erradas" />
                                         </th>
-                                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('aproveitamento')}>
+                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground  cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('aproveitamento')}>
                                             Aproveitamento <SortIcon columnKey="aproveitamento" />
                                         </th>
-                                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('aprov_liquido')}>
+                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground  cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('aprov_liquido')}>
                                             Aprov. Líquido <SortIcon columnKey="aprov_liquido" />
                                         </th>
-                                        <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('saldo')}>
+                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground  cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('saldo')}>
                                             Saldo <SortIcon columnKey="saldo" />
                                         </th>
                                     </tr>
@@ -827,14 +806,14 @@ const Estatisticas: React.FC = () => {
                                             <tr key={i} className="hover:bg-muted/30 transition-colors">
                                                 <td className="px-4 py-3 font-medium">{d.nome}</td>
                                                 <td className="px-4 py-3 text-center">{d.total}</td>
-                                                <td className="px-4 py-3 text-center text-green-600 dark:text-green-400 font-medium">{d.certas}</td>
-                                                <td className="px-4 py-3 text-center text-red-600 dark:text-red-400 font-medium">{d.erradas}</td>
+                                                <td className="px-4 py-3 text-center text-success font-medium">{d.certas}</td>
+                                                <td className="px-4 py-3 text-center text-destructive font-medium">{d.erradas}</td>
                                                 <td className="px-4 py-3 text-center">
                                                     <div className="flex items-center justify-center gap-2">
                                                         <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
                                                             <div
-                                                                className={`h-full rounded-full ${aproveitamento >= 80 ? 'bg-green-500' :
-                                                                    aproveitamento >= 60 ? 'bg-yellow-500' : 'bg-red-500'
+                                                                className={`h-full rounded-full ${aproveitamento >= 80 ? 'bg-success' :
+                                                                    aproveitamento >= 60 ? 'bg-marca' : 'bg-destructive'
                                                                     }`}
                                                                 style={{ width: `${aproveitamento}%` }}
                                                             />
@@ -844,13 +823,13 @@ const Estatisticas: React.FC = () => {
                                                 </td>
                                                 <td className="px-4 py-3 text-center whitespace-nowrap">
                                                     <div className="flex items-center justify-center gap-2">
-                                                        <span className={`text-xs font-bold ${d.total > 0 ? (Math.round((d.saldo / d.total) * 100) >= 0 ? 'text-green-600' : 'text-red-600') : 'text-gray-500'}`}>
+                                                        <span className={`text-xs font-bold ${d.total > 0 ? (Math.round((d.saldo / d.total) * 100) >= 0 ? 'text-success' : 'text-destructive') : 'text-muted-foreground'}`}>
                                                             {d.total > 0 ? Math.round((d.saldo / d.total) * 100) : 0}%
                                                         </span>
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3 text-center whitespace-nowrap">
-                                                    <span className="text-sm font-bold text-amber-500">{d.saldo}</span>
+                                                    <span className="text-sm font-bold text-accent-foreground">{d.saldo}</span>
                                                 </td>
                                             </tr>
                                         );

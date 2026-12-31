@@ -6,28 +6,7 @@ import { HistoricoService } from "../services/support/HistoricoService"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/Card"
 import { Skeleton } from "./ui/Skeleton"
 import Input from "./ui/Input"
-import {
-  Clock,
-  BookOpen,
-  TrendingUp,
-  Target,
-  BarChart3,
-  Trophy,
-  Flame,
-  Zap,
-  Star,
-  Bell,
-  X,
-  Trash2,
-  AlertTriangle,
-  ArrowRight,
-  Save,
-  ChevronLeft,
-  ChevronRight,
-  History,
-  Filter,
-  CalendarDays
-} from "lucide-react"
+import { ClockIcon as Clock, BookOpenIcon as BookOpen, TrendingUpIcon as TrendingUp, TargetIcon as Target, BarChart3Icon as BarChart3, TrophyIcon as Trophy, FlameIcon as Flame, ZapIcon as Zap, StarIcon as Star, BellIcon as Bell, XIcon as X, Trash2Icon as Trash2, AlertTriangleIcon as AlertTriangle, ArrowRightIcon as ArrowRight, SaveIcon as Save, ChevronLeftIcon as ChevronLeft, ChevronRightIcon as ChevronRight, HistoryIcon as History, FilterIcon as Filter, CalendarDaysIcon as CalendarDays } from './icons';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { useUnifiedStreak } from "../utils/unifiedStreakCalculator"
 import { useDailyGoalStore } from "../stores/useDailyGoalStore"
@@ -187,7 +166,7 @@ const EditModal: React.FC<EditModalProps> = ({ registro, onSave, onCancel, isSav
 
   return (
     <div className="fixed inset-0 z-[101] flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onCancel} />
+      <div className="absolute inset-0 bg-[#06140f]/60" onClick={onCancel} />
       <Card className="relative bg-card border-border shadow-2xl max-w-lg w-full">
         <form onSubmit={handleSubmit}>
           <CardHeader>
@@ -363,14 +342,14 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
       const hora = hoje.getHours()
 
       if (hora === 12 && percentual < 30 && tempoHoje < 60) {
-        setNotificationMessage(`⏰ Lembrete: Você ainda não estudou hoje! Meta: ${metaDiaria / 60}h`)
+        setNotificationMessage(`Lembrete: Você ainda não estudou hoje! Meta: ${metaDiaria / 60}h`)
         setShowNotification(true)
         setTimeout(() => setShowNotification(false), 5000)
       }
 
       if (hora === 18 && percentual < 60) {
         const faltam = metaDiaria - tempoHoje
-        setNotificationMessage(`🔔 Atenção: Faltam ${Math.floor(faltam / 60)}h ${faltam % 60}min para sua meta!`)
+        setNotificationMessage(`Atenção: Faltam ${Math.floor(faltam / 60)}h ${faltam % 60}min para sua meta!`)
         setShowNotification(true)
         setTimeout(() => setShowNotification(false), 5000)
       }
@@ -444,12 +423,12 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
         fetchHistorico(editalAtivo.id);
       }
       setDeleteModal({ isOpen: false, id: null, name: '', type: null });
-      setNotificationMessage('✅ Registro excluído com sucesso!')
+      setNotificationMessage('Registro excluído com sucesso!')
       setShowNotification(true)
       setTimeout(() => setShowNotification(false), 3000)
     } catch (error) {
       console.error('Erro ao deletar:', error)
-      setNotificationMessage('❌ Erro ao excluir registro')
+      setNotificationMessage('Erro ao excluir registro')
       setShowNotification(true)
       setTimeout(() => setShowNotification(false), 3000)
     } finally {
@@ -474,12 +453,12 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
         fetchHistorico(editalAtivo.id);
       }
       setEditModal({ isOpen: false, registro: null })
-      setNotificationMessage('✅ Registro atualizado com sucesso!')
+      setNotificationMessage('Registro atualizado com sucesso!')
       setShowNotification(true)
       setTimeout(() => setShowNotification(false), 3000)
     } catch (error) {
       console.error('Erro ao atualizar:', error)
-      setNotificationMessage('❌ Erro ao atualizar registro')
+      setNotificationMessage('Erro ao atualizar registro')
       setShowNotification(true)
       setTimeout(() => setShowNotification(false), 3000)
     } finally {
@@ -531,54 +510,12 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
         </div>
       )}
 
-      {/* Header Section with Glassmorphism */}
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card/50 shadow-sm backdrop-blur-xl">
-        <div className="absolute inset-0 " />
-        <div className="relative p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary mb-2">
-              <History className="w-4 h-4" />
-              Histórico de Atividades
-            </div>
-            <h1 className="text-3xl font-bold text-foreground tracking-tight">
-              Sua Jornada de Estudos
-            </h1>
-            <p className="text-muted-foreground mt-2 max-w-xl">
-              Acompanhe cada passo do seu progresso. Visualize suas sessões, simulados e mantenha a constância.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Card className="bg-background/50 backdrop-blur border-border shadow-sm">
-              <CardContent className="!p-4 flex items-center gap-4">
-                <div className="p-2 rounded-full bg-emerald-500/10 text-emerald-500">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-medium uppercase">Tempo Total</p>
-                  <p className="text-lg font-bold text-foreground">
-                    {Math.round(historico.reduce((acc, h) => acc + (h.duracao_minutos || 0), 0) / 60)}h
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-background/50 backdrop-blur border-border shadow-sm">
-              <CardContent className="!p-4 flex items-center gap-4">
-                <div className="p-2 rounded-full bg-blue-500/10 text-blue-500">
-                  <Target className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-medium uppercase">Atividades</p>
-                  <p className="text-lg font-bold text-foreground">
-                    {historico.length}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-3xl font-bold sm:text-4xl">Histórico</h1>
+        <p className="mt-1.5 text-muted-foreground">
+          {historico.length} {historico.length === 1 ? 'atividade' : 'atividades'}, {Math.round(historico.reduce((acc, h) => acc + (h.duracao_minutos || 0), 0) / 60)}h de estudo
+        </p>
+      </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Content: History Timeline */}
@@ -660,12 +597,12 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
       {/* Modals */}
       {deleteModal.isOpen && (
         <div className="fixed inset-0 z-[101] flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={handleDeleteCancel} />
-          <Card className="relative bg-card shadow-2xl max-w-md w-full border-red-500/50">
+          <div className="absolute inset-0 bg-[#06140f]/60" onClick={handleDeleteCancel} />
+          <Card className="relative bg-card shadow-2xl max-w-md w-full border-destructive/50">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
-                <div className="p-3 rounded-full bg-red-500/10">
-                  <AlertTriangle className="h-6 w-6 text-red-500" />
+                <div className="p-3 rounded-full bg-destructive/10">
+                  <AlertTriangle className="h-6 w-6 text-destructive" />
                 </div>
                 <div className="flex-1">
                   <h3 className="text-lg font-bold text-foreground mb-2">
@@ -699,7 +636,7 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
                 <button
                   onClick={handleDeleteConfirm}
                   disabled={isDeleting}
-                  className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="flex-1 px-4 py-2 bg-destructive hover:bg-destructive text-white dark:text-background rounded-lg font-semibold transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isDeleting ? (
                     <>
@@ -764,10 +701,10 @@ function MetaDiaria({ historico, meta, setMeta }: { historico: HistoricoItem[], 
       </CardHeader>
       <CardContent className="pt-4">
         <div className="flex justify-between mb-2"><span className="text-2xl font-bold text-foreground">{formatarTempo(tempoHoje)}</span><span className="text-xs font-semibold text-muted-foreground self-end mb-1">/ {formatarTempo(meta)}</span></div>
-        <div className="relative h-3 bg-muted rounded-full overflow-hidden"><div className={`h-full transition-all duration-500 rounded-full ${percentual >= 100 ? 'bg-emerald-500' : 'bg-primary'}`} style={{ width: `${Math.min(percentual, 100)}%` }} /></div>
+        <div className="relative h-3 bg-muted rounded-full overflow-hidden"><div className={`h-full transition-all duration-500 rounded-full ${percentual >= 100 ? 'bg-success' : 'bg-primary'}`} style={{ width: `${Math.min(percentual, 100)}%` }} /></div>
         <div className="flex justify-between mt-2 text-xs text-muted-foreground">
           <span>{percentual}%</span>
-          <span>{percentual >= 100 ? 'Meta batida! 🚀' : `Faltam ${formatarTempo(faltam)}`}</span>
+          <span>{percentual >= 100 ? 'Meta batida!' : `Faltam ${formatarTempo(faltam)}`}</span>
         </div>
       </CardContent>
     </Card>
@@ -788,10 +725,10 @@ function ConquistasCarousel({ historico }: { historico: HistoricoItem[] }) {
   }, [historico, unifiedStreak.streak]);
 
   const badges = [
-    { id: 'streak', icon: Flame, titulo: `${conquistas.streakAtual} Dias`, desc: `Sequência atual`, conquistado: conquistas.streakAtual >= 3, color: 'text-orange-500' },
-    { id: 'horas', icon: Trophy, titulo: `${conquistas.totalHoras}h Totais`, desc: `Tempo estudado`, conquistado: conquistas.totalHoras >= 10, color: 'text-yellow-500' },
-    { id: 'sessoes', icon: Zap, titulo: `${conquistas.totalSessoes} Sessões`, desc: `Total atividades`, conquistado: conquistas.totalSessoes >= 10, color: 'text-purple-500' },
-    { id: 'consistencia', icon: Star, titulo: 'Consistente', desc: '7 dias seguidos', conquistado: unifiedStreak.streak >= 7, color: 'text-blue-500' }
+    { id: 'streak', icon: Flame, titulo: `${conquistas.streakAtual} Dias`, desc: `Sequência atual`, conquistado: conquistas.streakAtual >= 3, color: 'text-accent-foreground' },
+    { id: 'horas', icon: Trophy, titulo: `${conquistas.totalHoras}h Totais`, desc: `Tempo estudado`, conquistado: conquistas.totalHoras >= 10, color: 'text-accent-foreground' },
+    { id: 'sessoes', icon: Zap, titulo: `${conquistas.totalSessoes} Sessões`, desc: `Total atividades`, conquistado: conquistas.totalSessoes >= 10, color: 'text-secondary' },
+    { id: 'consistencia', icon: Star, titulo: 'Consistente', desc: '7 dias seguidos', conquistado: unifiedStreak.streak >= 7, color: 'text-secondary' }
   ];
 
   const nextSlide = () => setCurrentIndex((prev) => (prev + 1) % badges.length);

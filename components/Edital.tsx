@@ -193,26 +193,30 @@ const Edital = () => {
   };
 
   return (
-    <div data-tutorial="edital-content" className="mx-auto flex w-full max-w-7xl flex-col gap-6 lg:flex-row">
-      <div className="flex w-full flex-col gap-4 lg:w-2/3">
+    <div data-tutorial="edital-content" className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-bold sm:text-4xl">Edital</h1>
+        <p className="mt-1.5 text-muted-foreground">Marque os assuntos que você já fechou.</p>
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <EditalVerticalizado
           onEditDisciplina={handleEditDisciplina}
           onAddTopic={handleAddTopic}
           onAddTopicBatch={handleAddTopicBatch}
           onDeleteDisciplina={handleDeleteDisciplina}
         />
-      </div>
-      <div className="w-full lg:w-1/3">
-        <PainelGerenciamento
-          mode={mode}
-          disciplinaSelecionada={selectedDiscipline}
-          onStartCreate={handleStartCreate}
-          onCreate={handleCreateDisciplina}
-          onUpdate={handleUpdateDisciplina}
-          onCancel={handleCancel}
-          onDelete={handleDeleteDisciplina}
-          averageProgress={averageProgress}
-        />
+        <div className="order-first lg:order-none">
+          <PainelGerenciamento
+            mode={mode}
+            disciplinaSelecionada={selectedDiscipline}
+            onStartCreate={handleStartCreate}
+            onCreate={handleCreateDisciplina}
+            onUpdate={handleUpdateDisciplina}
+            onCancel={handleCancel}
+            onDelete={handleDeleteDisciplina}
+            averageProgress={averageProgress}
+          />
+        </div>
       </div>
     </div>
   );

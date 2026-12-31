@@ -80,22 +80,22 @@ const Avatar: React.FC<AvatarProps> = ({
     const getColorFromName = (name?: string): string => {
         if (!name) return 'bg-muted';
         const colors = [
-            'bg-red-500',
-            'bg-orange-500',
-            'bg-amber-500',
-            'bg-yellow-500',
-            'bg-lime-500',
-            'bg-green-500',
-            'bg-emerald-500',
-            'bg-teal-500',
-            'bg-cyan-500',
-            'bg-sky-500',
-            'bg-blue-500',
-            'bg-indigo-500',
-            'bg-violet-500',
-            'bg-purple-500',
-            'bg-fuchsia-500',
-            'bg-pink-500',
+            'bg-destructive',
+            'bg-marca',
+            'bg-marca',
+            'bg-marca',
+            'bg-success',
+            'bg-success',
+            'bg-success',
+            'bg-success',
+            'bg-secondary',
+            'bg-secondary',
+            'bg-secondary',
+            'bg-secondary',
+            'bg-secondary',
+            'bg-secondary',
+            'bg-secondary',
+            'bg-secondary',
         ];
         let hash = 0;
         for (let i = 0; i < name.length; i++) {
@@ -105,10 +105,10 @@ const Avatar: React.FC<AvatarProps> = ({
     };
 
     const statusColors = {
-        online: 'bg-emerald-500',
-        offline: 'bg-gray-400',
-        away: 'bg-amber-500',
-        busy: 'bg-red-500',
+        online: 'bg-success',
+        offline: 'bg-muted',
+        away: 'bg-marca',
+        busy: 'bg-destructive',
     };
 
     const showImage = src && !imgError;

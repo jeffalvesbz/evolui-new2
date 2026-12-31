@@ -45,8 +45,3 @@ export const GRUPOS_NAVEGACAO: { titulo: string | null; itens: ItemNavegacao[] }
     ],
   },
 ];
-
-const TITULOS_EXTRAS: Record<string, string> = { configuracoes: 'Configurações', pagamento: 'Planos' };
-
-export const getTituloView = (view: string): string =>
-  GRUPOS_NAVEGACAO.flatMap(g => g.itens).find(i => i.id === view)?.label ?? TITULOS_EXTRAS[view] ?? '';

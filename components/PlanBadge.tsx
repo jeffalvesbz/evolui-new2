@@ -18,7 +18,7 @@ const PlanBadge: React.FC<PlanBadgeProps> = ({ clickable = true }) => {
     if (planType === 'free') {
       return {
         label: 'Free',
-        color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30',
+        color: 'bg-muted text-muted-foreground border-border',
         icon: null,
       };
     }
@@ -37,15 +37,15 @@ const PlanBadge: React.FC<PlanBadgeProps> = ({ clickable = true }) => {
       return {
         label: isTrial ? 'Premium (Trial)' : 'Premium',
         color: isTrial
-          ? 'bg-gradient-to-r from-amber-500/20 to-yellow-500/20 text-amber-400 border-amber-500/30'
-          : 'bg-gradient-to-r from-amber-500/20 to-yellow-500/20 text-amber-400 border-amber-500/30',
+          ? 'bg-accent text-accent-foreground border-marca'
+          : 'bg-accent text-accent-foreground border-marca',
         icon: <SparklesIcon className="w-3 h-3" />,
       };
     }
 
     return {
       label: 'Free',
-      color: 'bg-zinc-500/20 text-zinc-400 border-zinc-500/30',
+      color: 'bg-muted text-muted-foreground border-border',
       icon: null,
     };
   };

@@ -218,7 +218,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChange }) =
 
             onClick={() => onOpenChange(false)}
 
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-[#06140f]/60 z-50"
 
           />
 
@@ -280,7 +280,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChange }) =
 
                     <div key={category}>
 
-                      <Command.Group heading={category} className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      <Command.Group heading={category} className="px-2 py-1.5 text-xs font-semibold text-muted-foreground ">
 
                         {items.map((item) => (
 

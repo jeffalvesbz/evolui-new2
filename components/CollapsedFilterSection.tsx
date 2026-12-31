@@ -51,7 +51,7 @@ const CollapsedFilterSection: React.FC<CollapsedFilterSectionProps> = ({
 
     return (
         <Card className="border-border shadow-sm">
-            <CardContent className="p-4">
+            <CardContent className="!p-4">
                 {/* Header colapsável */}
                 <button
                     onClick={toggleExpanded}
@@ -85,7 +85,7 @@ const CollapsedFilterSection: React.FC<CollapsedFilterSectionProps> = ({
                     <div className="mt-6 space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
                         {/* Busca */}
                         <div className="space-y-2">
-                            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            <label className="text-xs font-semibold text-muted-foreground ">
                                 Buscar
                             </label>
                             <div className="relative">
@@ -102,7 +102,7 @@ const CollapsedFilterSection: React.FC<CollapsedFilterSectionProps> = ({
 
                         {/* Tipo */}
                         <div className="space-y-2">
-                            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            <label className="text-xs font-semibold text-muted-foreground ">
                                 Tipo
                             </label>
                             <div className="flex gap-2 flex-wrap">
@@ -129,7 +129,7 @@ const CollapsedFilterSection: React.FC<CollapsedFilterSectionProps> = ({
 
                         {/* Período */}
                         <div className="space-y-2">
-                            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            <label className="text-xs font-semibold text-muted-foreground ">
                                 Período
                             </label>
                             <div className="flex gap-2 flex-wrap">

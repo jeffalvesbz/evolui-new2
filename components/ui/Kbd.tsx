@@ -38,7 +38,7 @@ const Kbd: React.FC<KbdProps> = ({
     };
 
     const sizeClasses = {
-        sm: 'text-[10px] px-1 py-0.5 min-w-[18px]',
+        sm: 'text-xs px-1 py-0.5 min-w-[18px]',
         md: 'text-xs px-1.5 py-0.5 min-w-[22px]',
     };
 

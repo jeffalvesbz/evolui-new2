@@ -4,6 +4,7 @@ import { useModalStore } from '../stores/useModalStore';
 import { useEditalStore } from '../stores/useEditalStore';
 import type { Database } from '../types/supabase';
 import {
+    AlertCircleIcon,
     ArrowRightIcon,
     BookCopyIcon,
     BookOpenIcon,
@@ -139,7 +140,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
             >
                 <Modal.Header onClose={closeDefaultEditalModal}>
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-purple-500/20">
+                        <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center ">
                             <BookOpenIcon className="w-5 h-5 text-white" />
                         </div>
                         <div>
@@ -150,7 +151,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
                 </Modal.Header>
 
                 {/* Search and Actions Bar */}
-                <div className="px-4 sm:px-6 py-4 bg-gradient-to-b from-muted/50 to-transparent border-b border-border space-y-3">
+                <div className="px-4 sm:px-6 py-4  border-b border-border space-y-3">
                     <div className="flex flex-col sm:flex-row gap-3">
                         <div className="relative flex-1">
                             <SearchIcon className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -159,7 +160,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Buscar por nome, banca ou cargo..."
-                                className="w-full bg-card border border-border text-foreground pl-11 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 placeholder-muted-foreground transition-all shadow-sm"
+                                className="w-full bg-card border border-border text-foreground pl-11 pr-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:border-secondary placeholder-muted-foreground transition-all shadow-sm"
                             />
                         </div>
                         <button
@@ -173,7 +174,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
                     </div>
                     <button
                         onClick={() => setIsSolicitarModalOpen(true)}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl font-semibold transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 active:scale-[0.99]"
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl font-semibold transition-all  hover:shadow-secondary/40 active:scale-[0.99]"
                     >
                         <FileTextIcon className="w-4 h-4" />
                         Solicitar Inclusão de Edital
@@ -182,8 +183,8 @@ const ActivateDefaultEditalModal: React.FC = () => {
 
                 <Modal.Body className="space-y-3 min-h-[400px]">
                     {errorMessage && (
-                        <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-xl flex items-center gap-2">
-                            <span className="text-red-400">⚠</span>
+                        <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 px-4 py-3 rounded-xl flex items-center gap-2">
+                            <AlertCircleIcon className="h-4 w-4 shrink-0 text-destructive" />
                             {errorMessage}
                         </div>
                     )}
@@ -220,7 +221,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
                                 </p>
                                 <button
                                     onClick={() => setIsSolicitarModalOpen(true)}
-                                    className="mt-4 text-purple-400 hover:text-purple-300 font-medium text-sm"
+                                    className="mt-4 text-secondary hover:text-secondary font-medium text-sm"
                                 >
                                     Solicitar inclusão de edital →
                                 </button>
@@ -269,10 +270,10 @@ type EditalCardProps = {
 };
 
 const EditalCard: React.FC<EditalCardProps> = ({ edital, onActivate, isActivating }) => (
-    <div className="group relative bg-card border border-border rounded-2xl p-5 hover:border-purple-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5 hover:-translate-y-0.5">
+    <div className="group relative bg-card border border-border rounded-2xl p-5 hover:border-secondary/50 transition-all duration-300 hover:shadow-xl hover:shadow-secondary/5 hover:-translate-y-0.5">
         <div className="flex items-start gap-4">
             {/* Icon */}
-            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-accent text-accent-foreground flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 group-hover:shadow-lg group-hover:shadow-purple-500/30">
+            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-accent text-accent-foreground flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 group-hover:shadow-lg group-hover:shadow-secondary/30">
                 <BookOpenIcon className="w-6 h-6" />
             </div>
 
@@ -280,7 +281,7 @@ const EditalCard: React.FC<EditalCardProps> = ({ edital, onActivate, isActivatin
                 {/* Title */}
                 <div className="flex items-start justify-between gap-3">
                     <div>
-                        <h3 className="text-lg font-semibold text-foreground leading-tight group-hover:text-purple-400 transition-colors">
+                        <h3 className="text-lg font-semibold text-foreground leading-tight group-hover:text-secondary transition-colors">
                             {edital.nome}
                         </h3>
                         {edital.observacoes && (
@@ -316,7 +317,7 @@ const EditalCard: React.FC<EditalCardProps> = ({ edital, onActivate, isActivatin
                     <button
                         onClick={onActivate}
                         disabled={isActivating}
-                        className="flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:opacity-90 px-5 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.98] shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 disabled:opacity-60 disabled:cursor-not-allowed group/btn"
+                        className="flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:opacity-90 px-5 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.98]  hover:shadow-secondary/40 disabled:opacity-60 disabled:cursor-not-allowed group/btn"
                     >
                         {isActivating ? (
                             <>

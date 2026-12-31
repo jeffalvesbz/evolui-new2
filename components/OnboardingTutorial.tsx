@@ -22,7 +22,7 @@ const tutorialSteps: TutorialStep[] = [
   {
     id: 'welcome',
     target: '[data-tutorial="sidebar"]',
-    title: 'Bem-vindo ao Eleva! 👋',
+    title: 'Bem-vindo ao Eleva!',
     description: 'Vamos começar configurando seu plano de estudos. Siga os passos abaixo para começar a usar o aplicativo.',
     position: 'right',
     view: 'dashboard'
@@ -529,7 +529,7 @@ export const OnboardingTutorial: React.FC<OnboardingTutorialProps> = ({ isOpen, 
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
-                className="fixed z-[9998] border-2 md:border-4 border-primary rounded-lg shadow-2xl shadow-primary/50 pointer-events-none"
+                className="fixed z-[9998] border-2 md:border-4 border-primary rounded-lg  pointer-events-none"
                 style={{
                   top: `${Math.max(0, highlightPosition.top)}px`,
                   left: `${Math.max(0, highlightPosition.left)}px`,

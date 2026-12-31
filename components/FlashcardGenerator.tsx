@@ -393,7 +393,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                                 <button
                                     type="button"
                                     onClick={removeSelectedCards}
-                                    className="px-3 py-1.5 text-sm font-medium text-red-600 border border-red-600/30 rounded-md hover:bg-red-600/10 transition-colors flex items-center gap-2"
+                                    className="px-3 py-1.5 text-sm font-medium text-destructive border border-destructive/30 rounded-md hover:bg-destructive/10 transition-colors flex items-center gap-2"
                                 >
                                     <XIcon className="w-4 h-4" /> Excluir Selecionados
                                 </button>
@@ -420,7 +420,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                         <button
                             type="button"
                             onClick={handleSaveAll}
-                            className="px-3 py-1.5 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 transition-colors flex items-center gap-2"
+                            className="px-3 py-1.5 text-sm font-medium text-white bg-success rounded-md hover:bg-success transition-colors flex items-center gap-2"
                         >
                             <SaveIcon className="w-4 h-4" /> {hasSelection ? `Salvar ${selectedCount}` : 'Salvar Todos'}
                         </button>
@@ -428,14 +428,14 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                 </div>
 
                 {/* Seleção de disciplina e tópico (ALVO) na preview */}
-                <div className={`grid grid-cols-2 gap-4 p-4 border rounded-lg ${!selectedDisciplinaId || !targetTopicoId ? 'bg-yellow-500/10 border-yellow-500/50' : 'bg-muted/30 border-border'}`}>
+                <div className={`grid grid-cols-2 gap-4 p-4 border rounded-lg ${!selectedDisciplinaId || !targetTopicoId ? 'bg-accent border-marca' : 'bg-muted/30 border-border'}`}>
                     {(!selectedDisciplinaId || !targetTopicoId) && (
-                        <div className="col-span-2 text-sm text-yellow-600 dark:text-yellow-400 font-medium flex items-center gap-2 mb-2">
-                            ⚠️ Selecione onde salvar os flashcards
+                        <div className="col-span-2 text-sm text-accent-foreground font-medium flex items-center gap-2 mb-2">
+                            Selecione onde salvar os flashcards
                         </div>
                     )}
                     <div>
-                        <label className={`block text-xs mb-1 ${!selectedDisciplinaId ? 'text-yellow-600 dark:text-yellow-400 font-medium' : 'text-muted-foreground'}`}>
+                        <label className={`block text-xs mb-1 ${!selectedDisciplinaId ? 'text-accent-foreground font-medium' : 'text-muted-foreground'}`}>
                             Disciplina Alvo
                         </label>
                         <select
@@ -446,7 +446,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                                 // Limpa input sources se mudar disciplina, opcional, mas seguro
                                 setSelectedSourceTopicIds([]);
                             }}
-                            className={`w-full bg-input border rounded-md p-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none ${!selectedDisciplinaId ? 'border-yellow-500' : 'border-border'}`}
+                            className={`w-full bg-input border rounded-md p-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none ${!selectedDisciplinaId ? 'border-marca' : 'border-border'}`}
                         >
                             <option value="">Selecione...</option>
                             {disciplinas.map(d => (
@@ -455,7 +455,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                         </select>
                     </div>
                     <div>
-                        <label className={`block text-xs mb-1 ${selectedDisciplinaId && !targetTopicoId ? 'text-yellow-600 dark:text-yellow-400 font-medium' : 'text-muted-foreground'}`}>
+                        <label className={`block text-xs mb-1 ${selectedDisciplinaId && !targetTopicoId ? 'text-accent-foreground font-medium' : 'text-muted-foreground'}`}>
                             Tópico Alvo
                         </label>
                         <select
@@ -465,7 +465,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                                 setTargetTopicoId(e.target.value);
                             }}
                             disabled={!selectedDisciplinaId || topicosFiltrados.length === 0}
-                            className={`w-full bg-input border rounded-md p-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none disabled:opacity-50 disabled:cursor-not-allowed max-w-full ${selectedDisciplinaId && !targetTopicoId ? 'border-yellow-500' : 'border-border'}`}
+                            className={`w-full bg-input border rounded-md p-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none disabled:opacity-50 disabled:cursor-not-allowed max-w-full ${selectedDisciplinaId && !targetTopicoId ? 'border-marca' : 'border-border'}`}
                             style={{ maxWidth: '100%' }}
                         >
                             <option value="">Selecione...</option>
@@ -533,7 +533,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                                         {/* Botão de excluir individual */}
                                         <button
                                             onClick={() => removeCard(index)}
-                                            className="mt-1 p-1.5 text-muted-foreground hover:text-red-500 transition-colors rounded hover:bg-red-500/10 flex-shrink-0"
+                                            className="mt-1 p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded hover:bg-destructive/10 flex-shrink-0"
                                             title="Excluir este flashcard"
                                         >
                                             <XIcon className="w-4 h-4" />
@@ -587,7 +587,7 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                         />
                     </div>
                     <p className="col-span-2 text-xs text-muted-foreground">
-                        💡 {selectedSourceTopicIds.length > 0 && mode === 'topic'
+                        {selectedSourceTopicIds.length > 0 && mode === 'topic'
                             ? `Os ${selectedSourceTopicIds.length} tópicos selecionados serão usados como base. Você pode adicionar mais contexto abaixo.`
                             : 'Você pode selecionar a disciplina e os tópicos agora ou depois de gerar os flashcards'}
                     </p>

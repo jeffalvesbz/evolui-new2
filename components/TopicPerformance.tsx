@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { SessaoEstudo, Disciplina } from '../types';
-import { ThumbsUp, AlertTriangle } from 'lucide-react';
+import { ThumbsUpIcon as ThumbsUp, AlertTriangleIcon as AlertTriangle } from './icons';
 
 interface TopicPerformanceProps {
     sessoes: SessaoEstudo[];
@@ -78,8 +78,8 @@ export const TopicPerformance: React.FC<TopicPerformanceProps> = ({ sessoes, dis
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
             {/* Pontos Fortes */}
-            <div className="space-y-4 p-5 rounded-xl border border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/30 dark:bg-emerald-950/10 transition-all hover:shadow-sm">
-                <h4 className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
+            <div className="space-y-4 p-5 rounded-xl border border-success/30 bg-success/10 transition-all hover:shadow-sm">
+                <h4 className="flex items-center gap-2 text-sm font-bold text-success ">
                     <ThumbsUp className="w-4 h-4" />
                     Pontos Fortes
                 </h4>
@@ -90,12 +90,12 @@ export const TopicPerformance: React.FC<TopicPerformanceProps> = ({ sessoes, dis
                                 <span className="font-medium text-foreground/90 truncate max-w-[180px] md:max-w-[220px]" title={topic.label}>
                                     {topic.name}
                                 </span>
-                                <span className="font-bold text-lg text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                <span className="font-bold text-lg text-success tabular-nums">
                                     {topic.accuracy.toFixed(0)}%
                                 </span>
                             </div>
 
-                            <div className="relative h-2.5 w-full bg-emerald-100/40 dark:bg-emerald-950/40 rounded-full overflow-hidden">
+                            <div className="relative h-2.5 w-full bg-success/10 rounded-full overflow-hidden">
                                 <div
                                     className="h-full bg-success rounded-full transition-all duration-500"
                                     style={{ width: `${topic.accuracy}%` }}
@@ -117,8 +117,8 @@ export const TopicPerformance: React.FC<TopicPerformanceProps> = ({ sessoes, dis
             </div>
 
             {/* Pontos de Atenção */}
-            <div className="space-y-4 p-5 rounded-xl border border-amber-200/50 dark:border-amber-800/30 bg-amber-50/30 dark:bg-amber-950/10 transition-all hover:shadow-sm">
-                <h4 className="flex items-center gap-2 text-sm font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">
+            <div className="space-y-4 p-5 rounded-xl border border-marca bg-accent transition-all hover:shadow-sm">
+                <h4 className="flex items-center gap-2 text-sm font-bold text-accent-foreground ">
                     <AlertTriangle className="w-4 h-4" />
                     Pontos de Atenção
                 </h4>
@@ -129,14 +129,14 @@ export const TopicPerformance: React.FC<TopicPerformanceProps> = ({ sessoes, dis
                                 <span className="font-medium text-foreground/90 truncate max-w-[180px] md:max-w-[220px]" title={topic.label}>
                                     {topic.name}
                                 </span>
-                                <span className="font-bold text-lg text-amber-600 dark:text-amber-400 tabular-nums">
+                                <span className="font-bold text-lg text-accent-foreground tabular-nums">
                                     {topic.accuracy.toFixed(0)}%
                                 </span>
                             </div>
 
-                            <div className="relative h-2.5 w-full bg-amber-100/40 dark:bg-amber-950/40 rounded-full overflow-hidden">
+                            <div className="relative h-2.5 w-full bg-accent rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-amber-500 rounded-full transition-all duration-500"
+                                    className="h-full bg-marca rounded-full transition-all duration-500"
                                     style={{ width: `${topic.accuracy}%` }}
                                 />
                             </div>

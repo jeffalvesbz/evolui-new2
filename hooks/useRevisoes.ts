@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useRevisoesStore } from '../stores/useRevisoesStore'
 import { Revisao } from '../types'
+import { parseLocalDateISO } from '../utils/dateUtils'
 // FIX: Changed date-fns imports to named imports to resolve module export errors.
 import { isSameDay, isAfter, isBefore, startOfDay, addDays, subDays } from 'date-fns';
 
@@ -43,6 +44,9 @@ export interface RevisoesProcessadas {
 }
 
 
+// data_prevista é DATE: new Date() leria como UTC e, no Brasil, cairia no dia anterior
+const diaPrevisto = (r: Revisao) => parseLocalDateISO(r.data_prevista.slice(0, 10));
+
 // Hook principal
 export const useRevisoes = (): RevisoesProcessadas => {
   const {
@@ -82,31 +86,30 @@ export const useRevisoes = (): RevisoesProcessadas => {
 
     // Filtrar revisões por status e data
     const pendentesHoje = revisoesProcessadas.filter(revisao =>
-      isSameDay(new Date(revisao.data_prevista), hoje) && revisao.status === 'pendente'
+      isSameDay(diaPrevisto(revisao), hoje) && revisao.status !== 'concluida'
     )
 
     const programadas = revisoesProcessadas.filter(revisao =>
-      isAfter(startOfDay(new Date(revisao.data_prevista)), hoje) && revisao.status === 'pendente'
+      isAfter(startOfDay(diaPrevisto(revisao)), hoje) && revisao.status !== 'concluida'
     )
 
     // Novas categorias de programadas
-    const programadasAmanha = programadas.filter(r => isSameDay(new Date(r.data_prevista), amanha));
+    const programadasAmanha = programadas.filter(r => isSameDay(diaPrevisto(r), amanha));
     const programadasProximaSemana = programadas.filter(r => {
-      const data = startOfDay(new Date(r.data_prevista));
+      const data = startOfDay(diaPrevisto(r));
       // isAfter(data, amanha) -> to exclude tomorrow which is already categorized
       // isBefore(data, proximos7dias) -> up to day 7
       return isAfter(data, amanha) && isBefore(data, proximos7dias);
     });
     const programadasFuturas = programadas.filter(r => {
-      const data = startOfDay(new Date(r.data_prevista));
+      const data = startOfDay(diaPrevisto(r));
       // Not before 8 days from today, meaning day 8 and onwards
       return !isBefore(data, proximos7dias);
     });
 
 
     const atrasadas = revisoesProcessadas.filter(revisao =>
-      revisao.status === 'atrasada' ||
-      (revisao.status === 'pendente' && isBefore(startOfDay(new Date(revisao.data_prevista)), hoje))
+      revisao.status !== 'concluida' && isBefore(startOfDay(diaPrevisto(revisao)), hoje)
     );
 
 
@@ -210,7 +213,7 @@ export const useRevisoesPorPeriodo = (periodo: 'hoje' | 'semana' | 'mes') => {
     const hoje = startOfDay(agora);
 
     return revisoes.filter(revisao => {
-      const dataPrevista = new Date(revisao.data_prevista);
+      const dataPrevista = diaPrevisto(revisao);
 
       switch (periodo) {
         case 'hoje':
@@ -245,13 +248,13 @@ export const useEstatisticasRevisoes = () => {
 
     // Revisões da última semana
     const revisoesUltimaSemana = revisoes.filter(revisao => {
-      const data = new Date(revisao.data_prevista)
+      const data = diaPrevisto(revisao)
       return data >= umaSemanaAtras && data <= hoje
     })
 
     // Revisões do último mês
     const revisoesUltimoMes = revisoes.filter(revisao => {
-      const data = new Date(revisao.data_prevista)
+      const data = diaPrevisto(revisao)
       return data >= umMesAtras && data <= hoje
     })
 
