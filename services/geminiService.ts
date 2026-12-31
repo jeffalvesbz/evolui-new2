@@ -589,7 +589,7 @@ export const deleteSimulado = async (id: string) => {
 
 // --- Custom CRUD for Revisoes to fix schema mismatch ---
 const mapRevisaoToDb = (revisaoData: Partial<Revisao>) => {
-    const { disciplinaId, ...rest } = revisaoData;
+    const { disciplinaId, studyPlanId: _plano, ...rest } = revisaoData;
     const dbPayload: any = { ...rest };
     if (disciplinaId !== undefined) {
         dbPayload.disciplina_id = disciplinaId;
@@ -599,10 +599,11 @@ const mapRevisaoToDb = (revisaoData: Partial<Revisao>) => {
 };
 
 const mapDbToRevisao = (dbData: any): Revisao => {
-    const { disciplina_id, ...rest } = dbData;
+    const { disciplina_id, study_plan_id, ...rest } = dbData;
     return {
         ...rest,
         disciplinaId: disciplina_id,
+        studyPlanId: study_plan_id,
     } as Revisao;
 };
 

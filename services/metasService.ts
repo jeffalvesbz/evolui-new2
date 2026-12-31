@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import type { MetaDiaria, NovaMeta } from '../utils/metasDiarias';
+import type { MetaEtapa } from '../utils/progressoEtapas';
 
 // types/supabase.ts é um placeholder e não descreve esta tabela.
 const tabela = () => (supabase as any).from('metas_diarias');
@@ -21,6 +22,24 @@ export const getMetas = async (studyPlanId: string, segunda: string, hoje: strin
             .or(`status.eq.pendente,data_original.gte.${segunda},data_conclusao.gte.${hoje}`)
             .order('data_original')
             .order('ordem')
+            .order('id')
+            .range(inicio, inicio + pagina - 1);
+        if (error) throw error;
+        metas.push(...data);
+        if (data.length < pagina) return metas;
+    }
+};
+
+/** Metas de questões e de revisão do plano inteiro, para o progresso por etapa. */
+export const getMetasEtapas = async (studyPlanId: string): Promise<MetaEtapa[]> => {
+    const pagina = 1000;
+    const metas: MetaEtapa[] = [];
+    for (let inicio = 0; ; inicio += pagina) {
+        const { data, error } = await tabela()
+            .select('topico_id, modalidade, status')
+            .eq('study_plan_id', studyPlanId)
+            .in('modalidade', ['questao', 'revisao'])
+            .in('status', ['pendente', 'concluida'])
             .order('id')
             .range(inicio, inicio + pagina - 1);
         if (error) throw error;

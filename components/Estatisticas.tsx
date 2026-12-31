@@ -30,6 +30,8 @@ import { ptBR } from 'date-fns/locale';
 import { ActivityHeatmap } from './ActivityHeatmap';
 import { PeakHoursChart } from './PeakHoursChart';
 import { TopicPerformance } from './TopicPerformance';
+import { AcertosPorMes } from './AcertosPorMes';
+import { ProgressoEtapas } from './ProgressoEtapas';
 
 const formatStudyDuration = (minutes: number) => {
     const totalMinutes = Math.max(0, Math.round(minutes ?? 0));
@@ -457,6 +459,20 @@ const Estatisticas: React.FC = () => {
                     <MetricCard icon={FileTextIcon} title="Média Simulados" value={performanceStats.mediaAcertosSimulados} color="text-success" />
                 </div>
             </section>
+
+            {editalAtivo && (
+                <PremiumFeatureWrapper
+                    isLocked={planType === 'free'}
+                    requiredPlan="pro"
+                    feature="Veja o que falta de teoria, questões e revisões em cada matéria"
+                    showPreview={true}
+                >
+                    <div className="space-y-6">
+                        <ProgressoEtapas studyPlanId={editalAtivo.id} disciplinas={disciplinas} sessoes={sessoes} revisoes={revisoes} />
+                        <AcertosPorMes key={editalAtivo.id} disciplinas={disciplinas} sessoes={sessoes} />
+                    </div>
+                </PremiumFeatureWrapper>
+            )}
 
             <section className="space-y-4">
                 <h2 className="text-lg font-semibold flex items-center gap-2">
