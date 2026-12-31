@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { useFlashcardsStore } from '../stores/useFlashcardStore';
 import { useFlashcardStudyStore, StudySession } from '../stores/useFlashcardStudyStore';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { Flashcard as FlashcardType, Disciplina, FlashcardStats } from '../types';
 import { SearchIcon, LayersIcon,
@@ -737,14 +738,14 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                 <div>
                     <div className="flex items-center gap-3">
                         <h1 className="text-3xl font-bold sm:text-4xl">Flashcards</h1>
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold  ${planType === 'premium'
+                        {PAGAMENTO_ATIVO && <span className={`px-2 py-0.5 rounded-full text-xs font-bold  ${planType === 'premium'
                             ? 'bg-accent text-accent-foreground'
                             : planType === 'pro'
                                 ? 'bg-accent text-accent-foreground'
                                 : 'bg-muted text-muted-foreground'
                             }`}>
                             {planType.toUpperCase()}
-                        </span>
+                        </span>}
                     </div>
                     <p className="text-muted-foreground mt-1 text-sm sm:text-base">Escolha um deck para estudar ou revise os cards vencidos.</p>
                     <p className="text-xs text-muted-foreground font-medium mt-1">

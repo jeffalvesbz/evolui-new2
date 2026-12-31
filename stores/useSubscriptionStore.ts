@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { supabase } from '../services/supabaseClient';
 import { countFlashcardsCreatedThisMonth } from '../services/statsService';
 import { countQuizQuestionsToday } from '../services/quizStatsService';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 
 type PlanType = 'free' | 'pro' | 'premium';
 
@@ -35,7 +36,7 @@ interface SubscriptionState {
 }
 
 export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
-  planType: 'free',
+  planType: PAGAMENTO_ATIVO ? 'free' : 'premium',
   trialEndsAt: null,
   subscriptionEndsAt: null,
   stripeCustomerId: null,
@@ -72,10 +73,14 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
       }
 
       set({
-        planType: (profile?.plan_type ?? 'free') as PlanType,
-        trialEndsAt: profile?.trial_ends_at ?? null,
-        subscriptionEndsAt: profile?.subscription_ends_at ?? null,
-        stripeCustomerId: profile?.stripe_customer_id ?? null,
+        ...(PAGAMENTO_ATIVO
+          ? {
+              planType: (profile?.plan_type ?? 'free') as PlanType,
+              trialEndsAt: profile?.trial_ends_at ?? null,
+              subscriptionEndsAt: profile?.subscription_ends_at ?? null,
+              stripeCustomerId: profile?.stripe_customer_id ?? null,
+            }
+          : {}),
         flashcardsCreatedThisMonth: flashcardsCount,
         quizQuestionsGeneratedToday: quizQuestionsCount,
         loading: false,

@@ -4,6 +4,7 @@ import { XIcon, TrophyIcon, LayersIcon, CheckIcon, BookOpenIcon, BrainIcon, Cloc
 import { Disciplina } from '../types';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import PlanBadge from './PlanBadge';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 
 interface QuizConfigModalProps {
     onClose: () => void;
@@ -148,7 +149,7 @@ export const QuizConfigModal: React.FC<QuizConfigModalProps> = ({
                             </div>
                         </div>
                         <div className="flex items-center gap-3">
-                            <PlanBadge />
+                            {PAGAMENTO_ATIVO && <PlanBadge />}
                             <button
                                 onClick={onClose}
                                 className="p-2 hover:bg-muted rounded-full transition-colors"

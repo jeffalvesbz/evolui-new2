@@ -4,6 +4,7 @@ import { ChevronDownIcon, CheckIcon, PlayIcon } from './icons';
 import { LoginPage } from './LoginPage';
 import { Marca } from './Marca';
 import { PricingSection } from './PricingSection';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 import { Button } from './ui/Button';
 
 const PASSOS = [
@@ -22,11 +23,11 @@ const RECURSOS = [
 ];
 
 const DUVIDAS = [
-  { p: 'É grátis mesmo?', r: 'O plano grátis inclui um edital, flashcards manuais e o painel básico, sem cartão. Os planos pagos aumentam os limites de editais e de IA. A trilha e a fila de metas fazem parte do Premium.' },
+  { p: 'É grátis mesmo?', r: !PAGAMENTO_ATIVO ? 'Sim. O Eleva está em fase de testes, com tudo liberado e sem cartão.' : 'O plano grátis inclui um edital, flashcards manuais e o painel básico, sem cartão. Os planos pagos aumentam os limites de editais e de IA. A trilha e a fila de metas fazem parte do Premium.' },
   { p: 'Serve para qual concurso?', r: 'Para qualquer um. Você cadastra o edital que quiser, e também dá para usar em vestibular, residência ou certificação.' },
   { p: 'E se eu perder um dia?', r: 'As metas atrasadas entram primeiro no dia seguinte, e o que não couber passa para o próximo dia com espaço.' },
   { p: 'Como funcionam as revisões?', r: 'Por repetição espaçada: cada revisão marca a próxima um pouco mais longe, para você rever antes de esquecer.' },
-  { p: 'Posso cancelar quando quiser?', r: 'Pode. Não há fidelidade nem multa.' },
+  ...(PAGAMENTO_ATIVO ? [{ p: 'Posso cancelar quando quiser?', r: 'Pode. Não há fidelidade nem multa.' }] : []),
 ];
 
 /** Prévia ilustrativa da tela Hoje. */
@@ -68,7 +69,7 @@ export const LandingPage: React.FC = () => {
         <header className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
           <Marca />
           <nav className="flex items-center gap-2">
-            <a href="#planos" className="hidden h-11 items-center px-4 text-mata-foreground/85 hover:text-mata-foreground sm:flex">Planos</a>
+            {PAGAMENTO_ATIVO && <a href="#planos" className="hidden h-11 items-center px-4 text-mata-foreground/85 hover:text-mata-foreground sm:flex">Planos</a>}
             <Button variant="ghost" className="border border-mata-foreground/30 text-mata-foreground hover:bg-mata-foreground/10" onClick={() => navigate('/login')}>Entrar</Button>
           </nav>
         </header>
@@ -116,9 +117,9 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
 
-        <PricingSection onSelect={cadastrar} />
+        {PAGAMENTO_ATIVO && <PricingSection onSelect={cadastrar} />}
 
-        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 sm:px-8 lg:grid-cols-[1fr_2fr]">
+        <section className={`mx-auto grid max-w-6xl gap-10 px-5 pb-20 ${PAGAMENTO_ATIVO ? '' : 'pt-20'} sm:px-8 lg:grid-cols-[1fr_2fr]`}>
           <h2 className="text-3xl font-bold sm:text-4xl">Dúvidas comuns</h2>
           <div className="divide-y divide-border border-y border-border">
             {DUVIDAS.map(({ p, r }) => (

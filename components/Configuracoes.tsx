@@ -6,6 +6,7 @@ import { useEstudosStore } from '../stores/useEstudosStore';
 import { Theme } from '../types';
 import { toast } from './Sonner';
 import SubscriptionSection from './SubscriptionSection';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 
 interface ConfiguracoesProps {
   theme: Theme;
@@ -52,7 +53,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold sm:text-4xl">Configurações</h1>
-          <p className="mt-1.5 text-muted-foreground">Tema, avisos, cronômetro e assinatura.</p>
+          <p className="mt-1.5 text-muted-foreground">{PAGAMENTO_ATIVO ? 'Tema, avisos, cronômetro e assinatura.' : 'Tema, avisos e cronômetro.'}</p>
         </div>
 
         <div className="space-y-6">
@@ -240,7 +241,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
           </section>
 
           {/* Seção: Assinatura */}
-          <SubscriptionSection />
+          {PAGAMENTO_ATIVO && <SubscriptionSection />}
 
           {/* Seção: Conta */}
           <section className="bg-card border border-border rounded-2xl p-6">

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { DashboardSkeleton } from '../components/skeletons';
@@ -171,7 +172,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         <Route path="/dashboard/minhas-solicitacoes" element={<MinhasSolicitacoes />} />
 
         {/* Payment Route */}
-        <Route path="/pagamento" element={<PaymentPage />} />
+        <Route path="/pagamento" element={PAGAMENTO_ATIVO ? <PaymentPage /> : <Navigate to="/dashboard" replace />} />
 
         {/* Quiz Route */}
         <Route path="/quiz" element={<QuizPage />} />

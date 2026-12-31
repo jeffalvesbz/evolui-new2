@@ -6,6 +6,7 @@ import { corrigirRedacao, extrairTextoDeImagem } from '../services/geminiService
 import { toast } from './Sonner';
 import { CorrecaoCompleta, CorrecaoErroDetalhado, RedacaoCorrigida, NotasPesosEntrada } from '../types';
 import { useRedacaoStore } from '../stores/useRedacaoStore';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { useEditalStore } from '../stores/useEditalStore';
 
@@ -1445,11 +1446,11 @@ const CorretorRedacao: React.FC = () => {
                                     <AlertTriangleIcon className="w-6 h-6 text-destructive flex-shrink-0" />
                                     <div className="flex-1">
                                         <p className="font-bold text-destructive text-lg">Limite de {LIMITE_REDACOES_MES} redações atingido!</p>
-                                        <p className="text-sm text-muted-foreground mt-1">Faça upgrade para o plano Premium para ter correções ilimitadas.</p>
+                                        <p className="text-sm text-muted-foreground mt-1">{PAGAMENTO_ATIVO ? 'Faça upgrade para o plano Premium para aumentar o limite.' : 'O limite volta no começo do próximo mês.'}</p>
                                     </div>
-                                    <button onClick={() => window.location.href = '/pagamento'} className="px-4 py-2 bg-destructive text-white dark:text-background font-bold rounded-lg text-sm shadow-lg hover:bg-destructive transition-colors">
+                                    {PAGAMENTO_ATIVO && <button onClick={() => window.location.href = '/pagamento'} className="px-4 py-2 bg-destructive text-white dark:text-background font-bold rounded-lg text-sm shadow-lg hover:bg-destructive transition-colors">
                                         Fazer Upgrade
-                                    </button>
+                                    </button>}
                                 </div>
                             ) : !correcaoEmAndamento && LIMITE_REDACOES_MES !== -1 && redacoesRestantes <= 3 ? (
                                 <div className="bg-accent border-2 border-marca rounded-xl p-4 flex items-center gap-3">
