@@ -14,6 +14,9 @@ interface ModalStore {
   isRegisterEditalModalOpen: boolean;
   openRegisterEditalModal: () => void;
   closeRegisterEditalModal: () => void;
+  isConviteModalOpen: boolean;
+  openConviteModal: () => void;
+  closeConviteModal: () => void;
 
   isAddTopicModalOpen: boolean;
   addTopicTargetDisciplinaId: string | null;
@@ -65,6 +68,9 @@ export const useModalStore = create<ModalStore>((set) => ({
   isRegisterEditalModalOpen: false,
   openRegisterEditalModal: () => set({ isRegisterEditalModalOpen: true }),
   closeRegisterEditalModal: () => set({ isRegisterEditalModalOpen: false }),
+  isConviteModalOpen: false,
+  openConviteModal: () => set({ isConviteModalOpen: true }),
+  closeConviteModal: () => set({ isConviteModalOpen: false }),
 
   isAddTopicModalOpen: false,
   addTopicTargetDisciplinaId: null,
@@ -115,6 +121,7 @@ export const useModalStore = create<ModalStore>((set) => ({
     editalModalInitialMode: 'list',
     isDefaultEditalModalOpen: false,
     isRegisterEditalModalOpen: false,
+    isConviteModalOpen: false,
     isAddTopicModalOpen: false,
     addTopicTargetDisciplinaId: null,
     shouldOpenInBatchMode: false,

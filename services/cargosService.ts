@@ -12,8 +12,13 @@ export interface Cargo extends DadosCargo {
     id: string;
     plano: PlanoCargo;
     revisao: number;
+    /** null = convite desligado */
+    codigo_convite: string | null;
     updated_at: string;
 }
+
+/** O que a tela do cargo grava. */
+export type MudancasCargo = Partial<DadosCargo> & { plano?: PlanoCargo; codigo_convite?: string | null };
 
 export interface EditalPronto {
     id: string;
@@ -51,7 +56,7 @@ export const criarCargo = async (dados: DadosCargo, plano: PlanoCargo): Promise<
 export const salvarCargo = async (
     id: string,
     revisao: number,
-    mudancas: Partial<DadosCargo> & { plano?: PlanoCargo }
+    mudancas: MudancasCargo
 ): Promise<number> => {
     const { data, error } = await db
         .from('cargos')

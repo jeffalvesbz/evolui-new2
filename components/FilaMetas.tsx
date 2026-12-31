@@ -9,7 +9,7 @@ import { getSaoPauloDateISO } from '../utils/dateUtils';
 import {
   DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, ModalidadeMeta, calcularAcertos, compararMetas, getDiaSemana,
 } from '../utils/metasDiarias';
-import { CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, PlayIcon } from './icons';
+import { CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, LinkIcon, PlayIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import { toast } from './Sonner';
 import { Modal } from './ui/BaseModal';
@@ -164,6 +164,28 @@ const Situacao: React.FC<{ meta: MetaDiaria; hoje: string; className: string }> 
   </>
 );
 
+/** Dica (recolhida) e link que o mentor deixou na atividade. */
+const OrientacaoMeta: React.FC<{ meta: MetaDiaria; className: string }> = ({ meta, className }) => {
+  const orientacao = useMetasStore(state => (meta.chave_origem ? state.orientacoes[meta.chave_origem] : undefined));
+  if (!orientacao) return null;
+  const { dica, link } = orientacao;
+  return (
+    <div className={`flex flex-wrap items-start gap-x-5 gap-y-1 ${className}`}>
+      {link && (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 py-1 font-medium underline underline-offset-4">
+          <LinkIcon className="h-4 w-4" />Abrir material
+        </a>
+      )}
+      {dica && (
+        <details className="min-w-0 max-w-prose">
+          <summary className="cursor-pointer py-1 font-medium">Dica do mentor</summary>
+          <p className="whitespace-pre-line break-words pb-1">{dica}</p>
+        </details>
+      )}
+    </div>
+  );
+};
+
 /** A meta do topo da fila: a única grifada na tela. */
 const MetaAtual: React.FC<ItemMetaProps> = ({ meta, hoje, onEditar }) => {
   const { emAndamento, iniciar, concluir, detalhes } = useMeta(meta);
@@ -181,6 +203,7 @@ const MetaAtual: React.FC<ItemMetaProps> = ({ meta, hoje, onEditar }) => {
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-mata-foreground/80">
         {detalhes.map(d => <li key={d}>{d}</li>)}
       </ul>
+      <OrientacaoMeta meta={meta} className="mt-4 text-[15px]" />
       <div className="mt-7 flex flex-wrap items-center gap-2">
         <Button
           variant="marca"
@@ -224,6 +247,7 @@ const LinhaMeta: React.FC<ItemMetaProps> = ({ meta, hoje, onEditar }) => {
           <span>{meta.disciplina_nome || 'Sem disciplina'}</span>
           {detalhes.map(d => <span key={d}>{d}</span>)}
         </p>
+        <OrientacaoMeta meta={meta} className="mt-0.5 text-sm" />
       </div>
       <div className="flex shrink-0">
         <button type="button" className={acao} onClick={onEditar} aria-label={`Editar ${meta.titulo}`} title="Editar">

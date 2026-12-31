@@ -1,7 +1,7 @@
 import React from 'react';
 import { useModalStore } from '../stores/useModalStore';
 import { Modal } from './ui/BaseModal';
-import { BookCopyIcon, PlusIcon, SettingsIcon } from './icons';
+import { ArrowRightIcon, BookCopyIcon, PlusIcon, SettingsIcon } from './icons';
 
 const RegisterEditalModal: React.FC = () => {
     const {
@@ -9,6 +9,7 @@ const RegisterEditalModal: React.FC = () => {
         closeRegisterEditalModal,
         openDefaultEditalModal,
         openEditalModal,
+        openConviteModal,
     } = useModalStore();
 
     const handleUseDefault = () => {
@@ -19,6 +20,11 @@ const RegisterEditalModal: React.FC = () => {
     const handleManualRegistration = () => {
         closeRegisterEditalModal();
         openEditalModal('create');
+    };
+
+    const handleConvite = () => {
+        closeRegisterEditalModal();
+        openConviteModal();
     };
 
     const handleManageEditais = () => {
@@ -64,7 +70,7 @@ const RegisterEditalModal: React.FC = () => {
                         onClick={handleManualRegistration}
                         className="text-left bg-muted/70 border border-dashed border-border rounded-2xl p-6 hover:border-primary/60 hover:bg-muted/85 transition flex flex-col gap-4"
                     >
-                        <div className="w-12 h-12 rounded-2xl bg-secondary/20 text-secondary-foreground flex items-center justify-center">
+                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                             <PlusIcon className="w-5 h-5" />
                         </div>
                         <div className="space-y-1">
@@ -73,7 +79,7 @@ const RegisterEditalModal: React.FC = () => {
                                 Defina nome, banca, órgãos e cronograma para montar um edital personalizado.
                             </p>
                         </div>
-                        <span className="text-sm font-semibold text-secondary-foreground mt-auto">Abrir formulário</span>
+                        <span className="text-sm font-semibold text-primary mt-auto">Abrir formulário</span>
                     </button>
 
                     <button
@@ -92,6 +98,17 @@ const RegisterEditalModal: React.FC = () => {
                         <span className="text-sm font-semibold text-primary mt-auto">Abrir gerenciador</span>
                     </button>
                 </div>
+                <button
+                    type="button"
+                    onClick={handleConvite}
+                    className="mt-4 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-border p-5 text-left transition-colors hover:border-primary"
+                >
+                    <span>
+                        <span className="block text-lg font-semibold">Entrar com código do mentor</span>
+                        <span className="block text-sm text-muted-foreground">Receba uma cópia do plano que seu mentor montou.</span>
+                    </span>
+                    <ArrowRightIcon className="h-5 w-5 text-muted-foreground" />
+                </button>
             </Modal.Body>
         </Modal>
     );

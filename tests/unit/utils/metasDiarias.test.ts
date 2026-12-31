@@ -144,6 +144,12 @@ describe('sincronizarComTrilha', () => {
         const [n] = rodar({ [SEG]: { ...vazia, sex: [ia({ titulo: 'Outro', disciplinaId: 'Física', type: 'x' })] } }).novas;
         expect(n).toMatchObject({ topico_id: null, disciplina_id: null, disciplina_nome: 'Física', modalidade: 'teoria', data_original: SEX });
     });
+    it('usa o tópico e a orientação copiados do plano do mentor', () => {
+        const item = ia({ titulo: 'Nome mudou', topicoId: 't1', dica: 'Leia antes', link: 'javascript:alert(1)' });
+        const { novas, orientacoes } = rodar({ [SEG]: { ...vazia, qui: [item, ia({ id: 'ia-2' })] } });
+        expect(novas[0].topico_id).toBe('t1');
+        expect(orientacoes).toEqual({ [`${SEG}|qui|ia-1|0`]: { dica: 'Leia antes' } });
+    });
     it('ignora semanas passadas, itens já marcados e itens já gerados', () => {
         expect(rodar({ '2026-03-09': { ...vazia, seg: ['t1'] } }).novas).toEqual([]);
         expect(rodar({ [SEG]: { ...vazia, seg: ['t1'] } }, { trilhaConclusao: { [`${SEG}-seg-t1`]: true } }).novas).toEqual([]);

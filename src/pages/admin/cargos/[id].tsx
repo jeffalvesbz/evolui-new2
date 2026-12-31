@@ -6,6 +6,7 @@ import { toast } from '../../../../components/Sonner';
 import { Button } from '../../../../components/ui/Button';
 import { excluirCargo } from '../../../../services/cargosService';
 import type { PlanoCargo } from '../../../../utils/planoCargo';
+import AbaAlunos from './AbaAlunos';
 import AbaCiclo from './AbaCiclo';
 import AbaMaterias from './AbaMaterias';
 import AbaSemanas from './AbaSemanas';
@@ -14,9 +15,10 @@ import CargoModal from './CargoModal';
 import { usePlanoCargo } from './usePlanoCargo';
 
 const ABAS = [
-  { id: 'materias', nome: 'Matérias', Conteudo: AbaMaterias },
-  { id: 'semanas', nome: 'Semanas', Conteudo: AbaSemanas },
-  { id: 'ciclo', nome: 'Ciclo', Conteudo: AbaCiclo },
+  { id: 'materias', nome: 'Matérias' },
+  { id: 'semanas', nome: 'Semanas' },
+  { id: 'ciclo', nome: 'Ciclo' },
+  { id: 'alunos', nome: 'Alunos' },
 ];
 
 const formatarData = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
@@ -39,7 +41,7 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
     );
   }
 
-  const { Conteudo } = ABAS.find(a => a.id === aba)!;
+  const mudarPlano = (plano: PlanoCargo) => mudar({ plano });
   const detalhes = [cargo.orgao, cargo.banca, cargo.data_prova && `Prova em ${formatarData(cargo.data_prova)}`].filter(Boolean).join(' · ');
 
   const excluir = async () => {
@@ -103,7 +105,10 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
         ))}
       </div>
 
-      <Conteudo plano={cargo.plano} onMudar={(plano: PlanoCargo) => mudar({ plano })} />
+      {aba === 'materias' && <AbaMaterias plano={cargo.plano} onMudar={mudarPlano} />}
+      {aba === 'semanas' && <AbaSemanas plano={cargo.plano} onMudar={mudarPlano} />}
+      {aba === 'ciclo' && <AbaCiclo plano={cargo.plano} onMudar={mudarPlano} />}
+      {aba === 'alunos' && <AbaAlunos cargo={cargo} onMudarCodigo={codigo_convite => mudar({ codigo_convite })} />}
 
       {editando && (
         <CargoModal

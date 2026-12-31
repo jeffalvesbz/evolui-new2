@@ -21,6 +21,7 @@ import {
   MetaDiaria,
   MinutosPorDia,
   ModalidadeMeta,
+  Orientacao,
   getSegundaISO,
   isMetaDeEstudo,
   lerChaveOrigem,
@@ -48,6 +49,8 @@ interface MetasStore {
   studyPlanId: string | null;
   hoje: string;
   metas: MetaDiaria[];
+  /** Dica e link do mentor, por chave_origem da meta. */
+  orientacoes: Record<string, Orientacao>;
   minutosPorDia: MinutosPorDia | null;
   precisaHoras: boolean;
   loading: boolean;
@@ -122,6 +125,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     studyPlanId: null,
     hoje: getSaoPauloDateISO(),
     metas: [],
+    orientacoes: {},
     minutosPorDia: null,
     precisaHoras: false,
     loading: false,
@@ -152,7 +156,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         ]);
         if (!atual()) return;
 
-        const { novas, removerIds, concluirIds } = sincronizarComTrilha({
+        const { novas, removerIds, concluirIds, orientacoes } = sincronizarComTrilha({
           studyPlanId,
           trilhas: trilha.trilhasPorSemana,
           trilhaConclusao: trilha.trilhaConclusao,
@@ -173,7 +177,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           if (!atual()) return;
         }
 
-        set({ minutosPorDia: config?.minutosPorDia ?? null });
+        set({ minutosPorDia: config?.minutosPorDia ?? null, orientacoes });
         await aplicar(metas);
       } catch (error) {
         console.error('Falha ao carregar as metas do dia:', error);

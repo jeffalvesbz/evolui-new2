@@ -6,7 +6,8 @@ import { Input } from '../../../../components/ui/Input';
 import { Select } from '../../../../components/ui/Select';
 import { Textarea } from '../../../../components/ui/Textarea';
 import { MODALIDADE_LABEL, type DiaSemana, type ModalidadeMeta } from '../../../../utils/metasDiarias';
-import { normalizarLink, type AtividadePlano, type MateriaPlano } from '../../../../utils/planoCargo';
+import { normalizarLink } from '../../../../utils/links';
+import type { AtividadePlano, MateriaPlano } from '../../../../utils/planoCargo';
 
 interface AtividadeModalProps {
   materias: MateriaPlano[];

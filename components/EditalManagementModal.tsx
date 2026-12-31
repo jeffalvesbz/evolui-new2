@@ -98,7 +98,7 @@ const EditalManagementModal: React.FC = () => {
                     <div key={edital.id} className="bg-muted/50 p-3 rounded-lg flex items-center justify-between">
                         <div>
                             <p className="font-semibold">{edital.nome}</p>
-                            <p className="text-xs text-muted-foreground">Data Alvo: {new Date(edital.data_alvo).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
+                            <p className="text-xs text-muted-foreground">Data Alvo: {edital.data_alvo ? new Date(edital.data_alvo).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'não definida'}</p>
                         </div>
                         {deleteConfirmationId === edital.id ? (
                             <div className="flex items-center gap-2">

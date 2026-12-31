@@ -132,6 +132,7 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
   const disciplinas = useDisciplinasStore(state => state.disciplinas);
   const revisoes = useRevisoesStore(state => state.revisoes);
   const criarEdital = useModalStore(state => state.openRegisterEditalModal);
+  const usarConvite = useModalStore(state => state.openConviteModal);
   const { goalMinutes, setGoalMinutes } = useDailyGoalStore();
   const { streak } = useUnifiedStreak();
 
@@ -209,7 +210,12 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
           <section className="rounded-3xl bg-mata p-8 text-mata-foreground">
             <h2 className="mb-2 text-2xl font-semibold">Comece pelo seu edital</h2>
             <p className="mb-5 max-w-md text-mata-foreground/80">Cadastre o concurso e as disciplinas. A partir deles o Eleva monta sua trilha e a fila de metas de cada dia.</p>
-            <Button variant="marca" onClick={criarEdital}>Cadastrar edital</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="marca" onClick={criarEdital}>Cadastrar edital</Button>
+              <Button variant="ghost" className="border border-mata-foreground/30 text-mata-foreground hover:bg-mata-foreground/10" onClick={usarConvite}>
+                Tenho um código do mentor
+              </Button>
+            </div>
           </section>
         )}
 

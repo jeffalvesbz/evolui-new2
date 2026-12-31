@@ -1,6 +1,7 @@
 import type { Disciplina, SessaoEstudo, Topico } from '../types';
 import type { TrilhaSemanalData } from '../stores/useEstudosStore';
 import { addDaysISO } from './dateUtils';
+import { normalizarLink } from './links';
 
 export type ModalidadeMeta = 'teoria' | 'lei_seca' | 'questao' | 'redacao' | 'revisao';
 export type DiaSemana = 'seg' | 'ter' | 'qua' | 'qui' | 'sex' | 'sab' | 'dom';
@@ -138,9 +139,16 @@ interface ItemTrilha {
     titulo: string;
     modalidade: ModalidadeMeta;
     minutos: number;
+    orientacao?: Orientacao;
 }
 
-/** Um item da trilha é o id de um tópico ou o JSON gerado pela IA. */
+/** O que o mentor escreveu na atividade. */
+export interface Orientacao {
+    dica?: string;
+    link?: string;
+}
+
+/** Um item da trilha é o id de um tópico ou um JSON (gerado pela IA ou copiado do plano do mentor). */
 function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | null {
     if (item.trim().startsWith('{')) {
         try {
@@ -148,7 +156,11 @@ function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | nu
             if (!ia?.id || !ia?.titulo) return null;
             const nome = String(ia.disciplinaId ?? '');
             const disciplina = disciplinas.find(d => d.id === nome || normalizar(d.nome) === normalizar(nome));
-            const topico = disciplina?.topicos?.find(t => normalizar(t.titulo) === normalizar(ia.titulo));
+            const topico =
+                disciplina?.topicos?.find(t => t.id === ia.topicoId) ??
+                disciplina?.topicos?.find(t => normalizar(t.titulo) === normalizar(ia.titulo));
+            const link = normalizarLink(String(ia.link ?? '')) ?? undefined;
+            const dica = ia.dica ? String(ia.dica) : undefined;
             const minutos = Math.round(Number(ia.duracaoEstimada));
             return {
                 chave: ia.id,
@@ -156,6 +168,7 @@ function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | nu
                 topico,
                 disciplinaNome: disciplina?.nome ?? nome,
                 titulo: ia.titulo,
+                ...(dica || link ? { orientacao: { dica, link } } : {}),
                 modalidade: Object.keys(MODALIDADE_LABEL).includes(ia.type) ? ia.type : 'teoria',
                 minutos: minutos >= 1 && minutos <= 1440 ? minutos : MINUTOS_PADRAO,
             };
@@ -198,6 +211,8 @@ export interface SincronizacaoTrilha {
     removerIds: string[];
     /** Pendentes que o usuário já marcou como concluídas na trilha. */
     concluirIds: string[];
+    /** Dica e link do mentor, por chave_origem. */
+    orientacoes: Record<string, Orientacao>;
 }
 
 /** Compara a trilha com as metas existentes. Semanas passadas não geram metas novas. */
@@ -214,6 +229,7 @@ export function sincronizarComTrilha(params: {
     const existentes = new Set(metas.map(m => m.chave_origem));
     const naTrilha = new Set<string>();
     const novas: NovaMeta[] = [];
+    const orientacoes: Record<string, Orientacao> = {};
 
     for (const [semana, trilha] of Object.entries(trilhas)) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) continue;
@@ -226,6 +242,7 @@ export function sincronizarComTrilha(params: {
                 ocorrencias.set(item.chave, n + 1);
                 const chave = `${semana}|${dia}|${item.chave}|${n}`;
                 naTrilha.add(chave);
+                if (item.orientacao) orientacoes[chave] = item.orientacao;
 
                 if (semana < semanaAtual || existentes.has(chave)) return;
                 if (trilhaConclusao[`${semana}-${dia}-${item.chave}`]) return;
@@ -264,7 +281,7 @@ export function sincronizarComTrilha(params: {
         if (trilhas[semana] && !naTrilha.has(meta.chave_origem)) removerIds.push(meta.id);
         else if (trilhaConclusao[`${semana}-${dia}-${item}`]) concluirIds.push(meta.id);
     }
-    return { novas, removerIds, concluirIds };
+    return { novas, removerIds, concluirIds, orientacoes };
 }
 
 /** % de acertos do tópico em todas as sessões; null quando ainda não há questões. */

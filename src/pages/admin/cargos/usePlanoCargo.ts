@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  buscarCargo, CargoDesatualizadoError, salvarCargo, type Cargo, type DadosCargo,
+  buscarCargo, CargoDesatualizadoError, salvarCargo, type Cargo, type MudancasCargo,
 } from '../../../../services/cargosService';
-import type { PlanoCargo } from '../../../../utils/planoCargo';
 
 export type EstadoGravacao = 'salvo' | 'salvando' | 'erro' | 'desatualizado';
-type Mudancas = Partial<DadosCargo> & { plano?: PlanoCargo };
 
 const ESPERA_MS = 700;
 
@@ -16,7 +14,7 @@ export const usePlanoCargo = (id: string) => {
   const [gravacao, setGravacao] = useState<EstadoGravacao>('salvo');
 
   const revisao = useRef(0);
-  const pendente = useRef<Mudancas | null>(null);
+  const pendente = useRef<MudancasCargo | null>(null);
   const gravando = useRef(false);
   const travado = useRef(false);
   const espera = useRef<number | undefined>(undefined);
@@ -32,7 +30,7 @@ export const usePlanoCargo = (id: string) => {
       revisao.current = await salvarCargo(id, revisao.current, mudancas);
     } catch (e) {
       falhou = true;
-      pendente.current = { ...mudancas, ...(pendente.current as Mudancas | null) };
+      pendente.current = { ...mudancas, ...(pendente.current as MudancasCargo | null) };
       travado.current = e instanceof CargoDesatualizadoError;
       if (!travado.current) console.error('Erro ao salvar o plano:', e);
       setGravacao(travado.current ? 'desatualizado' : 'erro');
@@ -77,7 +75,7 @@ export const usePlanoCargo = (id: string) => {
     };
   }, [gravar]);
 
-  const mudar = useCallback((mudancas: Mudancas) => {
+  const mudar = useCallback((mudancas: MudancasCargo) => {
     setCargo(atual => atual && { ...atual, ...mudancas });
     pendente.current = { ...pendente.current, ...mudancas };
     if (travado.current) return;

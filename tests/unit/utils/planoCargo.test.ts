@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    contarUsos, duplicarSemana, formatarMinutos, lerLista, lerPlano, mover, normalizarLink, novaEtapa, novaMateria, planoVazio,
+    contarUsos, duplicarSemana, formatarMinutos, lerLista, lerPlano, mover, novaEtapa, novaMateria, planoVazio,
     removerAssunto, removerMateria, salvarAtividade, semanaVazia, type PlanoCargo,
 } from '../../../utils/planoCargo';
 
@@ -92,11 +92,4 @@ it('mover respeita os limites', () => {
 
 it('formatarMinutos', () => {
     expect([45, 60, 65, 0].map(formatarMinutos)).toEqual(['45 min', '1h', '1h05', '0 min']);
-});
-
-it('normalizarLink aceita só sites', () => {
-    expect(normalizarLink(' tecconcursos.com.br/caderno/1 ')).toBe('https://tecconcursos.com.br/caderno/1');
-    expect(normalizarLink('http://a.com/x?y=1#z')).toBe('http://a.com/x?y=1#z');
-    for (const ruim of ['', 'caderno do tec', 'caderno', 'javascript:alert(1)', 'JavaScript:alert(1)//a.com', 'data:text/html,x', 'ftp://a.com'])
-        expect(normalizarLink(ruim)).toBeNull();
 });
