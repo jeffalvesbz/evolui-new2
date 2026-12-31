@@ -78,6 +78,13 @@ export const updateMeta = async (
     return data;
 };
 
+/** Regrava metas que já existem, todas de uma vez: ou muda tudo, ou não muda nada. */
+export const regravarMetas = async (metas: MetaDiaria[]): Promise<void> => {
+    if (metas.length === 0) return;
+    const { error } = await tabela().upsert(metas, { onConflict: 'id' });
+    if (error) throw error;
+};
+
 export const updateStatusMetas = async (
     ids: string[],
     de: MetaDiaria['status'],

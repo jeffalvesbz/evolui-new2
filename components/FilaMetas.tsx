@@ -8,8 +8,9 @@ import { useUiStore } from '../stores/useUiStore';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import {
   DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, ModalidadeMeta, calcularAcertos, compararMetas, getDiaSemana,
+  pausadoDesde,
 } from '../utils/metasDiarias';
-import { CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, LinkIcon, PlayIcon } from './icons';
+import { CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import { toast } from './Sonner';
 import { Modal } from './ui/BaseModal';
@@ -22,6 +23,8 @@ const DIA_LABEL: Record<DiaSemana, string> = {
   seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo',
 };
 
+const LIMITES_TEORIA = [1, 2, 3, 4, 5, 6];
+
 const formatarMinutos = (minutos: number) => {
   const h = Math.floor(minutos / 60);
   const m = minutos % 60;
@@ -30,11 +33,12 @@ const formatarMinutos = (minutos: number) => {
 const formatarData = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 
 export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDia | null }> = ({ onClose, sugestao }) => {
-  const { minutosPorDia, salvarMinutosPorDia, ocupado } = useMetasStore();
+  const { minutosPorDia, limiteTeoria, salvarRotina, ocupado } = useMetasStore();
   const goalMinutes = useDailyGoalStore(state => state.goalMinutes);
   const [valores, setValores] = useState<Record<DiaSemana, string>>(
     () => Object.fromEntries(DIAS.map(d => [d, String(sugestao?.[d] ?? minutosPorDia?.[d] ?? goalMinutes)])) as Record<DiaSemana, string>
   );
+  const [limite, setLimite] = useState(String(limiteTeoria ?? ''));
   const [erro, setErro] = useState('');
 
   const salvar = async (event: React.FormEvent) => {
@@ -43,7 +47,7 @@ export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDi
     if (DIAS.some(d => !Number.isInteger(minutos[d]) || minutos[d] < 0 || minutos[d] > 1440)) {
       return setErro('Use números inteiros de 0 a 1440.');
     }
-    if (await salvarMinutosPorDia(minutos)) onClose();
+    if (await salvarRotina(minutos, Number(limite) || null)) onClose();
   };
 
   return (
@@ -71,6 +75,17 @@ export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDi
             />
           ))}
         </div>
+        <Select
+          id="limite-teoria"
+          label="Matérias de teoria por dia"
+          helperText="Vale para teoria e lei seca. Questões e revisões ficam livres."
+          value={limite}
+          onChange={e => setLimite(e.target.value)}
+          options={[
+            { value: '', label: 'Sem limite' },
+            ...LIMITES_TEORIA.map(n => ({ value: String(n), label: n === 1 ? '1 matéria' : `Até ${n} matérias` })),
+          ]}
+        />
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       </Modal.Body>
       <Modal.Footer>
@@ -78,6 +93,43 @@ export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDi
         <Button type="submit" loading={ocupado}>Salvar</Button>
       </Modal.Footer>
     </form>
+  );
+};
+
+const PausarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { pausar, ocupado } = useMetasStore();
+  return (
+    <>
+      <Modal.Header onClose={onClose}>
+        <h2 className="text-lg font-bold text-foreground">Pausar o plano?</h2>
+      </Modal.Header>
+      <Modal.Body className="space-y-3 text-[15px]">
+        <p>Nenhuma meta atrasa enquanto o plano estiver pausado. Quando você retomar, as metas vão para a frente pelos dias parados.</p>
+        <p className="text-muted-foreground">As revisões e a data da prova não mudam.</p>
+      </Modal.Body>
+      <Modal.Footer>
+        <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button loading={ocupado} onClick={async () => { if (await pausar()) onClose(); }}>Pausar plano</Button>
+      </Modal.Footer>
+    </>
+  );
+};
+
+const PlanoPausado: React.FC<{ desde: string; hoje: string }> = ({ desde, hoje }) => {
+  const { retomar, ocupado } = useMetasStore();
+  const dias = Math.round((Date.parse(hoje) - Date.parse(desde)) / 86_400_000);
+  return (
+    <div className="rounded-3xl bg-mata p-6 text-mata-foreground sm:p-8">
+      <p className="font-display text-2xl font-bold">Plano pausado {dias > 0 ? `desde ${formatarData(desde)}` : 'hoje'}</p>
+      <p className="mt-2 max-w-prose text-mata-foreground/80">
+        {dias > 0
+          ? `Nenhuma meta atrasou na pausa. Ao retomar, elas vão ${dias} ${dias === 1 ? 'dia' : 'dias'} para a frente.`
+          : 'Suas metas esperam por você. Nada atrasa até você retomar.'}
+      </p>
+      <Button variant="marca" className="mt-6" loading={ocupado} leftIcon={<PlayIcon className="h-5 w-5" weight="fill" />} onClick={retomar}>
+        Retomar plano
+      </Button>
+    </div>
   );
 };
 
@@ -268,6 +320,7 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
   const store = useMetasStore();
   const { hoje, minutosPorDia, precisaHoras, erro, ocupado, carregar, desfazerConclusao } = store;
   const [horasAbertas, setHorasAbertas] = useState(false);
+  const [pausarAberto, setPausarAberto] = useState(false);
   const [editando, setEditando] = useState<MetaDiaria | null>(null);
 
   useEffect(() => {
@@ -298,6 +351,8 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
   const carregando = store.loading && metas.length === 0;
   const capacidade = minutosPorDia?.[getDiaSemana(hoje)] ?? 0;
 
+  const pausado = store.studyPlanId === studyPlanId ? pausadoDesde(store.pausas) : null;
+
   const [atual, ...restante] = deHoje;
 
   return (
@@ -305,15 +360,20 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-xl font-semibold">Metas do dia</h2>
-          {total > 0 && (
+          {total > 0 && !pausado && (
             <div className="mt-1.5 flex items-center gap-3">
               <span className="shrink-0 text-[15px] text-muted-foreground">{concluidas.length} de {total} concluídas</span>
-              <div className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-border">
+              <div className="hidden h-1.5 w-full max-w-40 overflow-hidden sm:block rounded-full bg-border">
                 <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
               </div>
             </div>
           )}
         </div>
+        {minutosPorDia && !pausado && !erro && (
+          <Button size="sm" variant="ghost" className="-mr-2" disabled={carregando} leftIcon={<PauseIcon className="h-4 w-4" />} onClick={() => setPausarAberto(true)} aria-label="Pausar plano">
+            Pausar
+          </Button>
+        )}
         <Button size="sm" variant="ghost" disabled={carregando || erro} leftIcon={<ClockIcon className="h-4 w-4" />} onClick={() => setHorasAbertas(true)}>
           {precisaHoras || !minutosPorDia ? 'Minutos por dia' : capacidade ? `Hoje: ${formatarMinutos(capacidade)}` : 'Hoje: folga'}
         </Button>
@@ -329,6 +389,8 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
           <Skeleton className="h-56 w-full rounded-3xl" />
           <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
+      ) : pausado ? (
+        <PlanoPausado desde={pausado} hoje={hoje} />
       ) : (
         <div className="space-y-3">
           {precisaHoras && (
@@ -378,6 +440,9 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
 
       <Modal isOpen={horasAbertas} onClose={() => setHorasAbertas(false)} size="md">
         {horasAbertas && <HorasModal onClose={() => setHorasAbertas(false)} />}
+      </Modal>
+      <Modal isOpen={pausarAberto} onClose={() => setPausarAberto(false)} size="sm">
+        {pausarAberto && <PausarModal onClose={() => setPausarAberto(false)} />}
       </Modal>
       <Modal isOpen={!!editando} onClose={() => setEditando(null)} size="sm">
         {editando && <EditarModal key={editando.id} meta={editando} onClose={() => setEditando(null)} />}

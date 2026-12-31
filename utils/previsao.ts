@@ -1,6 +1,6 @@
 import type { Disciplina, SessaoEstudo } from '../types';
 import { addDaysISO } from './dateUtils';
-import { DIAS, getDiaSemana, type MetaDiaria, type MinutosPorDia } from './metasDiarias';
+import { DIAS, getDiaSemana, type MetaDiaria, type MinutosPorDia, type Pausa } from './metasDiarias';
 
 /** Tempo de um assunto enquanto a pessoa ainda não terminou assuntos suficientes para ter uma média. */
 const MINUTOS_POR_ASSUNTO = 60;
@@ -73,8 +73,10 @@ export function preverTermino(params: {
     minutosPorDia: MinutosPorDia | null;
     prova: string | null;
     hoje: string;
+    /** Dias de plano pausado não contam no ritmo. */
+    pausas?: Pausa[];
 }): Previsao | null {
-    const { disciplinas, sessoes, metas, minutosPorDia, prova, hoje } = params;
+    const { disciplinas, sessoes, metas, minutosPorDia, prova, hoje, pausas = [] } = params;
     const topicos = disciplinas.filter(d => !d.is_deck_only).flatMap(d => d.topicos ?? []);
     const planoSemanal = minutosPorDia ? somarSemana(minutosPorDia) : 0;
     if (!minutosPorDia || planoSemanal <= 0 || topicos.length === 0) return null;
@@ -115,9 +117,10 @@ export function preverTermino(params: {
     const primeiroDia = [...gastoPorDia.keys()].filter(Boolean).sort()[0];
     let diasDeRitmo = 0;
     let minutosDeRitmo = 0;
-    for (let i = 1; i <= DIAS_DE_RITMO; i++) {
+    for (let i = 1; diasDeRitmo < DIAS_DE_RITMO; i++) {
         const dia = addDaysISO(hoje, -i);
         if (!primeiroDia || dia < primeiroDia) break;
+        if (pausas.some(p => dia >= p.inicio && (!p.fim || dia < p.fim))) continue;
         diasDeRitmo++;
         minutosDeRitmo += gastoPorDia.get(dia) ?? 0;
     }

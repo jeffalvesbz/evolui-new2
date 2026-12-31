@@ -7,6 +7,7 @@ import { useEstudosStore } from '../stores/useEstudosStore';
 import { useMetasStore } from '../stores/useMetasStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { parseLocalDateISO } from '../utils/dateUtils';
+import { pausadoDesde } from '../utils/metasDiarias';
 import { formatarMinutos } from '../utils/planoCargo';
 import { preverTermino, somarSemana, type Previsao } from '../utils/previsao';
 import { HorasModal } from './FilaMetas';
@@ -79,13 +80,13 @@ const PrevisaoTermino: React.FC = () => {
   const { disciplinas, loading: carregandoDisciplinas } = useDisciplinasStore();
   const sessoes = useEstudosStore(state => state.sessoes);
   const carregandoSessoes = useEstudosStore(state => state.loading);
-  const { studyPlanId, metas, minutosPorDia, hoje, erro, loading: carregandoMetas } = useMetasStore();
+  const { studyPlanId, metas, minutosPorDia, pausas, hoje, erro, loading: carregandoMetas } = useMetasStore();
   const [horasAbertas, setHorasAbertas] = useState(false);
 
   const prova = (edital?.data_alvo ?? '').split('T')[0];
   const previsao = useMemo(
-    () => preverTermino({ disciplinas, sessoes, metas, minutosPorDia, prova: prova || null, hoje }),
-    [disciplinas, sessoes, metas, minutosPorDia, prova, hoje]
+    () => preverTermino({ disciplinas, sessoes, metas, minutosPorDia, prova: prova || null, hoje, pausas }),
+    [disciplinas, sessoes, metas, minutosPorDia, prova, hoje, pausas]
   );
 
   if (!edital || bloqueado || erro) return null;
@@ -108,7 +109,10 @@ const PrevisaoTermino: React.FC = () => {
       ) : previsao.faltam === 0 ? (
         <p className="mt-2 text-[15px]">Você terminou os {previsao.totalAssuntos} assuntos do plano. Agora é manter as revisões e as questões.</p>
       ) : (
-        <Resultado previsao={previsao} prova={prova} hoje={hoje} onAjustar={() => setHorasAbertas(true)} />
+        <>
+          {pausadoDesde(pausas) && <p className="mt-1 text-sm text-muted-foreground">Se você retomar o plano hoje:</p>}
+          <Resultado previsao={previsao} prova={prova} hoje={hoje} onAjustar={() => setHorasAbertas(true)} />
+        </>
       )}
 
       <Modal isOpen={horasAbertas} onClose={() => setHorasAbertas(false)} size="md">

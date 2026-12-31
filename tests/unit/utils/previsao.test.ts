@@ -61,6 +61,15 @@ describe('preverTermino', () => {
         expect(r).toMatchObject({ ritmoReal: true, ritmoSemanal: 150, planoSemanal: 300, termino: '2026-03-27', terminoPeloPlano: '2026-03-20' });
     });
 
+    it('os dias de pausa não derrubam o ritmo', () => {
+        // 60 min por dia, com 20 dias parados até ontem
+        const sessoes = Array.from({ length: 40 }, (_, i) => sessao('x', addDaysISO(SEG, -21 - i), 60));
+        expect(prever({ sessoes })!.ritmoSemanal).toBe(120);
+        const inicio = addDaysISO(SEG, -20);
+        expect(prever({ sessoes, pausas: [{ inicio, fim: SEG }] })!.ritmoSemanal).toBe(420);
+        expect(prever({ sessoes, pausas: [{ inicio, fim: null }] })!.ritmoSemanal).toBe(420);
+    });
+
     it('terminar no dia da prova já é tarde', () => {
         expect(prever({ prova: '2026-03-20' })!.atrasado).toBe(true);
         expect(prever({ prova: '2026-03-21' })).toMatchObject({ atrasado: false, sugestao: null });

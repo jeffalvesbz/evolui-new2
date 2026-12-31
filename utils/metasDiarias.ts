@@ -38,6 +38,12 @@ export interface MetaDiaria {
 
 export type NovaMeta = Omit<MetaDiaria, 'id'>;
 
+/** Período em que o plano ficou parado. O dia `fim` já é de estudo; null = ainda pausado. */
+export interface Pausa {
+    inicio: string;
+    fim: string | null;
+}
+
 export const DIAS: DiaSemana[] = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
 export const MINUTOS_PADRAO = 60;
 
@@ -75,13 +81,16 @@ export interface ResultadoReplanejamento {
 /**
  * Distribui as metas pendentes a partir de hoje, respeitando os minutos de cada dia.
  *
+ * Com `limiteTeoria`, cada dia recebe teoria de no máximo esse número de matérias.
+ *
  * O resultado depende só de data_original, ordem e minutos, que não mudam aqui.
  * Por isso rodar duas vezes dá o mesmo resultado.
  */
 export function replanejarMetas(
     metas: MetaDiaria[],
     minutosPorDia: MinutosPorDia | null | undefined,
-    hoje: string
+    hoje: string,
+    limiteTeoria: number | null = null
 ): ResultadoReplanejamento {
     const capacidade = (data: string) => minutosValidos(minutosPorDia?.[getDiaSemana(data)]);
     const maiorCapacidade = Math.max(...DIAS.map(dia => minutosValidos(minutosPorDia?.[dia])));
@@ -89,10 +98,21 @@ export function replanejarMetas(
 
     const usados = new Map<string, number>();
     const exclusivos = new Set<string>();
+    const materiasDeTeoria = new Map<string, Set<string>>();
+    const materiaDe = (meta: MetaDiaria) => meta.disciplina_id ?? meta.disciplina_nome;
+    const cabeNaTeoria = (meta: MetaDiaria, dia: string) => {
+        if (!limiteTeoria || !isMetaDeEstudo(meta.modalidade)) return true;
+        const materias = materiasDeTeoria.get(dia);
+        return !materias || materias.has(materiaDe(meta)) || materias.size < limiteTeoria;
+    };
+    const ocupar = (meta: MetaDiaria, dia: string) => {
+        usados.set(dia, (usados.get(dia) ?? 0) + meta.minutos);
+        if (!isMetaDeEstudo(meta.modalidade)) return;
+        materiasDeTeoria.set(dia, (materiasDeTeoria.get(dia) ?? new Set()).add(materiaDe(meta)));
+    };
     for (const meta of metas) {
         if (meta.status !== 'concluida') continue;
-        const dia = meta.data_conclusao ?? meta.data_planejada;
-        usados.set(dia, (usados.get(dia) ?? 0) + meta.minutos);
+        ocupar(meta, meta.data_conclusao ?? meta.data_planejada);
     }
 
     const novaData = new Map<string, string>();
@@ -106,9 +126,9 @@ export function replanejarMetas(
             const cabe = grandeDemais
                 ? capacidade(dia) === maiorCapacidade && ocupado === 0
                 : !exclusivos.has(dia) && ocupado + meta.minutos <= capacidade(dia);
-            if (cabe) break;
+            if (cabe && cabeNaTeoria(meta, dia)) break;
         }
-        usados.set(dia, (usados.get(dia) ?? 0) + meta.minutos);
+        ocupar(meta, dia);
         if (grandeDemais) exclusivos.add(dia);
         novaData.set(meta.id, dia);
     }
@@ -120,6 +140,21 @@ export function replanejarMetas(
             return data && data !== meta.data_planejada ? { ...meta, data_planejada: data } : meta;
         }),
     };
+}
+
+/** Dia em que a pausa atual começou, ou null se o plano está andando. */
+export const pausadoDesde = (pausas: Pausa[]): string | null => pausas.find(p => !p.fim)?.inicio ?? null;
+
+/**
+ * Metas pendentes que precisam andar quando o plano volta: as marcadas para depois do início
+ * da pausa vão para a frente pelo número de dias parados. As que já estavam atrasadas ficam.
+ */
+export function adiarPelaPausa(metas: MetaDiaria[], inicio: string, hoje: string): MetaDiaria[] {
+    const dias = Math.round((Date.parse(hoje) - Date.parse(inicio)) / 86_400_000);
+    if (dias <= 0) return [];
+    return metas
+        .filter(m => m.status === 'pendente' && m.data_original >= inicio)
+        .map(m => ({ ...m, data_original: addDaysISO(m.data_original, dias) }));
 }
 
 const normalizar = (texto: string) =>

@@ -12,6 +12,7 @@ import {
   createMetas,
   deleteMetasPendentes,
   getMetas,
+  regravarMetas,
   updateMeta,
   updateStatusMetas,
 } from '../services/metasService';
@@ -22,9 +23,12 @@ import {
   MinutosPorDia,
   ModalidadeMeta,
   Orientacao,
+  Pausa,
+  adiarPelaPausa,
   getSegundaISO,
   isMetaDeEstudo,
   lerChaveOrigem,
+  pausadoDesde,
   replanejarMetas,
   sincronizarComTrilha,
 } from '../utils/metasDiarias';
@@ -52,6 +56,9 @@ interface MetasStore {
   /** Dica e link do mentor, por chave_origem da meta. */
   orientacoes: Record<string, Orientacao>;
   minutosPorDia: MinutosPorDia | null;
+  /** Máximo de matérias com teoria no mesmo dia; null = sem limite. */
+  limiteTeoria: number | null;
+  pausas: Pausa[];
   precisaHoras: boolean;
   loading: boolean;
   erro: boolean;
@@ -59,7 +66,9 @@ interface MetasStore {
   ocupado: boolean;
 
   carregar: (studyPlanId: string) => Promise<void>;
-  salvarMinutosPorDia: (minutos: MinutosPorDia) => Promise<boolean>;
+  salvarRotina: (minutos: MinutosPorDia, limiteTeoria: number | null) => Promise<boolean>;
+  pausar: () => Promise<boolean>;
+  retomar: () => Promise<boolean>;
   editarMeta: (id: string, updates: { modalidade: ModalidadeMeta; minutos: number }) => Promise<boolean>;
   concluirMeta: (id: string, dados: DadosConclusao) => Promise<boolean>;
   desfazerConclusao: (id: string) => Promise<boolean>;
@@ -91,7 +100,12 @@ export const useMetasStore = create<MetasStore>((set, get) => {
   /** Replaneja, atualiza a tela e grava só as datas que mudaram. */
   const aplicar = async (metas: MetaDiaria[]) => {
     const hoje = getSaoPauloDateISO();
-    const resultado = replanejarMetas(metas, get().minutosPorDia, hoje);
+    // Com o plano pausado, nada muda de lugar até retomar
+    if (pausadoDesde(get().pausas)) {
+      set({ hoje, metas, precisaHoras: false });
+      return;
+    }
+    const resultado = replanejarMetas(metas, get().minutosPorDia, hoje, get().limiteTeoria);
     set({ hoje, metas: resultado.metas, precisaHoras: resultado.precisaHoras });
 
     const alteradas = resultado.metas.filter((meta, i) => meta !== metas[i]);
@@ -102,6 +116,15 @@ export const useMetasStore = create<MetasStore>((set, get) => {
       console.error('Falha ao gravar o replanejamento:', gravacoes);
       toast.error('O replanejamento não foi salvo por completo. Ele será refeito na próxima abertura.');
     }
+  };
+
+  /** Relê antes de gravar para não perder o resto da configuração. */
+  const salvarConfig = async (mudancas: { minutosPorDia?: MinutosPorDia; limiteTeoria?: number | null; pausas?: Pausa[] }) => {
+    const { studyPlanId } = get();
+    if (!studyPlanId) throw new Error('Nenhum plano de estudo ativo.');
+    const config = (await getPlanningConfig(studyPlanId)) ?? {};
+    await savePlanningConfig(studyPlanId, { ...config, ...mudancas });
+    set(mudancas);
   };
 
   /** Executa uma ação por vez e invalida cargas em andamento. */
@@ -127,6 +150,8 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     metas: [],
     orientacoes: {},
     minutosPorDia: null,
+    limiteTeoria: null,
+    pausas: [],
     precisaHoras: false,
     loading: false,
     erro: false,
@@ -141,19 +166,22 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         studyPlanId,
         loading: true,
         erro: false,
-        ...(trocouPlano ? { metas: [], minutosPorDia: null, precisaHoras: false } : {}),
+        ...(trocouPlano ? { metas: [], minutosPorDia: null, limiteTeoria: null, pausas: [], precisaHoras: false } : {}),
       });
 
       try {
         const hoje = getSaoPauloDateISO();
-        const segunda = getSegundaISO(hoje);
         // Lê direto do banco: as stores podem ainda ter dados de outro edital
-        const [trilha, disciplinas, config, existentes] = await Promise.all([
+        const [trilha, disciplinas, config] = await Promise.all([
           getTrilhasPorSemana(studyPlanId),
           getDisciplinas(studyPlanId),
           getPlanningConfig(studyPlanId),
-          getMetas(studyPlanId, segunda, hoje),
         ]);
+        const pausas: Pausa[] = config?.pausas ?? [];
+        // Durante a pausa, as semanas que passam continuam valendo
+        const referencia = pausadoDesde(pausas) ?? hoje;
+        const segunda = getSegundaISO(referencia);
+        const existentes = await getMetas(studyPlanId, segunda, hoje);
         if (!atual()) return;
 
         const { novas, removerIds, concluirIds, orientacoes } = sincronizarComTrilha({
@@ -162,7 +190,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           trilhaConclusao: trilha.trilhaConclusao,
           disciplinas,
           metas: existentes,
-          hoje,
+          hoje: referencia,
         });
         let metas = existentes;
         if (novas.length || removerIds.length || concluirIds.length) {
@@ -177,7 +205,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           if (!atual()) return;
         }
 
-        set({ minutosPorDia: config?.minutosPorDia ?? null, orientacoes });
+        set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes });
         await aplicar(metas);
       } catch (error) {
         console.error('Falha ao carregar as metas do dia:', error);
@@ -187,15 +215,42 @@ export const useMetasStore = create<MetasStore>((set, get) => {
       }
     },
 
-    salvarMinutosPorDia: (minutos) =>
+    salvarRotina: (minutosPorDia, limiteTeoria) =>
       executar('Não foi possível salvar as horas de estudo.', async () => {
-        const { studyPlanId } = get();
-        if (!studyPlanId) throw new Error('Nenhum plano de estudo ativo.');
-        // Relê antes de gravar para não perder o resto da configuração
-        const config = (await getPlanningConfig(studyPlanId)) ?? {};
-        await savePlanningConfig(studyPlanId, { ...config, minutosPorDia: minutos });
-        set({ minutosPorDia: minutos });
+        await salvarConfig({ minutosPorDia, limiteTeoria });
         await aplicar(get().metas);
+      }),
+
+    pausar: () =>
+      executar('Não foi possível pausar o plano.', async () => {
+        const { pausas } = get();
+        if (pausadoDesde(pausas)) return;
+        await salvarConfig({ pausas: [...pausas, { inicio: getSaoPauloDateISO(), fim: null }] });
+        toast.success('Plano pausado.');
+      }),
+
+    retomar: () =>
+      executar('Não foi possível retomar o plano. Tente de novo.', async () => {
+        const { pausas, studyPlanId } = get();
+        const inicio = pausadoDesde(pausas);
+        if (!inicio || !studyPlanId) return;
+        const hoje = getSaoPauloDateISO();
+        const metas = await getMetas(studyPlanId, getSegundaISO(inicio), hoje);
+        const adiadas = adiarPelaPausa(metas, inicio, hoje);
+
+        // A pausa acaba antes de mover as metas: repetir a mudança de datas adiaria tudo em dobro
+        await salvarConfig({
+          pausas: inicio === hoje ? pausas.filter(p => p.fim) : pausas.map(p => (p.fim ? p : { ...p, fim: hoje })),
+        });
+        try {
+          await regravarMetas(adiadas);
+        } catch (error) {
+          await salvarConfig({ pausas });
+          throw error;
+        }
+        const novas = new Map(adiadas.map(m => [m.id, m]));
+        await aplicar(metas.map(m => novas.get(m.id) ?? m));
+        toast.success('Plano retomado.');
       }),
 
     editarMeta: (id, updates) =>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Disciplina, SessaoEstudo } from '../../../types';
 import { getSaoPauloDateISO } from '../../../utils/dateUtils';
 import {
-    MetaDiaria, MinutosPorDia, calcularAcertos, getDiaSemana, getSegundaISO, replanejarMetas, sincronizarComTrilha,
+    MetaDiaria, MinutosPorDia, adiarPelaPausa, calcularAcertos, getDiaSemana, getSegundaISO, replanejarMetas, sincronizarComTrilha,
 } from '../../../utils/metasDiarias';
 
 // 2026-03-16 é uma segunda-feira
@@ -175,4 +175,37 @@ it('calcula o % de acertos do tópico', () => {
     expect(calcularAcertos([s('a', 7, 3), s('a', 1, 1), s('b', 0, 9), s('a')], 'a')).toBe(67);
     expect(calcularAcertos([s('a')], 'a')).toBeNull();
     expect(calcularAcertos([], null)).toBeNull();
+});
+
+describe('limite de matérias de teoria por dia', () => {
+    const datasCom = (metas: MetaDiaria[], limite: number | null) => datas(replanejarMetas(metas, horas({ seg: 300, ter: 300 }), SEG, limite).metas);
+    const metas = [
+        meta('a1', SEG, { disciplina_id: 'A' }), meta('b1', SEG, { disciplina_id: 'B', ordem: 1, modalidade: 'lei_seca' }),
+        meta('a2', SEG, { disciplina_id: 'A', ordem: 2 }), meta('c-questao', SEG, { disciplina_id: 'C', ordem: 3, modalidade: 'questao' }),
+    ];
+
+    it('passa a teoria da matéria excedente para o próximo dia, sem limitar questões nem a mesma matéria', () => {
+        expect(datasCom(metas, null)).toEqual({ a1: SEG, b1: SEG, a2: SEG, 'c-questao': SEG });
+        expect(datasCom(metas, 1)).toEqual({ a1: SEG, b1: TER, a2: SEG, 'c-questao': SEG });
+        expect(datasCom(metas, 2)).toEqual({ a1: SEG, b1: SEG, a2: SEG, 'c-questao': SEG });
+    });
+
+    it('conta a teoria já concluída no dia', () => {
+        const feita = meta('feita', SEG, { disciplina_id: 'Z', status: 'concluida', data_conclusao: SEG });
+        expect(datasCom([feita, meta('a1', SEG, { disciplina_id: 'A' })], 1).a1).toBe(TER);
+    });
+
+    it('rodar de novo dá o mesmo resultado', () => {
+        const uma = replanejarMetas(metas, horas(), SEG, 1).metas;
+        expect(replanejarMetas(uma, horas(), SEG, 1).metas).toEqual(uma);
+    });
+});
+
+describe('adiarPelaPausa', () => {
+    it('anda só as pendentes marcadas a partir da pausa', () => {
+        const metas = [meta('atrasada', '2026-03-13'), meta('seg', SEG), meta('sex', SEX), meta('feita', SEG, { status: 'concluida' })];
+        const r = adiarPelaPausa(metas, SEG, '2026-03-26');
+        expect(Object.fromEntries(r.map(m => [m.id, m.data_original]))).toEqual({ seg: '2026-03-26', sex: '2026-03-30' });
+    });
+    it('retomar no mesmo dia não muda nada', () => expect(adiarPelaPausa([meta('a', SEG)], SEG, SEG)).toEqual([]));
 });

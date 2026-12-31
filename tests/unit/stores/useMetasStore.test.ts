@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
-    updateMeta: vi.fn(), updateStatusMetas: vi.fn(), createMetas: vi.fn(), deleteMetasPendentes: vi.fn(), getMetas: vi.fn(),
+    updateMeta: vi.fn(), updateStatusMetas: vi.fn(), createMetas: vi.fn(), deleteMetasPendentes: vi.fn(), getMetas: vi.fn(), regravarMetas: vi.fn(),
+    getPlanningConfig: vi.fn(), savePlanningConfig: vi.fn(),
     createSessao: vi.fn(), deleteSessao: vi.fn(), deleteRevisao: vi.fn(), schedule: vi.fn(), updateTopicoApi: vi.fn(),
     toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
@@ -13,6 +14,7 @@ vi.mock('../../../stores/useHistoricoStore', () => ({ useHistoricoStore: { getSt
 vi.mock('../../../services/geminiService', async original => ({
     ...(await original<object>()),
     createSessao: m.createSessao, deleteSessao: m.deleteSessao, deleteRevisao: m.deleteRevisao, updateTopicoApi: m.updateTopicoApi,
+    getPlanningConfig: m.getPlanningConfig, savePlanningConfig: m.savePlanningConfig,
 }));
 
 import { useDisciplinasStore } from '../../../stores/useDisciplinasStore';
@@ -20,7 +22,7 @@ import { useEditalStore } from '../../../stores/useEditalStore';
 import { useEstudosStore } from '../../../stores/useEstudosStore';
 import { useMetasStore } from '../../../stores/useMetasStore';
 import { useRevisoesStore } from '../../../stores/useRevisoesStore';
-import { getSaoPauloDateISO } from '../../../utils/dateUtils';
+import { addDaysISO, getSaoPauloDateISO } from '../../../utils/dateUtils';
 import type { MetaDiaria } from '../../../utils/metasDiarias';
 
 const hoje = getSaoPauloDateISO();
@@ -109,5 +111,43 @@ describe('useMetasStore', () => {
         expect(m.createSessao).not.toHaveBeenCalled();
         await Promise.all([useMetasStore.getState().concluirMeta('ex', dados), useMetasStore.getState().concluirMeta('ex', dados)]);
         expect(m.createSessao).toHaveBeenCalledTimes(1);
+    });
+
+    describe('pausar e retomar', () => {
+        let config: any;
+        const inicio = addDaysISO(hoje, -10);
+        beforeEach(() => {
+            config = { minutosPorDia: useMetasStore.getState().minutosPorDia, outra: 1 };
+            m.getPlanningConfig.mockImplementation(async () => config);
+            m.savePlanningConfig.mockImplementation(async (_id, c) => { config = c; });
+            m.regravarMetas.mockResolvedValue(undefined);
+            useMetasStore.setState({ pausas: [], limiteTeoria: null });
+        });
+
+        it('pausar guarda o dia sem perder o resto, e retomar no mesmo dia apaga a pausa', async () => {
+            m.getMetas.mockResolvedValue(useMetasStore.getState().metas);
+            await useMetasStore.getState().pausar();
+            expect(config).toMatchObject({ outra: 1, pausas: [{ inicio: hoje, fim: null }] });
+            await useMetasStore.getState().retomar();
+            expect(config).toMatchObject({ outra: 1, pausas: [] });
+            expect(m.regravarMetas).toHaveBeenCalledWith([]);
+        });
+
+        it('retomar anda as metas e fecha a pausa', async () => {
+            useMetasStore.setState({ pausas: [{ inicio, fim: null }] });
+            m.getMetas.mockResolvedValue([meta('velha', { data_original: addDaysISO(inicio, -1) }), meta('x', { data_original: inicio })]);
+            expect(await useMetasStore.getState().retomar()).toBe(true);
+            expect(config.pausas).toEqual([{ inicio, fim: hoje }]);
+            expect(useMetasStore.getState().metas.map(x => x.data_original)).toEqual([addDaysISO(inicio, -1), hoje]);
+        });
+
+        it('se não der para mover as metas, o plano continua pausado', async () => {
+            useMetasStore.setState({ pausas: [{ inicio, fim: null }] });
+            m.getMetas.mockResolvedValue([meta('x', { data_original: inicio })]);
+            m.regravarMetas.mockRejectedValue(new Error('rede'));
+            expect(await useMetasStore.getState().retomar()).toBe(false);
+            expect(config.pausas).toEqual([{ inicio, fim: null }]);
+            expect(useMetasStore.getState().pausas).toEqual([{ inicio, fim: null }]);
+        });
     });
 });

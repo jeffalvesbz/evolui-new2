@@ -2,7 +2,8 @@
 -- MIGRATION: Metas diárias (fila do dia)
 -- Descrição: cria a tabela metas_diarias, gerada a partir da trilha semanal.
 --            Não altera nenhuma tabela existente. Os minutos por dia da semana
---            ficam em study_plans.planning_config -> 'minutosPorDia'.
+--            ficam em study_plans.planning_config -> 'minutosPorDia', junto com
+--            'limiteTeoria' (matérias de teoria por dia) e 'pausas'.
 -- ============================================
 
 CREATE TABLE IF NOT EXISTS metas_diarias (
@@ -32,7 +33,7 @@ CREATE TABLE IF NOT EXISTS metas_diarias (
 );
 
 COMMENT ON TABLE metas_diarias IS 'Fila de metas do dia, gerada a partir da trilha semanal';
-COMMENT ON COLUMN metas_diarias.data_original IS 'Dia em que a meta foi planejada na trilha; nunca muda no replanejamento';
+COMMENT ON COLUMN metas_diarias.data_original IS 'Dia em que a meta foi planejada na trilha; não muda no replanejamento, só ao retomar um plano pausado';
 COMMENT ON COLUMN metas_diarias.data_planejada IS 'Dia atual da meta, recalculado pelo replanejamento';
 COMMENT ON COLUMN metas_diarias.chave_origem IS 'weekKey|dia|item|ocorrência na trilha';
 COMMENT ON COLUMN metas_diarias.efeitos IS 'O que a conclusão alterou, para permitir desfazer';
