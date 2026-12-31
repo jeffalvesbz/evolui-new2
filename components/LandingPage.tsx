@@ -36,7 +36,7 @@ const Previa: React.FC = () => (
       <p className="px-3 pb-3 pt-1 font-display text-lg font-semibold">Terça-feira, 12 de março</p>
       <div className="rounded-2xl bg-mata p-6 text-mata-foreground">
         <p className="text-sm text-mata-foreground/80"><span className="font-semibold text-mata-foreground">Próxima</span>&ensp;Direito Constitucional</p>
-        <p className="mt-2 font-display text-2xl font-bold leading-snug"><span className="grifo">Controle de constitucionalidade</span></p>
+        <p className="mt-2 font-display text-2xl font-bold leading-snug">Controle de constitucionalidade</p>
         <p className="mt-3 text-sm text-mata-foreground/80">Teoria&ensp;1h&ensp;70% de acertos</p>
         <span className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-marca px-4 font-semibold text-marca-foreground"><PlayIcon className="h-4 w-4" weight="fill" />Iniciar</span>
       </div>
@@ -75,7 +75,7 @@ export const LandingPage: React.FC = () => {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pb-28 lg:pt-16">
           <div>
             <h1 className="text-[clamp(2.6rem,6.5vw,4.6rem)] font-bold leading-[1.08]">
-              Saiba o que <span className="grifo">estudar agora</span>
+              Saiba o que estudar agora
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-mata-foreground/85 sm:text-xl">
               O Eleva transforma o edital em uma fila de metas por dia. Atrasou? Ele replaneja sozinho, dentro do tempo que você tem.

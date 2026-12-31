@@ -190,7 +190,7 @@ const CronometroInteligente: React.FC = () => {
 
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 text-center">
                 <h1 className="max-w-3xl break-words text-2xl font-bold leading-snug sm:text-3xl">
-                    <span className="grifo">{sessaoAtual.topico.nome}</span>
+                    {sessaoAtual.topico.nome}
                 </h1>
                 <p role="timer" className="my-6 font-display text-[clamp(4rem,18vw,11rem)] font-bold leading-none tracking-tight tabular-nums">
                     {displayTime}

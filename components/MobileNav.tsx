@@ -25,7 +25,7 @@ const MobileNav: React.FC<{ activeView: string; setActiveView: (view: string) =>
             aria-current={ativo ? 'page' : undefined}
             className={`${classe} ${ativo ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
           >
-            <span className={`flex h-7 w-12 items-center justify-center rounded-full ${ativo ? 'bg-marca text-marca-foreground' : ''}`}>
+            <span className={`flex h-7 w-12 items-center justify-center rounded-full ${ativo ? 'bg-primary/15 text-primary' : ''}`}>
               <Icone className="h-5 w-5" weight={ativo ? 'fill' : 'regular'} />
             </span>
             {label}

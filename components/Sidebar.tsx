@@ -30,7 +30,7 @@ const ItemMenu: React.FC<{
     title={recolhido ? label : undefined}
     className={`flex h-10 w-full items-center gap-3 rounded-lg text-[15px] transition-colors ${recolhido ? 'justify-center' : 'px-3'} ${
       ativo
-        ? 'bg-marca font-semibold text-marca-foreground'
+        ? 'bg-mata-foreground/15 font-semibold text-mata-foreground'
         : 'text-mata-foreground/80 hover:bg-mata-foreground/10 hover:text-mata-foreground'
     }`}
   >

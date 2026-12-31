@@ -176,7 +176,7 @@ const MetaAtual: React.FC<ItemMetaProps> = ({ meta, hoje, onEditar }) => {
         <Situacao meta={meta} hoje={hoje} className="text-marca" />
       </div>
       <h3 className="break-words text-2xl font-bold leading-snug sm:text-[32px] sm:leading-snug">
-        <span className="grifo">{meta.titulo}</span>
+        {meta.titulo}
       </h3>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-mata-foreground/80">
         {detalhes.map(d => <li key={d}>{d}</li>)}

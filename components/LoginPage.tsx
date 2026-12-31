@@ -129,7 +129,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login',
       <aside className="hidden flex-col justify-between bg-mata p-12 text-mata-foreground lg:flex">
         <Marca />
         <p className="max-w-md font-display text-5xl font-bold leading-[1.15]">
-          Abra, veja a <span className="grifo">próxima meta</span> e comece.
+          Abra, veja a próxima meta e comece.
         </p>
         <p className="max-w-sm text-mata-foreground/80">O que você não terminou ontem já está no começo da fila de hoje.</p>
       </aside>

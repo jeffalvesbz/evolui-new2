@@ -3,17 +3,17 @@
 @tailwind utilities;
 
 /*
-  Identidade: "verde-mata + marca-texto".
+  Identidade: "verde-mata + pêssego".
   --color-mata  = verde escuro da navegação e do painel de foco
-  --color-marca = amarelo de marca-texto, reservado para o que deve ser feito agora
+  --color-marca = pêssego, reservado para a ação principal (sobre o verde) e detalhes pequenos
 */
 :root,
 .light {
   color-scheme: light;
   --color-mata: #123c32;
   --color-mata-foreground: #eaf3ef;
-  --color-marca: #ffd83d;
-  --color-marca-foreground: #1d2a1f;
+  --color-marca: #ffbd98;
+  --color-marca-foreground: #3a1c0c;
   --color-primary: #17594a;
   --color-primary-foreground: #ffffff;
   --color-primary-dark: #0f4437;
@@ -25,8 +25,8 @@
   --color-card-foreground: #14231e;
   --color-muted: #e3eae7;
   --color-muted-foreground: #53665f;
-  --color-accent: #fff3bf;
-  --color-accent-foreground: #4a3b00;
+  --color-accent: #ffe7da;
+  --color-accent-foreground: #6b2f12;
   --color-border: #d5dfdb;
   --color-input: #ffffff;
   --color-success: #1d7a50;
@@ -37,8 +37,8 @@
   color-scheme: dark;
   --color-mata: #14392f;
   --color-mata-foreground: #e6f0ec;
-  --color-marca: #ffd83d;
-  --color-marca-foreground: #1d2a1f;
+  --color-marca: #ffbd98;
+  --color-marca-foreground: #3a1c0c;
   --color-primary: #7fd0b4;
   --color-primary-foreground: #0a211b;
   --color-primary-dark: #62b99b;
@@ -50,8 +50,8 @@
   --color-card-foreground: #e8efec;
   --color-muted: #22332e;
   --color-muted-foreground: #9db1a9;
-  --color-accent: #3a3513;
-  --color-accent-foreground: #ffe680;
+  --color-accent: #40291d;
+  --color-accent-foreground: #ffcfb3;
   --color-border: #293c36;
   --color-input: #132019;
   --color-success: #5cc492;
@@ -79,34 +79,6 @@
   }
 }
 
-@layer components {
-  /* Traço de marca-texto atrás das palavras */
-  .grifo {
-    background: linear-gradient(transparent 12%, var(--color-marca) 12%, var(--color-marca) 90%, transparent 90%);
-    color: var(--color-marca-foreground);
-    padding: 0 0.18em;
-    margin: 0 -0.08em;
-    border-radius: 0.18em;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-  }
-
-  .glass-card {
-    @apply rounded-2xl border border-border bg-card;
-  }
-
-  .btn-gradient {
-    @apply bg-primary text-primary-foreground transition-opacity hover:opacity-90;
-  }
-
-  .clamp-5 {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    overflow: hidden;
-  }
-}
 
 * {
   scrollbar-width: thin;

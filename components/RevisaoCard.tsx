@@ -43,7 +43,7 @@ const RevisaoCard: React.FC<RevisaoCardProps> = ({ revisao, onConcluir, onReagen
           {revisao.dificuldade && <span className="first-letter:uppercase">{revisao.dificuldade}</span>}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1 sm:gap-2">
         {concluida ? (
           <CheckCircle2Icon className="h-6 w-6 text-success" weight="fill" />
         ) : (
@@ -54,7 +54,7 @@ const RevisaoCard: React.FC<RevisaoCardProps> = ({ revisao, onConcluir, onReagen
               value=""
               onChange={e => onReagendar(revisao.id, Number(e.target.value))}
               aria-label={`Adiar ${titulo}`}
-              className="h-9 w-24 rounded-lg border border-border bg-card px-2 text-sm font-medium"
+              className="h-9 w-20 rounded-lg sm:w-24 border border-border bg-card px-2 text-sm font-medium"
             >
               <option value="" disabled>Adiar</option>
               {[1, 3, 7, 15].map(d => <option key={d} value={d}>{d === 1 ? '1 dia' : `${d} dias`}</option>)}
