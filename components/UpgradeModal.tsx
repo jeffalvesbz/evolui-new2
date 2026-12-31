@@ -34,7 +34,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             }
 
             // Criar sessão de checkout
-            await createCheckoutSession(selectedPlan, billingPeriod, user.id);
+            await createCheckoutSession(selectedPlan, billingPeriod);
         } catch (error: any) {
             console.error('Erro ao fazer upgrade:', error);
             toast.error(error.message || 'Erro ao processar pagamento');

@@ -139,7 +139,7 @@ const PaymentPage: React.FC = () => {
         }
 
         toast.info('Redirecionando para pagamento seguro...');
-        await createCheckoutSession('premium', billingPeriod, user.id);
+        await createCheckoutSession('premium', billingPeriod);
         // O redirecionamento acontece automaticamente no createCheckoutSession
         return;
       }

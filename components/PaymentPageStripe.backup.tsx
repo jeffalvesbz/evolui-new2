@@ -130,7 +130,7 @@ const PaymentPageStripe: React.FC = () => {
                 navigate('/login');
                 return;
             }
-            await createCheckoutSession(planType, billingPeriod, user.id);
+            await createCheckoutSession(planType, billingPeriod);
         } catch (error: any) {
             console.error('Erro:', error);
             toast.error('Erro ao processar pagamento');

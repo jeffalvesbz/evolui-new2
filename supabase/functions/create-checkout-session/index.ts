@@ -1,10 +1,21 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import Stripe from 'https://esm.sh/stripe@14.0.0?target=deno'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
     apiVersion: '2023-10-16',
     httpClient: Stripe.createFetchHttpClient(),
 })
+
+const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+
+// O preço é escolhido aqui, nunca pelo navegador: senão daria para pagar o Pro e receber o Premium.
+const PRECOS: Record<string, string> = {
+    pro_monthly: 'STRIPE_PRICE_PRO_MONTHLY',
+    pro_yearly: 'STRIPE_PRICE_PRO_YEARLY',
+    premium_monthly: 'STRIPE_PRICE_PREMIUM_MONTHLY',
+    premium_yearly: 'STRIPE_PRICE_PREMIUM_YEARLY',
+}
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -18,10 +29,21 @@ serve(async (req) => {
     }
 
     try {
-        const { priceId, userId, planType, billingPeriod } = await req.json()
+        const token = (req.headers.get('Authorization') ?? '').replace('Bearer ', '')
+        const { data: { user }, error: userError } = await supabase.auth.getUser(token)
+        if (userError || !user) {
+            throw new Error('Unauthorized')
+        }
+        const userId = user.id
 
-        if (!priceId || !userId) {
-            throw new Error('Missing required parameters')
+        const { planType, billingPeriod } = await req.json()
+        const chave = `${planType}_${billingPeriod}`
+        if (!Object.hasOwn(PRECOS, chave)) {
+            throw new Error('Invalid plan')
+        }
+        const priceId = Deno.env.get(PRECOS[chave])
+        if (!priceId) {
+            throw new Error(`Secret ${PRECOS[chave]} is not set`)
         }
 
         // Criar sessão de checkout do Stripe

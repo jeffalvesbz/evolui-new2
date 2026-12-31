@@ -29,58 +29,30 @@ export type PlanType = 'pro' | 'premium';
 export type BillingPeriod = 'monthly' | 'yearly';
 
 /**
- * Mapeamento de Price IDs
- */
-const PRICE_IDS = {
-    pro_monthly: import.meta.env.VITE_STRIPE_PRICE_PRO_MONTHLY,
-    pro_yearly: import.meta.env.VITE_STRIPE_PRICE_PRO_YEARLY,
-    premium_monthly: import.meta.env.VITE_STRIPE_PRICE_PREMIUM_MONTHLY,
-    premium_yearly: import.meta.env.VITE_STRIPE_PRICE_PREMIUM_YEARLY,
-} as const;
-
-/**
- * Obtém o Price ID baseado no plano e período
- */
-export const getPriceId = (planType: PlanType, billingPeriod: BillingPeriod): string => {
-    const key = `${planType}_${billingPeriod}` as keyof typeof PRICE_IDS;
-    const priceId = PRICE_IDS[key];
-
-    if (!priceId) {
-        throw new Error(`Price ID não configurado para ${planType} ${billingPeriod}`);
-    }
-
-    return priceId;
-};
-
-/**
  * Cria uma sessão de checkout do Stripe
  */
 export const createCheckoutSession = async (
     planType: PlanType,
-    billingPeriod: BillingPeriod,
-    userId: string
+    billingPeriod: BillingPeriod
 ): Promise<void> => {
     try {
-        const priceId = getPriceId(planType, billingPeriod);
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) throw new Error('Usuário não autenticado');
 
         // Chamar a API do Supabase Edge Function para criar a sessão
         const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-checkout-session`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                'Authorization': `Bearer ${session.access_token}`,
             },
-            body: JSON.stringify({
-                priceId,
-                userId,
-                planType,
-                billingPeriod,
-            }),
+            // O preço é escolhido no servidor
+            body: JSON.stringify({ planType, billingPeriod }),
         });
 
         if (!response.ok) {
             const error = await response.json();
-            throw new Error(error.message || 'Erro ao criar sessão de checkout');
+            throw new Error(error.error || 'Erro ao criar sessão de checkout');
         }
 
         const { url } = await response.json();
