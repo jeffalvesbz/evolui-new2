@@ -66,11 +66,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                         ref={ref}
                         id={selectId}
                         className={`
-              w-full h-10 bg-input border rounded-lg px-3 py-2 pr-10 text-sm text-foreground
+              w-full h-11 bg-input border rounded-lg px-3.5 py-2 pr-10 text-[15px] text-foreground
               appearance-none cursor-pointer
               focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary
               disabled:cursor-not-allowed disabled:opacity-50
-              ${hasError ? 'border-red-500' : 'border-border'}
+              ${hasError ? 'border-destructive' : 'border-border'}
               ${className}
             `.trim().replace(/\s+/g, ' ')}
                         {...props}
@@ -98,10 +98,10 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 {label && (
                     <label
                         htmlFor={selectId}
-                        className="text-sm font-medium text-muted-foreground"
+                        className="text-sm font-medium text-foreground"
                     >
                         {label}
-                        {required && <span className="text-red-400 ml-0.5">*</span>}
+                        {required && <span className="text-destructive ml-0.5">*</span>}
                     </label>
                 )}
 
@@ -110,11 +110,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                         ref={ref}
                         id={selectId}
                         className={`
-              w-full h-10 bg-input border rounded-lg px-3 py-2 pr-10 text-sm text-foreground
+              w-full h-11 bg-input border rounded-lg px-3.5 py-2 pr-10 text-[15px] text-foreground
               appearance-none cursor-pointer
               focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary
               disabled:cursor-not-allowed disabled:opacity-50
-              ${hasError ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500' : 'border-border'}
+              ${hasError ? 'border-destructive focus:ring-destructive/50 focus:border-destructive' : 'border-border'}
               ${className}
             `.trim().replace(/\s+/g, ' ')}
                         aria-invalid={hasError}
@@ -138,7 +138,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 </div>
 
                 {error && (
-                    <p id={`${selectId}-error`} className="text-xs text-red-500">
+                    <p id={`${selectId}-error`} className="text-xs text-destructive">
                         {error}
                     </p>
                 )}

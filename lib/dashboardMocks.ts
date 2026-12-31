@@ -31,7 +31,7 @@ export const CardContent: React.FC<{ children: React.ReactNode; className?: stri
 );
 
 export const CardTitle: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  React.createElement('h3', { className: `text-lg font-semibold ${className || ''}` }, children)
+  React.createElement('h3', { className: `font-display text-lg font-semibold ${className || ''}` }, children)
 );
 
 export const CardDescription: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
@@ -40,10 +40,10 @@ export const CardDescription: React.FC<{ children: React.ReactNode; className?: 
 
 type ButtonVariant = 'primary' | 'outline' | 'default';
 export const Button: React.FC<{ children: React.ReactNode; className?: string; variant?: ButtonVariant; onClick?: () => void; disabled?: boolean }> = ({ children, className, variant = 'default', ...props }) => {
-  const baseClasses = 'h-10 px-4 py-2 inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all disabled:opacity-50 disabled:pointer-events-none';
+  const baseClasses = 'h-10 px-4 py-2 inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none';
   const variantClasses = {
-    primary: 'btn-gradient',
-    outline: 'border border-border bg-transparent hover:bg-foreground/5 text-foreground',
+    primary: 'bg-primary text-primary-foreground hover:bg-primary-dark',
+    outline: 'border border-border bg-transparent hover:bg-muted text-foreground',
     default: 'bg-muted text-foreground hover:bg-muted/70'
   }
   const finalClassName = `${baseClasses} ${variantClasses[variant]} ${className || ''}`;

@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Progress } from '../lib/dashboardMocks';
 import { useDailyGoalStore } from '../stores/useDailyGoalStore';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useEstudosStore } from '../stores/useEstudosStore';
@@ -10,10 +9,9 @@ import { getSaoPauloDateISO } from '../utils/dateUtils';
 import {
   DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, ModalidadeMeta, calcularAcertos, compararMetas, getDiaSemana,
 } from '../utils/metasDiarias';
-import { CheckIcon, ClockIcon, EditIcon, PlayIcon, TargetIcon } from './icons';
+import { CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, PlayIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import { toast } from './Sonner';
-import { Badge } from './ui/Badge';
 import { Modal } from './ui/BaseModal';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
@@ -70,7 +68,7 @@ const HorasModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             />
           ))}
         </div>
-        {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
+        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       </Modal.Body>
       <Modal.Footer>
         <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -107,7 +105,7 @@ const EditarModal: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta
           options={Object.entries(MODALIDADE_LABEL).map(([value, label]) => ({ value, label }))}
         />
         <Input id="editar-minutos" label="Minutos" type="number" min={1} max={1440} inputMode="numeric" value={minutos} onChange={e => setMinutos(e.target.value)} />
-        {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
+        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       </Modal.Body>
       <Modal.Footer>
         <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -117,17 +115,21 @@ const EditarModal: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta
   );
 };
 
-const LinhaMeta: React.FC<{ meta: MetaDiaria; hoje: string; destaque: boolean; onEditar: () => void }> = ({
-  meta, hoje, destaque, onEditar,
-}) => {
+interface ItemMetaProps {
+  meta: MetaDiaria;
+  hoje: string;
+  onEditar: () => void;
+}
+
+const useMeta = (meta: MetaDiaria) => {
   const sessoes = useEstudosStore(state => state.sessoes);
-  const cronometroAtivo = useEstudosStore(state => state.sessaoAtual?.metaId === meta.id);
+  const emAndamento = useEstudosStore(state => state.sessaoAtual?.metaId === meta.id);
   const openMetaModal = useUiStore(state => state.openMetaModal);
   const acertos = calcularAcertos(sessoes, meta.topico_id);
 
   const iniciar = () => {
     const { sessaoAtual, iniciarSessao, retomarSessao } = useEstudosStore.getState();
-    if (cronometroAtivo) {
+    if (emAndamento) {
       retomarSessao();
       if (useUiStore.getState().isTimerMinimized) useUiStore.getState().toggleTimerMinimized();
       return;
@@ -143,49 +145,93 @@ const LinhaMeta: React.FC<{ meta: MetaDiaria; hoje: string; destaque: boolean; o
     );
   };
 
+  return {
+    emAndamento,
+    iniciar,
+    concluir: () => openMetaModal(meta.id),
+    detalhes: [
+      MODALIDADE_LABEL[meta.modalidade],
+      formatarMinutos(meta.minutos),
+      acertos === null ? 'sem questões ainda' : `${acertos}% de acertos`,
+    ],
+  };
+};
+
+const Situacao: React.FC<{ meta: MetaDiaria; hoje: string; className: string }> = ({ meta, hoje, className }) => (
+  <>
+    {meta.data_original < hoje && <span className={className}>Atrasada desde {formatarData(meta.data_original)}</span>}
+    {meta.origem === 'extra' && <span>Meta extra</span>}
+  </>
+);
+
+/** A meta do topo da fila: a única grifada na tela. */
+const MetaAtual: React.FC<ItemMetaProps> = ({ meta, hoje, onEditar }) => {
+  const { emAndamento, iniciar, concluir, detalhes } = useMeta(meta);
+  const claro = 'text-mata-foreground hover:bg-mata-foreground/10';
   return (
-    <li
-      className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${
-        destaque ? 'border-primary' : 'border-border bg-card'
-      }`}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          {destaque && <Badge variant="primary" size="xs" className="border-primary">Próxima</Badge>}
-          {meta.data_original < hoje && (
-            <Badge variant="danger" size="xs">Atrasada · {formatarData(meta.data_original)}</Badge>
-          )}
-          {meta.origem === 'extra' && <Badge size="xs">Extra</Badge>}
-          <span className="text-xs text-muted-foreground">{meta.disciplina_nome || 'Sem disciplina'}</span>
-        </div>
-        <p className="font-semibold text-foreground break-words">{meta.titulo}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {MODALIDADE_LABEL[meta.modalidade]} · {formatarMinutos(meta.minutos)} ·{' '}
-          {acertos === null ? 'sem questões ainda' : `${acertos}% de acertos`}
-        </p>
+    <div className="rounded-3xl bg-mata p-6 text-mata-foreground sm:p-8">
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-mata-foreground/80">
+        <span className="font-semibold text-mata-foreground">{emAndamento ? 'Estudando agora' : 'Próxima'}</span>
+        <span>{meta.disciplina_nome || 'Sem disciplina'}</span>
+        <Situacao meta={meta} hoje={hoje} className="text-marca" />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <h3 className="break-words text-2xl font-bold leading-snug sm:text-[32px] sm:leading-snug">
+        <span className="grifo">{meta.titulo}</span>
+      </h3>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-mata-foreground/80">
+        {detalhes.map(d => <li key={d}>{d}</li>)}
+      </ul>
+      <div className="mt-7 flex flex-wrap items-center gap-2">
         <Button
-          size="sm"
-          variant={destaque ? 'primary' : 'outline'}
-          leftIcon={cronometroAtivo ? <ClockIcon className="h-4 w-4" /> : <PlayIcon className="h-4 w-4" />}
+          variant="marca"
+          leftIcon={emAndamento ? <ClockIcon className="h-5 w-5" /> : <PlayIcon className="h-5 w-5" weight="fill" />}
           onClick={iniciar}
-          aria-label={`${cronometroAtivo ? 'Continuar' : 'Iniciar'} ${meta.titulo}`}
+          aria-label={`${emAndamento ? 'Continuar' : 'Iniciar'} ${meta.titulo}`}
         >
-          {cronometroAtivo ? 'Continuar' : 'Iniciar'}
+          {emAndamento ? 'Continuar' : 'Iniciar'}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          leftIcon={<CheckIcon className="h-4 w-4" />}
-          onClick={() => openMetaModal(meta.id)}
-          aria-label={`Concluir ${meta.titulo}`}
-        >
+        <Button variant="ghost" className={`border border-mata-foreground/30 ${claro}`} leftIcon={<CheckIcon className="h-5 w-5" />} onClick={concluir} aria-label={`Concluir ${meta.titulo}`}>
           Concluir
         </Button>
-        <Button size="sm" variant="ghost" onClick={onEditar} aria-label={`Editar ${meta.titulo}`}>
-          <EditIcon className="h-4 w-4" />
+        <Button variant="ghost" className={`!px-3 ${claro}`} onClick={onEditar} aria-label={`Editar ${meta.titulo}`}>
+          <EditIcon className="h-5 w-5" />
         </Button>
+      </div>
+    </div>
+  );
+};
+
+const LinhaMeta: React.FC<ItemMetaProps> = ({ meta, hoje, onEditar }) => {
+  const { emAndamento, iniciar, concluir, detalhes } = useMeta(meta);
+  const acao = 'flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+  return (
+    <li className="flex items-center gap-3 py-3.5 sm:gap-4">
+      <button
+        type="button"
+        onClick={concluir}
+        aria-label={`Concluir ${meta.titulo}`}
+        title="Concluir"
+        className="group flex h-10 w-10 shrink-0 items-center justify-center"
+      >
+        <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-muted-foreground/50 transition-colors group-hover:border-primary group-hover:bg-primary">
+          <CheckIcon className="h-3.5 w-3.5 text-transparent group-hover:text-primary-foreground" weight="bold" />
+        </span>
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="break-words font-semibold leading-snug">{meta.titulo}</p>
+        <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+          <Situacao meta={meta} hoje={hoje} className="font-medium text-destructive" />
+          <span>{meta.disciplina_nome || 'Sem disciplina'}</span>
+          {detalhes.map(d => <span key={d}>{d}</span>)}
+        </p>
+      </div>
+      <div className="flex shrink-0">
+        <button type="button" className={acao} onClick={onEditar} aria-label={`Editar ${meta.titulo}`} title="Editar">
+          <EditIcon className="h-5 w-5" />
+        </button>
+        <button type="button" className={acao} onClick={iniciar} aria-label={`${emAndamento ? 'Continuar' : 'Iniciar'} ${meta.titulo}`} title={emAndamento ? 'Continuar' : 'Iniciar'}>
+          {emAndamento ? <ClockIcon className="h-5 w-5" /> : <PlayIcon className="h-5 w-5" weight="fill" />}
+        </button>
       </div>
     </li>
   );
@@ -225,84 +271,91 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
   const carregando = store.loading && metas.length === 0;
   const capacidade = minutosPorDia?.[getDiaSemana(hoje)] ?? 0;
 
+  const [atual, ...restante] = deHoje;
+
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
-            <TargetIcon className="h-4 w-4" />
-            Metas do dia
-          </CardDescription>
-          <CardTitle className="mt-1">
-            {total ? `${concluidas.length} de ${total} concluídas` : 'Sua fila de hoje'}
-          </CardTitle>
+    <>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-xl font-semibold">Metas do dia</h2>
+          {total > 0 && (
+            <div className="mt-1.5 flex items-center gap-3">
+              <span className="shrink-0 text-[15px] text-muted-foreground">{concluidas.length} de {total} concluídas</span>
+              <div className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-border">
+                <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
+              </div>
+            </div>
+          )}
         </div>
-        <Button size="sm" variant="outline" disabled={carregando || erro} leftIcon={<ClockIcon className="h-4 w-4" />} onClick={() => setHorasAbertas(true)}>
+        <Button size="sm" variant="ghost" disabled={carregando || erro} leftIcon={<ClockIcon className="h-4 w-4" />} onClick={() => setHorasAbertas(true)}>
           {precisaHoras || !minutosPorDia ? 'Minutos por dia' : capacidade ? `Hoje: ${formatarMinutos(capacidade)}` : 'Hoje: folga'}
         </Button>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {total > 0 && <Progress value={percentual} />}
+      </div>
 
-        {erro ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-4">
-            <p className="text-sm text-muted-foreground">Não foi possível carregar as metas do dia.</p>
-            <Button size="sm" variant="outline" onClick={() => carregar(studyPlanId)}>Tentar de novo</Button>
-          </div>
-        ) : carregando ? (
-          <div className="space-y-3" aria-label="Carregando metas">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
-          </div>
-        ) : (
-          <>
-            {precisaHoras && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-                <p className="text-sm text-foreground">
-                  Informe quantos minutos você estuda em cada dia para a fila ser planejada.
-                </p>
-                <Button size="sm" onClick={() => setHorasAbertas(true)}>Definir horas</Button>
-              </div>
-            )}
-            {deHoje.length > 0 && (
-              <ul className="space-y-3">
-                {deHoje.map((meta, i) => (
-                  <LinhaMeta key={meta.id} meta={meta} hoje={hoje} destaque={i === 0} onEditar={() => setEditando(meta)} />
-                ))}
-              </ul>
-            )}
-            {deHoje.length === 0 && (
-              <p className="text-sm text-muted-foreground">
-                {concluidas.length > 0 ? 'Tudo concluído por hoje.' : 'Nenhuma meta para hoje.'}{' '}
+      {erro ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
+          <p>Não foi possível carregar as metas do dia.</p>
+          <Button size="sm" variant="outline" onClick={() => carregar(studyPlanId)}>Tentar de novo</Button>
+        </div>
+      ) : carregando ? (
+        <div className="space-y-3" aria-label="Carregando metas">
+          <Skeleton className="h-56 w-full rounded-3xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {precisaHoras && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent p-5 text-accent-foreground">
+              <p className="min-w-52 flex-1">Informe quantos minutos você estuda em cada dia para a fila ser planejada.</p>
+              <Button size="sm" onClick={() => setHorasAbertas(true)}>Definir horas</Button>
+            </div>
+          )}
+          {atual ? (
+            <MetaAtual key={atual.id} meta={atual} hoje={hoje} onEditar={() => setEditando(atual)} />
+          ) : (
+            <div className="rounded-3xl bg-mata p-6 text-mata-foreground sm:p-8">
+              <p className="font-display text-2xl font-bold">{concluidas.length > 0 ? 'Tudo concluído por hoje' : 'Nenhuma meta para hoje'}</p>
+              <p className="mt-2 text-mata-foreground/80">
                 {proximaData
                   ? `A próxima é em ${formatarData(proximaData)}.`
-                  : 'Monte sua trilha no Planejamento para gerar novas metas.'}
+                  : 'Monte sua trilha da semana para gerar novas metas.'}
               </p>
-            )}
-            {concluidas.length > 0 && (
-              <ul className="divide-y divide-border border-t border-border" aria-label="Concluídas hoje">
-                {concluidas.map(meta => (
-                  <li key={meta.id} className="flex items-center gap-3 py-2">
-                    <CheckIcon className="h-4 w-4 shrink-0 text-emerald-500" />
-                    <span className="min-w-0 flex-1 text-sm text-muted-foreground break-words">{meta.titulo}</span>
-                    <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => desfazerConclusao(meta.id)} aria-label={`Desfazer ${meta.titulo}`}>
-                      Desfazer
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </CardContent>
+            </div>
+          )}
+          {(restante.length > 0 || concluidas.length > 0) && (
+            <div className="rounded-2xl border border-border bg-card px-3 py-1 sm:px-5">
+              {restante.length > 0 && (
+                <ul className="divide-y divide-border" aria-label="Depois">
+                  {restante.map(meta => <LinhaMeta key={meta.id} meta={meta} hoje={hoje} onEditar={() => setEditando(meta)} />)}
+                </ul>
+              )}
+              {concluidas.length > 0 && (
+                <ul className={`divide-y divide-border ${restante.length ? 'border-t border-border' : ''}`} aria-label="Concluídas hoje">
+                  {concluidas.map(meta => (
+                    <li key={meta.id} className="flex items-center gap-3 py-2 sm:gap-4">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center text-success">
+                        <CheckCircle2Icon className="h-6 w-6" weight="fill" />
+                      </span>
+                      <span className="min-w-0 flex-1 break-words text-muted-foreground line-through">{meta.titulo}</span>
+                      <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => desfazerConclusao(meta.id)} aria-label={`Desfazer ${meta.titulo}`}>
+                        Desfazer
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
-      <Modal isOpen={horasAbertas} onClose={() => setHorasAbertas(false)} size="md" className="!bg-background">
+      <Modal isOpen={horasAbertas} onClose={() => setHorasAbertas(false)} size="md">
         {horasAbertas && <HorasModal onClose={() => setHorasAbertas(false)} />}
       </Modal>
-      <Modal isOpen={!!editando} onClose={() => setEditando(null)} size="sm" className="!bg-background">
+      <Modal isOpen={!!editando} onClose={() => setEditando(null)} size="sm">
         {editando && <EditarModal key={editando.id} meta={editando} onClose={() => setEditando(null)} />}
       </Modal>
-    </Card>
+    </>
   );
 };
 
@@ -316,15 +369,9 @@ const FilaMetas: React.FC = () => {
     <section>
       {bloqueado ? (
         <PremiumFeatureWrapper isLocked requiredPlan="premium" feature="Transforme sua trilha em uma fila de metas do dia">
-          <Card>
-            <CardHeader>
-              <CardTitle>Metas do dia</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-20 w-full" />
-            </CardContent>
-          </Card>
+          <h2 className="mb-3 text-xl font-semibold">Metas do dia</h2>
+          <Skeleton className="mb-3 h-56 w-full rounded-3xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
         </PremiumFeatureWrapper>
       ) : (
         <Fila studyPlanId={editalId} />

@@ -23,11 +23,11 @@ const EditalSelector: React.FC<{ className?: string }> = ({ className }) => {
     return (
       <button
         onClick={handleCreateFirst}
-        className={`w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed border-primary/50 bg-primary/10 py-2.5 px-4 text-sm font-semibold text-primary hover:bg-primary/20 hover:border-primary transition-colors ${className || ''}`}
+        className={`w-full flex items-center justify-center gap-2 h-10 rounded-lg bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20  transition-colors ${className || ''}`}
         data-tutorial="edital-selector"
       >
         <PlusIcon className="w-4 h-4" />
-        Criar primeiro plano de estudos
+        <span className="truncate">Criar primeiro edital</span>
       </button>
     );
   }
@@ -36,8 +36,9 @@ const EditalSelector: React.FC<{ className?: string }> = ({ className }) => {
     <div data-tutorial="edital-selector" className={`relative ${className || ''}`}>
       <select
         value={editalAtivo?.id || ''}
+        aria-label="Edital ativo"
         onChange={handleSelect}
-        className="w-full appearance-none rounded-md border border-border bg-background py-2 pl-3 pr-8 text-sm font-semibold text-foreground shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+        className="w-full appearance-none h-10 truncate rounded-lg border border-border bg-card pl-3 pr-8 text-[15px] font-medium text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
       >
         {editais.map(edital => (
           <option key={edital.id} value={edital.id}>

@@ -135,7 +135,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
         <AnimatePresence mode="wait">
             {isOpen && (
                 <motion.div
-                    className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+                    className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-4 overflow-y-auto"
                     initial="hidden"
                     animate="visible"
                     exit="hidden"
@@ -144,7 +144,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                 >
                     {/* Overlay backdrop */}
                     <motion.div
-                        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                        className="absolute inset-0 bg-[#06140f]/60"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -158,8 +158,8 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                         tabIndex={-1}
                         className={`
               relative w-full ${sizeClasses[size]}
-              bg-card rounded-2xl border border-border shadow-2xl
-              my-auto max-h-[95vh] flex flex-col
+              bg-card rounded-t-3xl sm:rounded-2xl border border-border shadow-2xl
+              max-h-[92dvh] sm:my-auto flex flex-col
               focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
               ${className}
             `}
@@ -195,7 +195,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     showCloseButton = true,
     className = '',
 }) => (
-    <header className={`p-4 sm:p-6 border-b border-border flex items-center justify-between ${className}`}>
+    <header className={`px-5 pt-5 pb-3 sm:px-6 sm:pt-6 flex items-center justify-between ${className}`}>
         <div className="flex items-center gap-3 min-w-0 flex-1">
             {children}
         </div>
@@ -220,7 +220,7 @@ export const ModalBody: React.FC<ModalBodyProps> = ({
     children,
     className = '',
 }) => (
-    <div className={`p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 ${className}`}>
+    <div className={`px-5 py-4 sm:px-6 overflow-y-auto flex-1 min-h-0 ${className}`}>
         {children}
     </div>
 );
@@ -234,7 +234,7 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
     children,
     className = '',
 }) => (
-    <footer className={`p-4 sm:p-6 bg-muted/30 border-t border-border flex items-center justify-end gap-3 ${className}`}>
+    <footer className={`px-5 py-4 sm:px-6 border-t border-border flex items-center justify-end gap-3 ${className}`}>
         {children}
     </footer>
 );

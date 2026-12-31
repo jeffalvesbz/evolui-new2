@@ -3,10 +3,10 @@ import React from 'react';
 // Variantes de estilo do card
 const cardVariants = {
   default: 'bg-card border-border',
-  glass: 'bg-card/60 backdrop-blur-xl border-border',
+  glass: 'bg-card border-border',
   bordered: 'bg-card border-border border-2',
   elevated: 'bg-card border-border shadow-lg',
-  muted: 'bg-muted/30 border-border',
+  muted: 'bg-muted border-transparent',
 };
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -62,10 +62,10 @@ const Card: React.FC<CardProps> & {
     return (
       <div
         className={`
-        rounded-xl border shadow-sm text-card-foreground
+        rounded-2xl border text-card-foreground
         ${cardVariants[variant]}
         ${paddingSizes[padding]}
-        ${hoverable ? 'transition-all hover:border-primary/60 hover:shadow-md cursor-pointer' : ''}
+        ${hoverable ? 'transition-all hover:border-primary cursor-pointer' : ''}
         ${className}
       `.trim().replace(/\s+/g, ' ')}
         {...props}
@@ -158,7 +158,7 @@ const CardTitle: React.FC<CardTitleProps> = ({
   ...props
 }) => (
   <h3
-    className={`text-lg font-semibold leading-none tracking-tight ${className}`.trim()}
+    className={`font-display text-lg font-semibold leading-tight ${className}`.trim()}
     {...props}
   >
     {children}

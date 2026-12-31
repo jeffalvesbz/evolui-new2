@@ -59,12 +59,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           type={type}
           className={`
-            flex h-10 w-full rounded-lg border bg-input px-3 py-2 text-sm text-foreground
-            ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium
+            flex h-11 w-full rounded-lg border bg-input px-3.5 py-2 text-[15px] text-foreground
+            focus-visible:ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium
             placeholder:text-muted-foreground
             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
             disabled:cursor-not-allowed disabled:opacity-50
-            ${hasError ? 'border-red-500' : 'border-border'}
+            ${hasError ? 'border-destructive' : 'border-border'}
             ${className}
           `.trim().replace(/\s+/g, ' ')}
           {...props}
@@ -77,10 +77,10 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-sm font-medium text-muted-foreground"
+            className="text-sm font-medium text-foreground"
           >
             {label}
-            {required && <span className="text-red-400 ml-0.5">*</span>}
+            {required && <span className="text-destructive ml-0.5">*</span>}
           </label>
         )}
 
@@ -96,13 +96,13 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             type={type}
             className={`
-              w-full h-10 bg-input border rounded-lg px-3 py-2 text-sm text-foreground
+              w-full h-11 bg-input border rounded-lg px-3.5 py-2 text-[15px] text-foreground
               placeholder:text-muted-foreground
               focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary
               disabled:cursor-not-allowed disabled:opacity-50
               ${leftIcon ? 'pl-10' : ''}
               ${rightIcon ? 'pr-10' : ''}
-              ${hasError ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500' : 'border-border'}
+              ${hasError ? 'border-destructive focus:ring-destructive/50 focus:border-destructive' : 'border-border'}
               ${className}
             `.trim().replace(/\s+/g, ' ')}
             aria-invalid={hasError}
@@ -118,7 +118,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error && (
-          <p id={`${inputId}-error`} className="text-xs text-red-500">
+          <p id={`${inputId}-error`} className="text-xs text-destructive">
             {error}
           </p>
         )}

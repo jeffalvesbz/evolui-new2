@@ -11,7 +11,7 @@ const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ theme, toggleTheme }) => 
   return (
     <button
       onClick={toggleTheme}
-      className="p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+      className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
       aria-label="Alternar tema"
     >
       {theme === 'light' ? (

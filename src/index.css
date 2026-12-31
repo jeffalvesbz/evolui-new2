@@ -2,47 +2,60 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens do tema. Para trocar a cor da marca, mude --color-primary nos dois temas. */
-:root {
-  color-scheme: dark;
-  --color-primary: #9587f7;
-  --color-primary-foreground: #12101f;
-  --color-primary-dark: #7d6eea;
-  --color-secondary: #56b8a8;
-  --color-secondary-foreground: #0b1917;
-  --color-background: #101114;
-  --color-foreground: #ededf0;
-  --color-card: #17191d;
-  --color-card-foreground: #ededf0;
-  --color-muted: #262930;
-  --color-muted-foreground: #a0a4ae;
-  --color-accent: #242236;
-  --color-accent-foreground: #c3baff;
-  --color-border: #2a2d34;
-  --color-input: #1d2025;
-  --color-success: #4cb782;
-  --color-destructive: #ef6a6a;
-}
-
+/*
+  Identidade: "verde-mata + marca-texto".
+  --color-mata  = verde escuro da navegação e do painel de foco
+  --color-marca = amarelo de marca-texto, reservado para o que deve ser feito agora
+*/
+:root,
 .light {
   color-scheme: light;
-  --color-primary: #5a48cf;
+  --color-mata: #123c32;
+  --color-mata-foreground: #eaf3ef;
+  --color-marca: #ffd83d;
+  --color-marca-foreground: #1d2a1f;
+  --color-primary: #17594a;
   --color-primary-foreground: #ffffff;
-  --color-primary-dark: #4938b3;
-  --color-secondary: #0f766e;
+  --color-primary-dark: #0f4437;
+  --color-secondary: #2c6db3;
   --color-secondary-foreground: #ffffff;
-  --color-background: #f6f6f4;
-  --color-foreground: #1b1c20;
+  --color-background: #edf2f0;
+  --color-foreground: #14231e;
   --color-card: #ffffff;
-  --color-card-foreground: #1b1c20;
-  --color-muted: #ececea;
-  --color-muted-foreground: #62656d;
-  --color-accent: #eeebfd;
-  --color-accent-foreground: #41319f;
-  --color-border: #e1e1dd;
+  --color-card-foreground: #14231e;
+  --color-muted: #e3eae7;
+  --color-muted-foreground: #53665f;
+  --color-accent: #fff3bf;
+  --color-accent-foreground: #4a3b00;
+  --color-border: #d5dfdb;
   --color-input: #ffffff;
-  --color-success: #1f7a4d;
-  --color-destructive: #c93636;
+  --color-success: #1d7a50;
+  --color-destructive: #c2372e;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-mata: #14392f;
+  --color-mata-foreground: #e6f0ec;
+  --color-marca: #ffd83d;
+  --color-marca-foreground: #1d2a1f;
+  --color-primary: #7fd0b4;
+  --color-primary-foreground: #0a211b;
+  --color-primary-dark: #62b99b;
+  --color-secondary: #7fb2ea;
+  --color-secondary-foreground: #0a1b2c;
+  --color-background: #101a17;
+  --color-foreground: #e8efec;
+  --color-card: #172420;
+  --color-card-foreground: #e8efec;
+  --color-muted: #22332e;
+  --color-muted-foreground: #9db1a9;
+  --color-accent: #3a3513;
+  --color-accent-foreground: #ffe680;
+  --color-border: #293c36;
+  --color-input: #132019;
+  --color-success: #5cc492;
+  --color-destructive: #f08077;
 }
 
 @layer base {
@@ -52,7 +65,8 @@
   }
 
   h1, h2, h3, h4 {
-    letter-spacing: -0.015em;
+    font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
@@ -66,6 +80,17 @@
 }
 
 @layer components {
+  /* Traço de marca-texto atrás das palavras */
+  .grifo {
+    background: linear-gradient(transparent 12%, var(--color-marca) 12%, var(--color-marca) 90%, transparent 90%);
+    color: var(--color-marca-foreground);
+    padding: 0 0.18em;
+    margin: 0 -0.08em;
+    border-radius: 0.18em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
   .glass-card {
     @apply rounded-2xl border border-border bg-card;
   }

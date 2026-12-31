@@ -3,11 +3,8 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Sidebar from './components/Sidebar';
 import { useNavigation } from './hooks/useNavigation';
-import PlaceholderView from './components/PlaceholderView';
-import ThemeSwitcher from './components/ThemeSwitcher';
 import { AppRoutes } from './routes';
-import Breadcrumb from './components/Breadcrumb';
-import { BellIcon, PlusCircleIcon, PlayCircleIcon, SettingsIcon, LandmarkIcon, CheckCircle2Icon } from './components/icons';
+
 import { Theme, User } from './types';
 import { useEstudosStore } from './stores/useEstudosStore';
 import { Toaster, toast } from './components/Sonner';
@@ -26,8 +23,9 @@ import { usePlanejamento } from './stores/usePlanejamento';
 import { useAuthStore } from './stores/useAuthStore';
 import { useSubscriptionStore } from './stores/useSubscriptionStore';
 import { useFriendsStore } from './stores/useFriendsStore';
-import MobileHeader from './components/MobileHeader';
-import QuickStartTimerButton from './components/QuickStartTimerButton';
+import Cabecalho from './components/Cabecalho';
+import { Marca } from './components/Marca';
+import MobileNav from './components/MobileNav';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { BreadcrumbProvider } from './contexts/BreadcrumbContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -82,7 +80,6 @@ const ConfirmarAgendarRevisoesModal = safeLazy(() => import('./components/Confir
 const CronometroInteligente = safeLazy(() => import('./components/CronometroInteligente'));
 const CommandPalette = safeLazy(() => import('./components/CommandPalette'));
 const KeyboardShortcutsHelp = safeLazy(() => import('./components/KeyboardShortcutsHelp'));
-const NotificationsPanel = safeLazy(() => import('./components/NotificationsPanel'));
 
 // Hook para buscar dados dos stores quando o edital ativo muda
 const useEditalDataSync = () => {
@@ -141,95 +138,11 @@ const useSubscriptionDataSync = () => {
 }
 
 
-const Header: React.FC<{ theme: Theme; toggleTheme: () => void; activeView: string; setActiveView: (view: string) => void; }> = ({ theme, toggleTheme, activeView, setActiveView }) => {
-  const openEstudoModal = useEstudosStore(state => state.iniciarSessaoInteligente);
-  const user = useAuthStore(state => state.user);
-  const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
-  const { revisoes } = useRevisoesStore();
-  const { goalMinutes } = useDailyGoalStore();
-  const { sessoes } = useEstudosStore();
-  const { editalAtivo } = useEditalStore();
-
-  // Calcular se há notificações para mostrar o indicador
-  const hasNotifications = React.useMemo(() => {
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    const hojeISO = getLocalDateISO(hoje);
-
-    // Revisões pendentes ou atrasadas
-    const revisoesPendentes = revisoes.filter(r => {
-      const dataPrevista = new Date(r.data_prevista);
-      dataPrevista.setHours(0, 0, 0, 0);
-      return (r.status === 'pendente' || r.status === 'atrasada') && dataPrevista <= hoje;
-    });
-
-    if (revisoesPendentes.length > 0) return true;
-
-    // Meta diária não atingida
-    const sessoesDeHoje = sessoes.filter(s => s.data_estudo === hojeISO);
-    const tempoTotalSegundos = sessoesDeHoje.reduce((acc, s) => acc + s.tempo_estudado, 0);
-    const tempoTotalMinutos = Math.round(tempoTotalSegundos / 60);
-    const metaPercentual = goalMinutes > 0 ? Math.round((tempoTotalMinutos / goalMinutes) * 100) : 0;
-
-    if (metaPercentual < 50 || tempoTotalMinutos === 0) return true;
-
-    // Sem edital ativo
-    if (!editalAtivo) return true;
-
-    return false;
-  }, [revisoes, goalMinutes, sessoes, editalAtivo]);
-
-  return (
-    <>
-      <header data-tutorial="header" className="sticky top-0 z-30 hidden lg:flex items-center justify-between h-[73px] px-6 border-b border-border bg-card flex-shrink-0">
-        <Breadcrumb activeView={activeView} setActiveView={setActiveView} />
-        <div className="flex items-center gap-2">
-          <button onClick={openEstudoModal} className="h-9 px-4 flex items-center gap-2 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-muted transition-colors">
-            <PlusCircleIcon className="w-4 h-4" />
-            Registrar estudo
-          </button>
-
-          <button
-            onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-            className="relative h-9 w-9 flex items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground hover:bg-foreground/10 transition-colors"
-            aria-label="Notificações"
-          >
-            <BellIcon className="w-5 h-5" />
-            {hasNotifications && (
-              <>
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-card"></span>
-              </>
-            )}
-          </button>
-
-          <ThemeSwitcher theme={theme} toggleTheme={toggleTheme} />
-
-          {user && (
-            <div className="flex items-center gap-3 pl-2">
-              <div className="text-right">
-                <p className="text-sm font-medium text-foreground">{user.name.split(' ')[0]}</p>
-              </div>
-              <div className="w-9 h-9 bg-accent text-accent-foreground flex items-center justify-center rounded-full font-semibold text-sm">
-                {user.name.charAt(0)}
-              </div>
-            </div>
-          )}
-        </div>
-      </header>
-      <Suspense fallback={null}>
-        <NotificationsPanel
-          isOpen={isNotificationsOpen}
-          onClose={() => setIsNotificationsOpen(false)}
-          setActiveView={setActiveView}
-        />
-      </Suspense>
-    </>
-  );
-};
-
+// Chave nova: a antiga gravava 'dark' para todos, mesmo sem escolha da pessoa
+const CHAVE_TEMA = 'eleva-tema';
 
 const App: React.FC = () => {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>(() => localStorage.getItem(CHAVE_TEMA) === 'dark' ? 'dark' : 'light');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     // Carregar estado do localStorage
@@ -330,15 +243,8 @@ const App: React.FC = () => {
   useSubscriptionDataSync();
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') as Theme | null;
-    if (savedTheme) {
-      setTheme(savedTheme);
-    }
-  }, []);
-
-  useEffect(() => {
     document.documentElement.className = theme;
-    localStorage.setItem('theme', theme);
+    localStorage.setItem(CHAVE_TEMA, theme);
   }, [theme]);
 
   // Persistir estado da sidebar colapsada
@@ -381,9 +287,8 @@ const App: React.FC = () => {
   if (isAppLoading) {
     return (
       <div className="w-full h-screen flex flex-col items-center justify-center bg-background text-foreground">
-        <LandmarkIcon className="w-16 h-16 text-primary animate-pulse mb-4" />
-        <h2 className="text-2xl font-bold">Carregando seus dados...</h2>
-        <p className="text-muted-foreground">Aguarde um momento.</p>
+        <Marca className="mb-3" />
+        <p className="text-muted-foreground">Carregando seus estudos…</p>
       </div>
     );
   }
@@ -395,7 +300,7 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <BreadcrumbProvider>
-        <div className="flex h-screen bg-background text-foreground font-sans dark overflow-hidden">
+        <div className="flex h-dvh bg-background text-foreground font-sans overflow-hidden">
           <Toaster />
 
           {/* Lazy-loaded modals wrapped in Suspense */}
@@ -430,29 +335,25 @@ const App: React.FC = () => {
             onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
           />
 
-          <div className="flex-1 flex flex-col min-w-0 relative">
-            <div className="absolute left-0 right-0 top-0 min-h-[40px] px-4 py-2 bg-accent flex items-center justify-center text-xs sm:text-sm font-medium text-accent-foreground z-20">
-              <span className="text-center truncate max-w-full">
-                {editalAtivo ? `Plano ativo: ${editalAtivo.nome}` : 'Nenhum plano de estudo selecionado'}
-              </span>
-            </div>
-            <div className="flex-1 flex flex-col pt-[40px] min-h-0">
-              <Header theme={theme} toggleTheme={toggleTheme} activeView={currentView} setActiveView={setActiveView} />
-              <MobileHeader onOpenSidebar={() => setIsSidebarOpen(true)} theme={theme} toggleTheme={toggleTheme} />
-
-              <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 relative min-h-0">
-                <div className="max-w-7xl mx-auto w-full">
-                  <ErrorBoundary>
-                    <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
-                  </ErrorBoundary>
-                </div>
-
-                <QuickStartTimerButton />
-                <Suspense fallback={null}>
-                  <CronometroInteligente />
-                </Suspense>
-              </main>
-            </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Cabecalho
+              theme={theme}
+              toggleTheme={toggleTheme}
+              activeView={currentView}
+              setActiveView={setActiveView}
+              onAbrirBusca={() => setIsCommandPaletteOpen(true)}
+            />
+            <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+              <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-8 lg:py-8">
+                <ErrorBoundary>
+                  <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
+                </ErrorBoundary>
+              </div>
+              <Suspense fallback={null}>
+                <CronometroInteligente />
+              </Suspense>
+            </main>
+            <MobileNav activeView={currentView} setActiveView={setActiveView} onOpenMenu={() => setIsSidebarOpen(true)} />
           </div>
         </div>
       </BreadcrumbProvider>

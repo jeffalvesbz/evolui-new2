@@ -113,7 +113,7 @@ const CronometroInteligente: React.FC = () => {
             return {
                 displayTime: formatTime(sessaoAtual.elapsedSeconds),
                 progress: 0, // No progress bar for regular cronometro
-                pomodoroStatusText: 'CRONÔMETRO EM ANDAMENTO',
+                pomodoroStatusText: 'Tempo contando',
             };
         }
 
@@ -125,9 +125,9 @@ const CronometroInteligente: React.FC = () => {
 
         let statusText = '';
         switch (sessaoAtual.pomodoroStage) {
-            case 'work': statusText = `FOCO #${sessaoAtual.pomodoroCycle + 1}`; break;
-            case 'short_break': statusText = 'PAUSA CURTA'; break;
-            case 'long_break': statusText = 'PAUSA LONGA'; break;
+            case 'work': statusText = `Foco ${sessaoAtual.pomodoroCycle + 1}`; break;
+            case 'short_break': statusText = 'Pausa curta'; break;
+            case 'long_break': statusText = 'Pausa longa'; break;
         }
 
         return { displayTime: display, progress: prog, pomodoroStatusText: statusText };
@@ -143,115 +143,102 @@ const CronometroInteligente: React.FC = () => {
 
     if (!sessaoAtual) return null;
 
+    const rodando = sessaoAtual.status === 'running';
+    const pomodoro = sessaoAtual.mode === 'pomodoro';
+    const claro = 'transition-colors hover:bg-mata-foreground/10';
+
     if (isTimerMinimized) {
         return (
             <motion.div
-                initial={{ y: 100, opacity: 0 }}
+                initial={{ y: 60, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: 100, opacity: 0 }}
-                className="fixed bottom-6 right-6 z-50 flex items-center gap-3 h-14 px-4 rounded-full bg-secondary text-secondary-foreground shadow-lg shadow-secondary/40"
+                className="fixed bottom-20 right-4 z-50 flex h-14 items-center gap-1 rounded-2xl bg-mata px-2 text-mata-foreground shadow-xl lg:bottom-6 lg:right-6"
             >
-                <button onClick={sessaoAtual.status === 'running' ? pausarSessao : retomarSessao} className="p-2 -ml-2">
-                    {sessaoAtual.status === 'running' ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5" />}
+                <button type="button" onClick={rodando ? pausarSessao : retomarSessao} aria-label={rodando ? 'Pausar' : 'Retomar'} className="flex h-10 w-10 items-center justify-center rounded-xl bg-marca text-marca-foreground">
+                    {rodando ? <PauseIcon className="h-5 w-5" weight="fill" /> : <PlayIcon className="h-5 w-5" weight="fill" />}
                 </button>
-                <div className="flex flex-col items-center">
-                    <span className="text-xs font-bold -mb-1 uppercase">{pomodoroStatusText}</span>
-                    <span className="font-mono text-2xl font-semibold">{displayTime}</span>
-                </div>
-                <button onClick={toggleTimerMinimized} className="p-2">
-                    <ExpandIcon className="w-5 h-5" />
+                <button type="button" onClick={toggleTimerMinimized} aria-label="Abrir cronômetro" className={`rounded-xl px-3 text-left ${claro}`}>
+                    <span className="block max-w-40 truncate text-xs text-mata-foreground/75">{sessaoAtual.topico.nome}</span>
+                    <span className="block font-display text-xl font-bold leading-tight tabular-nums">{displayTime}</span>
                 </button>
-                <button onClick={encerrarSessaoParaSalvar} className="p-2 -mr-2">
-                    <StopCircleIcon className="w-5 h-5" />
+                <button type="button" onClick={encerrarSessaoParaSalvar} aria-label="Encerrar e salvar" className={`flex h-10 w-10 items-center justify-center rounded-xl ${claro}`}>
+                    <StopCircleIcon className="h-6 w-6" />
                 </button>
             </motion.div>
         );
     }
 
     return (
-        <AnimatePresence>
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className={`fixed inset-0 bg-black/70 backdrop-blur-sm z-[90] flex items-center justify-center p-4 ${isSaveModalOpen ? 'opacity-30 pointer-events-none' : ''}`}
-            >
-                <motion.div
-                    initial={{ scale: 0.95, y: 20, opacity: 0 }}
-                    animate={{ scale: 1, y: 0, opacity: 1 }}
-                    exit={{ scale: 0.95, y: 20, opacity: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-2xl text-center relative"
-                >
-                    <button onClick={toggleTimerMinimized} className="absolute top-3 left-3 p-2 rounded-full hover:bg-muted transition-colors z-10" title="Minimizar painel">
-                        <MinimizeIcon className="w-5 h-5 text-muted-foreground" />
-                    </button>
+        <motion.div
+            role="region"
+            aria-label="Cronômetro"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
+            className={`fixed inset-0 z-[90] flex flex-col bg-mata text-mata-foreground ${isSaveModalOpen ? 'pointer-events-none' : ''}`}
+        >
+            <div className="flex items-center justify-between p-4 sm:p-6">
+                <button type="button" onClick={toggleTimerMinimized} className={`flex h-11 items-center gap-2 rounded-lg px-3 ${claro}`}>
+                    <MinimizeIcon className="h-5 w-5" />
+                    Minimizar
+                </button>
+                <button type="button" onClick={() => descartarSessao()} className={`flex h-11 items-center gap-2 rounded-lg px-3 ${claro}`}>
+                    <XIcon className="h-5 w-5" />
+                    Descartar
+                </button>
+            </div>
 
-                    <button onClick={() => descartarSessao()} className="absolute top-3 right-3 p-2 rounded-full hover:bg-muted transition-colors z-10">
-                        <XIcon className="w-5 h-5 text-muted-foreground" />
-                    </button>
-
-                    <div className="p-8">
-                        <div className="inline-flex items-center gap-2 bg-muted/50 text-muted-foreground px-3 py-1 rounded-full text-sm font-semibold mb-4">
-                            <ClockIcon className="w-4 h-4 text-primary" />
-                            CRONÔMETRO INTELIGENTE
-                        </div>
-
-                        <div className="bg-muted/30 p-1 rounded-lg inline-flex gap-1 mb-6">
-                            <button onClick={sessaoAtual.mode !== 'cronometro' ? alternarModoTimer : undefined} className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${sessaoAtual.mode === 'cronometro' ? 'bg-background shadow' : 'text-muted-foreground'}`}>
-                                Cronômetro
-                            </button>
-                            <button onClick={sessaoAtual.mode !== 'pomodoro' ? alternarModoTimer : undefined} className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-colors ${sessaoAtual.mode === 'pomodoro' ? 'bg-background shadow' : 'text-muted-foreground'}`}>
-                                🍅 Pomodoro
-                            </button>
-                        </div>
-
-                        {sessaoAtual.mode === 'pomodoro' && (
-                            <div className="w-full bg-muted/50 rounded-full h-2 mb-4">
-                                <div className={`h-2 rounded-full transition-all ${sessaoAtual.pomodoroStage === 'work' ? 'bg-primary' : 'bg-secondary'}`} style={{ width: `${progress}%` }}></div>
-                            </div>
-                        )}
-
-                        <p className="text-foreground/80 font-semibold mb-2">{sessaoAtual.mode === 'pomodoro' ? `${pomodoroStatusText} em: ${sessaoAtual.topico.nome}` : "CRONÔMETRO EM ANDAMENTO"}</p>
-                        <h1 className="text-7xl lg:text-8xl font-mono font-bold text-foreground tracking-tighter">
-                            {displayTime}
-                        </h1>
-                        <p className="text-muted-foreground mt-4 max-w-md mx-auto">
-                            {sessaoAtual.mode === 'pomodoro' ? 'Mantenha o foco. O tempo está passando.' : 'Comece, pause ou encerre quando quiser. As informações detalhadas ficam para depois.'}
-                        </p>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 text-center">
+                <h1 className="max-w-3xl break-words text-2xl font-bold leading-snug sm:text-3xl">
+                    <span className="grifo">{sessaoAtual.topico.nome}</span>
+                </h1>
+                <p role="timer" className="my-6 font-display text-[clamp(4rem,18vw,11rem)] font-bold leading-none tracking-tight tabular-nums">
+                    {displayTime}
+                </p>
+                <p className="h-6 text-mata-foreground/80">{!rodando ? 'Pausado' : pomodoro ? pomodoroStatusText : 'Tempo contando'}</p>
+                {pomodoro && (
+                    <div className="mt-4 h-2 w-full max-w-md overflow-hidden rounded-full bg-mata-foreground/15">
+                        <div className="h-full rounded-full bg-marca" style={{ width: `${progress}%` }} />
                     </div>
-
-                    <div className="bg-muted/30 p-6 rounded-b-2xl flex flex-col sm:flex-row items-center justify-center gap-4 relative">
-                        {sessaoAtual.mode === 'pomodoro' && (
-                            <div className="absolute top-4 left-4">
-                                <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="p-2 rounded-full text-muted-foreground hover:bg-background">
-                                    <SettingsIcon className="w-5 h-5" />
-                                </button>
-                                {isSettingsOpen && <PomodoroSettings />}
-                            </div>
-                        )}
-
-                        {sessaoAtual.mode === 'pomodoro' && sessaoAtual.pomodoroStage !== 'work' && (
-                            <button onClick={skipBreak} className="h-12 w-32 rounded-lg font-semibold text-sm transition-colors border border-border text-foreground hover:bg-muted">
-                                PULAR
-                            </button>
-                        )}
+                )}
+                <div className="mt-8 inline-flex rounded-xl bg-mata-foreground/10 p-1">
+                    {(['cronometro', 'pomodoro'] as const).map(modo => (
                         <button
-                            onClick={sessaoAtual.status === 'running' ? pausarSessao : retomarSessao}
-                            className={`h-12 w-48 rounded-lg font-semibold text-lg transition-colors ${sessaoAtual.status === 'running' ? 'bg-muted text-foreground hover:bg-muted/80' : 'bg-secondary text-secondary-foreground hover:bg-secondary/90'}`}
+                            key={modo}
+                            type="button"
+                            aria-pressed={sessaoAtual.mode === modo}
+                            onClick={sessaoAtual.mode !== modo ? alternarModoTimer : undefined}
+                            className={`h-10 rounded-lg px-4 text-[15px] ${sessaoAtual.mode === modo ? 'bg-mata-foreground font-semibold text-mata' : 'text-mata-foreground/80'}`}
                         >
-                            {sessaoAtual.status === 'running' ? 'PAUSAR' : 'RETOMAR'}
+                            {modo === 'cronometro' ? 'Cronômetro' : 'Pomodoro'}
                         </button>
-                        <button
-                            onClick={encerrarSessaoParaSalvar}
-                            className="h-12 w-48 rounded-lg bg-red-500/80 text-white font-semibold text-lg hover:bg-red-500 transition-colors"
-                        >
-                            ENCERRAR E SALVAR
+                    ))}
+                </div>
+            </div>
+
+            <div className="relative flex flex-wrap items-center justify-center gap-3 p-6 pb-10">
+                {pomodoro && (
+                    <div className="relative">
+                        <button type="button" onClick={() => setIsSettingsOpen(!isSettingsOpen)} aria-label="Ajustar pomodoro" className={`flex h-12 w-12 items-center justify-center rounded-xl ${claro}`}>
+                            <SettingsIcon className="h-6 w-6" />
                         </button>
+                        {isSettingsOpen && <PomodoroSettings />}
                     </div>
-                </motion.div>
-            </motion.div>
-        </AnimatePresence>
+                )}
+                {pomodoro && sessaoAtual.pomodoroStage !== 'work' && (
+                    <button type="button" onClick={skipBreak} className={`h-12 rounded-xl border border-mata-foreground/30 px-6 font-semibold ${claro}`}>
+                        Pular pausa
+                    </button>
+                )}
+                <button type="button" onClick={rodando ? pausarSessao : retomarSessao} className={`flex h-12 items-center gap-2 rounded-xl border border-mata-foreground/30 px-6 font-semibold ${claro}`}>
+                    {rodando ? <PauseIcon className="h-5 w-5" weight="fill" /> : <PlayIcon className="h-5 w-5" weight="fill" />}
+                    {rodando ? 'Pausar' : 'Retomar'}
+                </button>
+                <button type="button" onClick={encerrarSessaoParaSalvar} className="h-12 rounded-xl bg-marca px-6 font-semibold text-marca-foreground">
+                    Encerrar e salvar
+                </button>
+            </div>
+        </motion.div>
     );
 };
 

@@ -77,8 +77,8 @@ const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta,
         onChange={() => { setDecisao(valor); setErro(''); }}
       />
       <span>
-        <span className="block text-sm font-semibold text-foreground">{titulo}</span>
-        <span className="block text-xs text-muted-foreground">{descricao}</span>
+        <span className="block font-semibold text-foreground">{titulo}</span>
+        <span className="block text-sm text-muted-foreground">{descricao}</span>
       </span>
     </label>
   );
@@ -87,7 +87,7 @@ const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta,
     <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
       <Modal.Header onClose={onClose}>
         <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {[meta.disciplina_nome, MODALIDADE_LABEL[meta.modalidade]].filter(Boolean).join(' · ')}
           </p>
           <h2 className="text-lg font-bold text-foreground break-words">{meta.titulo}</h2>
@@ -129,7 +129,7 @@ const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta,
 
         {estudo && (
           <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium text-muted-foreground">Como ficou este assunto?</legend>
+            <legend className="mb-2 font-medium text-foreground">Como ficou este assunto?</legend>
             {opcao('terminei', 'Terminei o assunto', 'Cancela os estudos pendentes dele e agenda revisões. Exercícios e revisões continuam.')}
             {opcao('mais_tempo', 'Quero mais tempo', 'Cria uma meta extra no próximo espaço livre.')}
             {decisao === 'mais_tempo' && (
@@ -138,7 +138,7 @@ const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta,
           </fieldset>
         )}
 
-        {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
+        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       </Modal.Body>
       <Modal.Footer>
         <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -164,7 +164,7 @@ const ConcluirMetaModal: React.FC = () => {
   }, [naoEncontrada, metaEmConclusaoId, closeMetaModal, openSaveModal]);
 
   return (
-    <Modal isOpen={!!meta} onClose={closeMetaModal} size="md" className="!bg-background">
+    <Modal isOpen={!!meta} onClose={closeMetaModal} size="md">
       {meta && <Formulario key={meta.id} meta={meta} onClose={closeMetaModal} />}
     </Modal>
   );

@@ -6,7 +6,7 @@ const cor = (nome) =>
 const nomes = [
   'primary', 'primary-foreground', 'primary-dark', 'secondary', 'secondary-foreground',
   'background', 'foreground', 'card', 'card-foreground', 'muted', 'muted-foreground',
-  'accent', 'accent-foreground', 'border', 'input', 'success', 'destructive',
+  'accent', 'accent-foreground', 'border', 'input', 'success', 'destructive', 'mata', 'mata-foreground', 'marca', 'marca-foreground',
 ];
 
 /** @type {import('tailwindcss').Config} */
@@ -23,10 +23,11 @@ module.exports = {
     extend: {
       colors: Object.fromEntries(nomes.map((nome) => [nome, cor(nome)])),
       fontFamily: {
-        sans: ['"Geist Variable"', 'system-ui', 'sans-serif'],
-        display: ['"Geist Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Hanken Grotesk Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
         mono: ['"Geist Mono Variable"', 'ui-monospace', 'monospace'],
       },
+      borderRadius: { md: '8px', lg: '10px', xl: '14px', '2xl': '20px', '3xl': '28px' },
       boxShadow: {
         sm: '0 1px 2px rgb(0 0 0 / 0.05)',
         DEFAULT: '0 1px 2px rgb(0 0 0 / 0.06)',

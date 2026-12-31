@@ -1,1091 +1,318 @@
-
-import React, { useEffect, useState, useMemo } from 'react';
-import { ResponsiveContainer, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, Bar } from 'recharts';
-// FIX: Changed date-fns imports to named imports to resolve module export errors.
-import { startOfWeek, endOfWeek, isWithinInterval, eachDayOfInterval, format, isSameDay, startOfDay, isBefore } from 'date-fns';
+import React, { useMemo, useState } from 'react';
+import { addDays, differenceInCalendarDays, format, startOfWeek } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { useIsMobile } from '../hooks/useIsMobile';
-import {
-  ClockIcon as Clock3,
-  TargetIcon as Target,
-  FlameIcon as Flame,
-  BarChart3Icon as BarChart3,
-  BookOpenIcon,
-  PlayIcon as Play,
-  BookOpenCheckIcon,
-  CalendarClockIcon,
-  ActivityIcon,
-  RefreshCwIcon,
-  WifiIcon,
-  WifiOffIcon,
-  EditIcon,
-  PlusIcon,
-} from './icons';
-
-import EditalSelector from './EditalSelector';
-import {
-  Card, CardContent, CardHeader, CardTitle, CardDescription,
-  Button,
-  Progress,
-  SectionHeader,
-} from '../lib/dashboardMocks';
-import { useEstudosStore } from '../stores/useEstudosStore';
-import { useEditalStore } from '../stores/useEditalStore';
-import { useDisciplinasStore } from '../stores/useDisciplinasStore';
-import { useRevisoesStore } from '../stores/useRevisoesStore';
-import { useCadernoErrosStore } from '../stores/useCadernoErrosStore';
-import { useDailyGoalStore } from '../stores/useDailyGoalStore';
-import { useModalStore } from '../stores/useModalStore';
-import { useAuthStore } from '../stores/useAuthStore';
-import { useSubscriptionStore } from '../stores/useSubscriptionStore';
-import AcoesRecomendadas from './AcoesRecomendadas';
-import FilaMetas from './FilaMetas';
-import { mensagensDiarias } from '../data/motivacoes';
-import { gerarMensagemMotivacionalIA } from '../services/geminiService';
-import { useUnifiedStreak } from '../utils/unifiedStreakCalculator';
-import { subDays, differenceInDays } from 'date-fns';
-import PremiumFeatureWrapper from './PremiumFeatureWrapper';
-import { getYesterdayLocalDateISO } from '../utils/dateUtils';
-
-// --- Chart Components ---
-
-const CustomBarTooltip = ({ active, payload, label }: any) => {
-  if (!active || !payload || !payload.length) return null;
-
-  return (
-    <div
-      className="rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-lg"
-    >
-      <p style={{
-        color: 'var(--color-foreground)',
-        margin: '0 0 8px 0',
-        fontWeight: 600,
-        fontSize: '0.875rem',
-      }}>
-        {label}
-      </p>
-      {payload.map((entry: any, index: number) => (
-        <p key={index} style={{
-          color: 'var(--color-foreground)',
-          margin: '4px 0',
-          fontSize: '0.875rem',
-        }}>
-          {`${entry.dataKey}: ${entry.value} min`}
-        </p>
-      ))}
-    </div>
-  );
-};
-
-const CustomPieTooltip = ({ active, payload }: any) => {
-  if (!active || !payload || !payload.length) return null;
-
-  const data = payload[0];
-  return (
-    <div
-      className="rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-lg"
-    >
-      <p style={{
-        color: 'var(--color-foreground)',
-        margin: '0 0 8px 0',
-        fontWeight: 600,
-        fontSize: '0.875rem',
-      }}>
-        {data.name}
-      </p>
-      <p style={{
-        color: 'var(--color-foreground)',
-        margin: '0',
-        fontSize: '0.875rem',
-      }}>
-        {`${data.value} min`}
-      </p>
-    </div>
-  );
-};
-
-const WeeklyStudyChart: React.FC<{ data: { name: string; 'Tempo (min)': number }[] }> = ({ data }) => {
-  const isMobile = useIsMobile();
-  return (
-    <ResponsiveContainer width="100%" height={isMobile ? 200 : 250}>
-      <BarChart data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-        <CartesianGrid vertical={false} stroke="var(--color-border)" />
-        <XAxis dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}m`} />
-        <Tooltip
-          cursor={{ fill: 'var(--color-muted)', opacity: 0.5 }}
-          content={<CustomBarTooltip />}
-        />
-        <Bar dataKey="Tempo (min)" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={36} />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-};
-
-const DisciplineFocusChart: React.FC<{ data: { name: string; value: number }[] }> = ({ data }) => {
-  const chartHeight = Math.max(200, data.length * 40 + 40);
-  return (
-    <ResponsiveContainer width="100%" height={chartHeight}>
-      <BarChart
-        data={data}
-        layout="vertical"
-        margin={{ top: 5, right: 80, left: 10, bottom: 5 }}
-        barSize={14}
-      >
-        <CartesianGrid horizontal={true} vertical={false} stroke="var(--color-border)" opacity={0.5} />
-        <XAxis
-          type="number"
-          stroke="var(--color-muted-foreground)"
-          fontSize={11}
-          tickLine={false}
-          axisLine={false}
-          tickFormatter={(value: number) => formatStudyDuration(value)}
-        />
-        <YAxis
-          type="category"
-          dataKey="name"
-          stroke="var(--color-muted-foreground)"
-          fontSize={11}
-          tickLine={false}
-          axisLine={false}
-          width={130}
-          tick={({ x, y, payload }: any) => (
-            <g transform={`translate(${0},${y})`}>
-              <text x={0} y={0} dy={4} textAnchor="start" fill="var(--color-muted-foreground)" fontSize={11} className="font-medium">
-                {payload.value.length > 22 ? `${payload.value.substring(0, 22)}…` : payload.value}
-              </text>
-            </g>
-          )}
-        />
-        <Tooltip
-          cursor={{ fill: 'var(--color-accent)', opacity: 0.2 }}
-          contentStyle={{
-            backgroundColor: 'var(--color-card)',
-            border: '1px solid var(--color-border)',
-            borderRadius: '0.75rem',
-            padding: '12px',
-            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
-          }}
-          itemStyle={{ color: 'var(--color-foreground)' }}
-          labelStyle={{ color: 'var(--color-foreground)' }}
-          formatter={(value: number) => [formatStudyDuration(value), 'Tempo']}
-        />
-        <Bar dataKey="value" fill="var(--color-primary)" radius={[0, 4, 4, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-};
-
-
-const formatStudyDuration = (minutes: number) => {
-  const totalMinutes = Math.max(0, Math.round(minutes || 0));
-  const hours = Math.floor(totalMinutes / 60)
-  const remaining = totalMinutes % 60
-  if (hours <= 0) return `${remaining} min`
-  if (remaining === 0) return `${hours}h`
-  return `${hours}h ${remaining}min`
-}
-
-const DAILY_GOAL_OPTIONS = [60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600, 660, 720]
-const WEEKLY_GOAL_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40];
-
-interface DashboardProps {
-  setActiveView: (view: string) => void;
-}
-
 import { useEditalSync } from '../hooks/useEditalSync';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useDailyGoalStore } from '../stores/useDailyGoalStore';
+import { useDisciplinasStore } from '../stores/useDisciplinasStore';
+import { useEditalStore } from '../stores/useEditalStore';
+import { useEstudosStore } from '../stores/useEstudosStore';
+import { useModalStore } from '../stores/useModalStore';
+import { useRevisoesStore } from '../stores/useRevisoesStore';
+import { useSubscriptionStore } from '../stores/useSubscriptionStore';
+import { getSaoPauloDateISO, parseLocalDateISO } from '../utils/dateUtils';
+import { useUnifiedStreak } from '../utils/unifiedStreakCalculator';
+import FilaMetas from './FilaMetas';
+import { ArrowRightIcon, CalendarDaysIcon, FlameIcon, PlusIcon } from './icons';
+import PremiumFeatureWrapper from './PremiumFeatureWrapper';
+import { Button } from './ui/Button';
 
-const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
+const METAS_DIARIAS = [60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600, 660, 720];
+
+const formatarDuracao = (minutos: number) => {
+  const total = Math.max(0, Math.round(minutos));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h ? `${h}h${m ? ` ${m}min` : ''}` : `${m}min`;
+};
+const diaDe = (data?: string | null) => (data ?? '').split('T')[0];
+
+const Painel: React.FC<{ titulo: string; acao?: { label: string; onClick: () => void }; children: React.ReactNode }> = ({ titulo, acao, children }) => (
+  <section className="h-full rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <div className="mb-4 flex items-baseline justify-between gap-3">
+      <h2 className="text-lg font-semibold">{titulo}</h2>
+      {acao && (
+        <button type="button" onClick={acao.onClick} className="shrink-0 text-sm font-medium text-primary underline-offset-4 hover:underline">
+          {acao.label}
+        </button>
+      )}
+    </div>
+    {children}
+  </section>
+);
+
+const DataDaProva: React.FC<{ hoje: string }> = ({ hoje }) => {
+  const editalAtivo = useEditalStore(state => state.editalAtivo);
+  const updateEdital = useEditalStore(state => state.updateEdital);
+  const [data, setData] = useState<string | null>(null);
+  if (!editalAtivo) return null;
+
+  const atual = diaDe(editalAtivo.data_alvo);
+  if (data !== null) {
+    const salvar = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!data) return;
+      try {
+        await updateEdital(editalAtivo.id, { data_alvo: data });
+        setData(null);
+      } catch (erro) {
+        console.error('Erro ao atualizar data da prova:', erro);
+      }
+    };
+    return (
+      <form onSubmit={salvar} className="flex flex-wrap items-center gap-2">
+        <input
+          type="date"
+          aria-label="Data da prova"
+          value={data}
+          onChange={e => setData(e.target.value)}
+          className="h-9 rounded-lg border border-border bg-input px-3 text-[15px]"
+        />
+        <Button size="sm" type="submit">Salvar</Button>
+        <Button size="sm" type="button" variant="ghost" onClick={() => setData(null)}>Cancelar</Button>
+      </form>
+    );
+  }
+
+  const dias = atual ? differenceInCalendarDays(parseLocalDateISO(atual), parseLocalDateISO(hoje)) : null;
+  const texto =
+    dias === null ? 'Definir data da prova'
+    : dias > 1 ? `Faltam ${dias} dias para a prova`
+    : dias === 1 ? 'A prova é amanhã'
+    : dias === 0 ? 'A prova é hoje'
+    : 'A data da prova já passou';
+  return (
+    <button
+      type="button"
+      onClick={() => setData(atual)}
+      title="Alterar data da prova"
+      className="inline-flex items-center gap-2 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+    >
+      <CalendarDaysIcon className="h-5 w-5" />
+      {texto}
+    </button>
+  );
+};
+
+const GraficoSemana: React.FC<{ dias: { iso: string; data: Date; minutos: number }[]; meta: number; hoje: string }> = ({ dias, meta, hoje }) => {
+  const teto = Math.max(meta, ...dias.map(d => d.minutos), 1) * 1.1;
+  return (
+    <div>
+      <ol className="relative grid h-44 grid-cols-7 gap-2 sm:gap-3">
+        {meta > 0 && (
+          <li aria-hidden className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted-foreground/60" style={{ bottom: `${(meta / teto) * 100}%` }} />
+        )}
+        {dias.map(d => (
+          <li key={d.iso} className="group relative flex items-end justify-center" tabIndex={0} aria-label={`${format(d.data, 'EEEE', { locale: ptBR })}: ${formatarDuracao(d.minutos)}`}>
+            <div
+              className={`w-full max-w-9 rounded-t ${d.minutos === 0 ? 'bg-border' : d.iso === hoje ? 'bg-marca' : 'bg-primary'}`}
+              style={{ height: d.minutos === 0 ? 3 : `${(d.minutos / teto) * 100}%` }}
+            />
+            <span className="pointer-events-none absolute -top-1 z-10 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 group-hover:opacity-100 group-focus:opacity-100">
+              {formatarDuracao(d.minutos)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-2 grid grid-cols-7 gap-2 text-center text-sm text-muted-foreground sm:gap-3" aria-hidden>
+        {dias.map(d => (
+          <span key={d.iso} className={d.iso === hoje ? 'font-semibold text-foreground' : ''}>{['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.data.getDay()]}</span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setActiveView }) => {
   useEditalSync();
-  const user = useAuthStore((state) => state.user);
-  const editalAtivo = useEditalStore((state) => state.editalAtivo);
-  const updateEdital = useEditalStore((state) => state.updateEdital);
-
-  // Estado para edição inline da data da prova
-  const [isEditingExamDate, setIsEditingExamDate] = useState(false);
-  const [tempExamDate, setTempExamDate] = useState('');
-  const abrirModalEstudoManual = useEstudosStore((state) => state.abrirModalEstudoManual);
-  const openRegisterEditalModal = useModalStore((state) => state.openRegisterEditalModal);
-  const fetchErros = useCadernoErrosStore((state) => state.fetchErros); // Destructure fetchErros
-
-  useEffect(() => {
-    if (editalAtivo?.id) {
-      // Carregar erros para o widget de estatísticas
-      fetchErros(editalAtivo.id);
-    }
-  }, [editalAtivo?.id, fetchErros]);
-
-  // Subscription check
-  const { planType, hasActiveSubscription, isTrialActive } = useSubscriptionStore();
-  const isActive = hasActiveSubscription() || isTrialActive();
-  const isPremiumFeature = planType === 'free' || (!isActive && planType !== 'premium');
-
-  const { goalMinutes, weeklyGoalHours, setGoalMinutes, setWeeklyGoalHours } = useDailyGoalStore();
+  const user = useAuthStore(state => state.user);
+  const editalAtivo = useEditalStore(state => state.editalAtivo);
+  const sessoes = useEstudosStore(state => state.sessoes);
+  const registrarEstudo = useEstudosStore(state => state.abrirModalEstudoManual);
+  const disciplinas = useDisciplinasStore(state => state.disciplinas);
+  const revisoes = useRevisoesStore(state => state.revisoes);
+  const criarEdital = useModalStore(state => state.openRegisterEditalModal);
+  const { goalMinutes, setGoalMinutes } = useDailyGoalStore();
   const { streak } = useUnifiedStreak();
 
-  const [motivationalMessage, setMotivationalMessage] = useState<{ frase: string; autor: string | null }>({ frase: '', autor: null });
-  const [isMessageLoading, setIsMessageLoading] = useState(true);
+  const { planType, hasActiveSubscription, isTrialActive } = useSubscriptionStore();
+  const ativo = hasActiveSubscription() || isTrialActive();
+  const bloqueado = planType === 'free' || (!ativo && planType !== 'premium');
 
-  const safeGoalMinutes = useMemo(() => (typeof goalMinutes === 'number' ? goalMinutes : 0), [goalMinutes]);
-  // Calcular meta semanal proporcional à meta diária: (minutos diários * 7 dias) / 60 = horas semanais
-  const safeWeeklyGoalHours = useMemo(() => Math.round((safeGoalMinutes * 7) / 60), [safeGoalMinutes]);
+  const hoje = getSaoPauloDateISO();
+  const dataHoje = parseLocalDateISO(hoje);
 
-  // Edital-aware data from stores
-  const sessoes = useEstudosStore((state) => state.sessoes);
-  const disciplinas = useDisciplinasStore((state) => state.disciplinas);
-  const revisoes = useRevisoesStore((state) => state.revisoes);
-  const atualizarStatusAtrasadas = useRevisoesStore((state) => state.atualizarStatusAtrasadas);
-  const erros = useCadernoErrosStore((state) => state.erros);
-
-  // Real-time calculations based on active edital data
-  const { tempoTotalHoje, sessoesDeHoje } = useMemo(() => {
-    const hoje = startOfDay(new Date());
-    const hojeISO = format(hoje, 'yyyy-MM-dd');
-
-    // Filtrar sessões do dia de hoje usando comparação robusta
-    const sessoesDeHoje = sessoes.filter(s => {
-      if (!s.data_estudo) return false;
-      // Normalizar a data da sessão (pode vir com ou sem hora)
-      const dataSessaoStr = s.data_estudo.split('T')[0];
-      return dataSessaoStr === hojeISO;
+  const semana = useMemo(() => {
+    const inicio = startOfWeek(parseLocalDateISO(hoje), { weekStartsOn: 1 });
+    return Array.from({ length: 7 }, (_, i) => {
+      const data = addDays(inicio, i);
+      const iso = format(data, 'yyyy-MM-dd');
+      const segundos = sessoes.filter(s => diaDe(s.data_estudo) === iso).reduce((t, s) => t + (s.tempo_estudado || 0), 0);
+      return { iso, data, minutos: Math.round(segundos / 60) };
     });
+  }, [sessoes, hoje]);
 
-    const tempoTotalSegundos = sessoesDeHoje.reduce((acc, s) => acc + (s.tempo_estudado || 0), 0);
-    const tempoTotalMinutos = Math.round(tempoTotalSegundos / 60);
-
-    // Debug: remover após verificar
-    if (sessoes.length > 0 && tempoTotalMinutos === 0) {
-      console.log('Debug meta diária:', {
-        totalSessoes: sessoes.length,
-        sessoesDeHoje: sessoesDeHoje.length,
-        hojeISO,
-        primeiraSessaoData: sessoes[0]?.data_estudo,
-        tempoTotalSegundos,
-        tempoTotalMinutos
-      });
-    }
-
-    return {
-      tempoTotalHoje: tempoTotalMinutos,
-      sessoesDeHoje
-    };
-  }, [sessoes]);
-
-  const { revisoesHoje, revisoesPendentes, revisoesAtrasadas, revisoesAtrasadasCount } = useMemo(() => {
-    const hoje = startOfDay(new Date());
-    const pendentes = revisoes.filter(r => r.status === 'pendente' && isSameDay(new Date(r.data_prevista), hoje));
-    const atrasadas = revisoes.filter(r => {
-      const dataPrevista = startOfDay(new Date(r.data_prevista));
-      return (r.status === 'pendente' || r.status === 'atrasada') && isBefore(dataPrevista, hoje);
-    });
-
-    // Debug logging
-    console.log('🔍 Dashboard - Revisões Debug:', {
-      totalRevisoes: revisoes.length,
-      revisoesData: revisoes.map(r => ({
-        id: r.id,
-        status: r.status,
-        data_prevista: r.data_prevista,
-        isPast: isBefore(startOfDay(new Date(r.data_prevista)), hoje)
-      })),
-      hoje: hoje.toISOString(),
-      atrasadasCount: atrasadas.length,
-      atrasadasData: atrasadas
-    });
-
-    return {
-      revisoesHoje: pendentes,
-      revisoesPendentes: pendentes.length,
-      revisoesAtrasadas: atrasadas,
-      revisoesAtrasadasCount: atrasadas.length,
-    }
-  }, [revisoes]);
-
-  const errosResolvidosHoje = useMemo(() => {
-    return erros.filter(e => e.resolvido).length;
-  }, [erros]);
-
-  // Estatísticas adicionais
-  const estatisticasAdicionais = useMemo(() => {
-    const totalMinutos = sessoes.reduce((acc, s) => acc + (s.tempo_estudado / 60), 0);
-    const mediaSessao = sessoes.length > 0 ? totalMinutos / sessoes.length : 0;
-    const totalTopicosEstudados = new Set(sessoes.map(s => s.topico_id)).size;
-
-    // Tempo ontem
-    const ontemISO = getYesterdayLocalDateISO();
-    const sessoesOntem = sessoes.filter(s => s.data_estudo === ontemISO);
-    const tempoOntem = Math.round(sessoesOntem.reduce((acc, s) => acc + s.tempo_estudado, 0) / 60);
-
-    // Comparação com ontem
-    const diferencaTempo = tempoTotalHoje - tempoOntem;
-    const percentualVariacao = tempoOntem > 0 ? Math.round((diferencaTempo / tempoOntem) * 100) : 0;
-
-    return {
-      totalHoras: formatStudyDuration(totalMinutos),
-      mediaSessao: `${Math.round(mediaSessao)} min`,
-      totalTopicosEstudados,
-      tempoOntem: formatStudyDuration(tempoOntem),
-      diferencaTempo,
-      percentualVariacao,
-    };
-  }, [sessoes, tempoTotalHoje]);
-
-  // Próximas revisões
-  const proximasRevisoes = useMemo(() => {
-    const hoje = startOfDay(new Date());
-    return revisoes
-      .filter(r => r.status === 'pendente' && new Date(r.data_prevista) >= hoje)
-      .sort((a, b) => new Date(a.data_prevista).getTime() - new Date(b.data_prevista).getTime())
-      .slice(0, 5)
-      .map(r => {
-        const topicoInfo = disciplinas
-          .flatMap(d => d.topicos.map(t => ({ ...t, disciplinaNome: d.nome })))
-          .find(t => t.id === r.topico_id);
-        return {
-          ...r,
-          topicoNome: topicoInfo?.titulo || 'Tópico removido',
-          disciplinaNome: topicoInfo?.disciplinaNome || 'Disciplina removida',
-        };
-      });
-  }, [revisoes, disciplinas]);
-
-  // Tópicos mais estudados
-  const topicosMaisEstudados = useMemo(() => {
-    const tempoPorTopico = sessoes.reduce((acc: Record<string, number>, sessao) => {
-      const topicoInfo = disciplinas
-        .flatMap(d => d.topicos.map(t => ({ ...t, disciplinaNome: d.nome })))
-        .find(t => t.id === sessao.topico_id);
-
-      const topicoKey = topicoInfo ? `${topicoInfo.disciplinaNome} - ${topicoInfo.titulo}` : 'Estudo Livre';
-      const tempoMinutos = sessao.tempo_estudado / 60;
-
-      if (!acc[topicoKey]) {
-        acc[topicoKey] = 0;
-      }
-      acc[topicoKey] += tempoMinutos;
-
-      return acc;
-    }, {});
-
-    return Object.entries(tempoPorTopico)
-      .map(([nome, tempo]) => ({
-        nome,
-        tempo: Math.round(tempo),
-        tempoFormatado: formatStudyDuration(Math.round(tempo)),
-      }))
-      .sort((a, b) => b.tempo - a.tempo)
-      .slice(0, 5);
-  }, [sessoes, disciplinas]);
-
-  const {
-    tempoSemanaAtual,
-    progressoSemanal,
-    dadosGraficoSemanal,
-    dadosGraficoDisciplinas,
-  } = useMemo(() => {
-    const hoje = new Date();
-    const inicioSemana = startOfWeek(hoje, { weekStartsOn: 1 }); // Monday
-    const fimSemana = endOfWeek(hoje, { weekStartsOn: 1 });
-
-    // Helper para formatar data como YYYY-MM-DD
-    const formatDateString = (date: Date): string => {
-      const ano = date.getFullYear();
-      const mes = String(date.getMonth() + 1).padStart(2, '0');
-      const dia = String(date.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
-    };
-
-    const inicioSemanaStr = formatDateString(inicioSemana);
-    const fimSemanaStr = formatDateString(fimSemana);
-
-    const sessoesDaSemana = sessoes.filter(s => {
-      // Comparar strings diretamente para evitar problemas de timezone
-      return s.data_estudo >= inicioSemanaStr && s.data_estudo <= fimSemanaStr;
-    });
-
-    const tempoTotalSegundos = sessoesDaSemana.reduce((acc, s) => acc + s.tempo_estudado, 0);
-    const tempoTotalSemanaMinutos = Math.round(tempoTotalSegundos / 60);
-
-    const metaSemanal = Math.max(safeWeeklyGoalHours * 60, 1);
-    const progressoSemanalPercent = metaSemanal > 0 ? Math.min(100, Math.round((tempoTotalSemanaMinutos / metaSemanal) * 100)) : 0;
-
-    const diasDaSemana = eachDayOfInterval({ start: inicioSemana, end: fimSemana });
-    const dadosGraficoSemanal = diasDaSemana.map(dia => {
-      const diaStr = formatDateString(dia);
-      const sessoesDoDia = sessoesDaSemana.filter(s => {
-        // Comparar strings diretamente
-        return s.data_estudo === diaStr;
-      });
-      const tempoTotalMinutosDia = Math.round(sessoesDoDia.reduce((acc, s) => acc + s.tempo_estudado, 0) / 60);
-      return {
-        name: format(dia, 'EEEEEE', { locale: ptBR }),
-        'Tempo (min)': tempoTotalMinutosDia,
-      };
-    });
-
-    const tempoPorDisciplina = sessoesDaSemana.reduce((acc: Record<string, number>, sessao) => {
-      const topicoInfo = disciplinas
-        .flatMap(d => d.topicos.map(t => ({ ...t, disciplinaNome: d.nome })))
-        .find(t => t.id === sessao.topico_id);
-
-      const nomeDisciplina = topicoInfo?.disciplinaNome || 'Estudo Livre';
-      const tempoMinutos = sessao.tempo_estudado / 60;
-
-      if (!acc[nomeDisciplina]) {
-        acc[nomeDisciplina] = 0;
-      }
-      acc[nomeDisciplina] += tempoMinutos;
-
-      return acc;
-    }, {} as Record<string, number>);
-
-    const dadosGraficoDisciplinas = Object.entries(tempoPorDisciplina)
-      .map(([name, value]) => ({
-        name,
-        value: Math.round(value),
-      }))
-      .sort((a, b) => b.value - a.value);
-
-    return {
-      tempoSemanaAtual: tempoTotalSemanaMinutos,
-      progressoSemanal: progressoSemanalPercent,
-      dadosGraficoSemanal,
-      dadosGraficoDisciplinas,
-    };
-  }, [sessoes, disciplinas, safeWeeklyGoalHours]);
-
-
-  const formattedGoal = formatStudyDuration(safeGoalMinutes);
-  // Calcular porcentagem da meta diária: tempo de hoje (em minutos) / meta (em minutos) * 100
-  const metaPercentual = useMemo(() => {
-    if (safeGoalMinutes <= 0) return 0;
-    const percentual = (tempoTotalHoje / safeGoalMinutes) * 100;
-    return Math.round(percentual); // Permite valores acima de 100%
-  }, [tempoTotalHoje, safeGoalMinutes]);
-
-  useEffect(() => {
-    const fetchMotivationalMessage = () => {
-      // IA desativada temporariamente - sempre usa frases aleatórias do array
-      const randomIndex = Math.floor(Math.random() * mensagensDiarias.length);
-      setMotivationalMessage(mensagensDiarias[randomIndex]);
-      setIsMessageLoading(false);
-
-      // Código da IA comentado temporariamente:
-      // if (!user) {
-      //     const fallbackIndex = Math.floor(Math.random() * mensagensDiarias.length);
-      //     setMotivationalMessage(mensagensDiarias[fallbackIndex]);
-      //     setIsMessageLoading(false);
-      //     return;
-      // };
-      // 
-      // setIsMessageLoading(true);
-      // try {
-      //     const message = await gerarMensagemMotivacionalIA(
-      //         user.name.split(' ')[0],
-      //         Number(tempoTotalHoje),
-      //         Number(metaPercentual),
-      //         0,
-      //         Number(revisoesPendentes as any)
-      //     );
-      //     setMotivationalMessage({ frase: message, autor: null });
-      // } catch (error) {
-      //      console.error("Failed to fetch motivational message", error);
-      //      const fallbackIndex = Math.floor(Math.random() * mensagensDiarias.length);
-      //      setMotivationalMessage(mensagensDiarias[fallbackIndex]);
-      // } finally {
-      //     setIsMessageLoading(false);
-      // }
-    };
-
-    const timeoutId = setTimeout(fetchMotivationalMessage, 100);
-    return () => clearTimeout(timeoutId);
-
-  }, [user, tempoTotalHoje, metaPercentual, revisoesPendentes]);
-
-
-
-  const recentStudies = useMemo(() => sessoes
-    .slice() // Create a copy to avoid mutating the original array
-    .sort((a, b) => new Date(b.data_estudo).getTime() - new Date(a.data_estudo).getTime())
-    .slice(0, 6)
-    .map((study) => {
-      const topicoInfo = disciplinas
-        .flatMap(d => d.topicos.map(t => ({ ...t, disciplinaNome: d.nome })))
-        .find(t => t.id === study.topico_id);
-      return {
-        id: study.id,
-        disciplina: topicoInfo?.titulo || 'Estudo livre',
-        disciplinaNome: topicoInfo?.disciplinaNome || null,
-        tempo: formatStudyDuration((study.tempo_estudado ?? 0) / 60),
-        data: study?.data_estudo,
-        status: 'concluído',
-      };
-    }), [sessoes, disciplinas]);
-
-  const ultimoEstudo = recentStudies[0];
-  const podeContinuarEstudo = ultimoEstudo &&
-    new Date(ultimoEstudo.data).toDateString() === new Date().toDateString() &&
-    ultimoEstudo.status !== 'concluído';
-
-  const metrics = [
-    {
-      label: 'Tempo de estudo hoje',
-      value: formatStudyDuration(tempoTotalHoje),
-      icon: Clock3,
-      helper: `Meta diária de ${formattedGoal}`,
-    },
-    {
-      label: 'Revisões atrasadas',
-      value: revisoesAtrasadasCount,
-      icon: Target,
-      helper: revisoesAtrasadasCount > 0 ? `${revisoesAtrasadasCount} ${revisoesAtrasadasCount === 1 ? 'revisão atrasada' : 'revisões atrasadas'}` : 'Nenhuma revisão atrasada',
-      isOverdue: revisoesAtrasadasCount > 0,
-    },
-    {
-      label: 'Progresso diário',
-      value: `${metaPercentual}%`,
-      icon: Flame,
-      progress: metaPercentual,
-    },
-  ];
-
-  const goalOptions = [...new Set([...DAILY_GOAL_OPTIONS, safeGoalMinutes])]
-    .filter(option => option <= 720) // Limitar a 12h máximo
-    .sort((a, b) => a - b);
-
-  const formatWeeklyGoalDuration = (hours: number) => `${hours}h`;
-  const weeklyGoalOptions = [...new Set([...WEEKLY_GOAL_OPTIONS, safeWeeklyGoalHours])].sort(
-    (a, b) => a - b,
+  const assuntos = useMemo(
+    () => new Map(disciplinas.flatMap(d => d.topicos.map(t => [t.id, { assunto: t.titulo, disciplina: d.nome }] as const))),
+    [disciplinas]
   );
 
+  const porDisciplina = useMemo(() => {
+    const dias = new Set(semana.map(d => d.iso));
+    const total = new Map<string, number>();
+    for (const s of sessoes) {
+      if (!dias.has(diaDe(s.data_estudo))) continue;
+      const nome = assuntos.get(s.topico_id)?.disciplina ?? 'Outros';
+      total.set(nome, (total.get(nome) ?? 0) + (s.tempo_estudado || 0) / 60);
+    }
+    return [...total].map(([nome, minutos]) => ({ nome, minutos })).sort((a, b) => b.minutos - a.minutos);
+  }, [sessoes, semana, assuntos]);
+
+  const recentes = useMemo(
+    () => [...sessoes].sort((a, b) => diaDe(b.data_estudo).localeCompare(diaDe(a.data_estudo))).slice(0, 5),
+    [sessoes]
+  );
+
+  const pendentes = revisoes.filter(r => r.status !== 'concluida');
+  const revisoesHoje = pendentes.filter(r => diaDe(r.data_prevista) === hoje).length;
+  const revisoesAtrasadas = pendentes.filter(r => diaDe(r.data_prevista) < hoje).length;
+
+  const minutosHoje = semana.find(d => d.iso === hoje)?.minutos ?? 0;
+  const totalSemana = semana.reduce((t, d) => t + d.minutos, 0);
+  const meta = typeof goalMinutes === 'number' ? goalMinutes : 0;
+  const opcoesMeta = METAS_DIARIAS.includes(meta) || !meta ? METAS_DIARIAS : [...METAS_DIARIAS, meta].sort((a, b) => a - b);
+  const percentual = meta ? Math.min(100, Math.round((minutosHoje / meta) * 100)) : 0;
+  const maiorDisciplina = porDisciplina[0]?.minutos ?? 1;
+
   return (
-    <div data-tutorial="dashboard-content" className="space-y-8">
-      {/* Cabeçalho: saudação e ações */}
-      <section className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">
-          Olá, {user?.name ? user.name.split(' ')[0] : 'bem-vindo de volta'}
-        </h1>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="flex items-center gap-2">
-            <EditalSelector className="flex-1 sm:w-56 sm:flex-none" />
-            <button
-              onClick={openRegisterEditalModal}
-              className="h-10 px-3 inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              aria-label="Criar novo edital"
-              data-tutorial="edital-manage-button"
-            >
-              <PlusIcon className="h-4 w-4" />
-              Novo edital
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setActiveView('planejamento')} className="flex-1 sm:flex-none">
-              <BookOpenIcon className="h-4 w-4 mr-2" />
-              Ver planejamento
-            </Button>
-            <Button variant="primary" onClick={abrirModalEstudoManual} className="flex-1 sm:flex-none">
-              <PlusIcon className="h-4 w-4 mr-2" />
-              Adicionar estudo
-            </Button>
+    <div data-tutorial="dashboard-content" className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
+            {format(dataHoje, "EEEE, d 'de' MMMM", { locale: ptBR }).replace(/^./, c => c.toUpperCase())}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            {user?.name && <p className="text-muted-foreground">Olá, {user.name.split(' ')[0]}</p>}
+            <DataDaProva hoje={hoje} />
           </div>
         </div>
-      </section>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="bg-card" onClick={criarEdital} data-tutorial="edital-manage-button">Novo edital</Button>
+          <Button size="sm" leftIcon={<PlusIcon className="h-4 w-4" weight="bold" />} onClick={registrarEstudo}>Registrar estudo</Button>
+        </div>
+      </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
-        <FilaMetas />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        {editalAtivo ? (
+          <FilaMetas />
+        ) : (
+          <section className="rounded-3xl bg-mata p-8 text-mata-foreground">
+            <h2 className="mb-2 text-2xl font-semibold">Comece pelo seu edital</h2>
+            <p className="mb-5 max-w-md text-mata-foreground/80">Cadastre o concurso e as disciplinas. A partir deles o Eleva monta sua trilha e a fila de metas de cada dia.</p>
+            <Button variant="marca" onClick={criarEdital}>Cadastrar edital</Button>
+          </section>
+        )}
 
-        {/* Resumo do Edital Ativo */}
-        <Card className="">
-          <CardHeader className="p-6 pb-4">
-            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
-              <CalendarClockIcon className="h-4 w-4" />
-              Resumo do edital
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-6 pt-0">
-            <div className="space-y-2.5">
-              {editalAtivo?.nome && (
-                <div className="pb-2.5 mb-2 border-b border-border">
-                  <h3 className="text-sm font-bold text-foreground leading-tight">
-                    {editalAtivo.nome}
-                  </h3>
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col">
-                  <span className="text-xs text-muted-foreground mb-1">Estudos realizados</span>
-                  <span className="text-lg font-bold text-foreground">{sessoes.length}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs text-muted-foreground mb-1">Disciplinas ativas</span>
-                  <span className="text-lg font-bold text-foreground">{disciplinas.length}</span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs text-muted-foreground mb-1">Tempo total hoje</span>
-                  <span className="text-lg font-bold text-foreground">
-                    {formatStudyDuration(tempoTotalHoje)}
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs text-muted-foreground mb-1 flex items-center gap-1.5">
-                    <Flame className="h-3.5 w-3.5 text-orange-500" />
-                    Dias Seguidos
-                  </span>
-                  <span className="text-lg font-bold text-orange-500">
-                    {streak} {streak === 1 ? 'dia' : 'dias'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Progress bar for edital */}
-              {editalAtivo?.data_alvo && (() => {
-                const hoje = new Date();
-                const dataAlvo = new Date(editalAtivo.data_alvo);
-                // Usar 6 meses antes da data alvo como data de início estimada
-                const dataCriacao = subDays(dataAlvo, 180);
-
-                const diasTotais = Math.max(1, differenceInDays(dataAlvo, dataCriacao));
-                const diasDecorridos = Math.max(0, differenceInDays(hoje, dataCriacao));
-                const diasRestantes = Math.max(0, differenceInDays(dataAlvo, hoje));
-                const progressoPercentual = Math.min(100, Math.round((diasDecorridos / diasTotais) * 100));
-
-                const handleSaveExamDate = async () => {
-                  if (!tempExamDate || !editalAtivo) return;
-                  try {
-                    await updateEdital(editalAtivo.id, { data_alvo: tempExamDate });
-                    setIsEditingExamDate(false);
-                    setTempExamDate('');
-                  } catch (error) {
-                    console.error('Erro ao atualizar data da prova:', error);
-                  }
-                };
-
-                const handleStartEdit = () => {
-                  setTempExamDate(editalAtivo.data_alvo);
-                  setIsEditingExamDate(true);
-                };
-
-                const handleCancelEdit = () => {
-                  setIsEditingExamDate(false);
-                  setTempExamDate('');
-                };
-
-                return (
-                  <div className="mt-4 pt-3 border-t border-border">
-                    <div className="flex items-center justify-between text-xs mb-2">
-                      <span className="text-muted-foreground">Progresso até a prova</span>
-                      {isEditingExamDate ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="date"
-                            value={tempExamDate}
-                            onChange={(e) => setTempExamDate(e.target.value)}
-                            className="bg-input border border-border rounded-md px-2 py-1 text-xs text-foreground focus:ring-primary focus:border-primary"
-                          />
-                          <button
-                            onClick={handleSaveExamDate}
-                            className="text-xs px-2 py-1 rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                          >
-                            Salvar
-                          </button>
-                          <button
-                            onClick={handleCancelEdit}
-                            className="text-xs px-2 py-1 rounded bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={handleStartEdit}
-                          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors group"
-                          title="Editar data da prova"
-                        >
-                          <span>{diasRestantes} {diasRestantes === 1 ? 'dia' : 'dias'} restantes</span>
-                          <EditIcon className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Progress value={progressoPercentual} className="h-2 flex-1" />
-                      <span className="font-semibold text-foreground text-sm w-12 text-right">{progressoPercentual}%</span>
-                    </div>
-                  </div>
-                );
-              })()}
+        <aside className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <section className="rounded-2xl border border-border bg-card p-5">
+            <h2 className="text-lg font-semibold">Estudado hoje</h2>
+            <p className="mt-2 font-display text-4xl font-bold tabular-nums">{formatarDuracao(minutosHoje)}</p>
+            <div className="my-3 h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Meta diária" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentual}>
+              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
             </div>
-          </CardContent>
-        </Card>
+            <label className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+              Meta diária
+              <select
+                value={meta}
+                onChange={e => setGoalMinutes(Number(e.target.value))}
+                className="h-9 rounded-lg border border-border bg-input px-2 text-sm font-medium text-foreground"
+              >
+                {!meta && <option value={0}>Definir</option>}
+                {opcoesMeta.map(m => <option key={m} value={m}>{formatarDuracao(m)}</option>)}
+              </select>
+            </label>
+            <p className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-sm">
+              <FlameIcon className={`h-5 w-5 ${streak ? 'text-primary' : 'text-muted-foreground'}`} weight={streak ? 'fill' : 'regular'} />
+              {streak ? `${streak} ${streak === 1 ? 'dia seguido' : 'dias seguidos'} de estudo` : 'Estude hoje para começar uma sequência'}
+            </p>
+          </section>
+
+          <button
+            type="button"
+            onClick={() => setActiveView('revisoes')}
+            className="group rounded-2xl border border-border bg-card p-5 text-left transition-colors hover:border-primary"
+          >
+            <span className="flex items-center justify-between">
+              <span className="font-display text-lg font-semibold">Revisões</span>
+              <ArrowRightIcon className="h-5 w-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </span>
+            <span className="mt-2 block text-[15px]">
+              {revisoesHoje ? `${revisoesHoje} para hoje` : 'Nenhuma para hoje'}
+              {revisoesAtrasadas > 0 && (
+                <span className="block font-medium text-destructive">{revisoesAtrasadas} {revisoesAtrasadas === 1 ? 'atrasada' : 'atrasadas'}</span>
+              )}
+            </span>
+          </button>
+        </aside>
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-2">
+        <PremiumFeatureWrapper isLocked={bloqueado} requiredPlan="pro" feature="Veja quanto você estudou em cada dia da semana">
+          <Painel titulo="Sua semana" acao={{ label: 'Ver desempenho', onClick: () => setActiveView('estatisticas') }}>
+            <p className="mb-6 text-[15px] text-muted-foreground">
+              {formatarDuracao(totalSemana)} de {formatarDuracao(meta * 7)}. A linha tracejada é a meta diária.
+            </p>
+            <GraficoSemana dias={semana} meta={meta} hoje={hoje} />
+          </Painel>
+        </PremiumFeatureWrapper>
 
-      {/* Metas e Status */}
-      <section>
-        <Card className="">
-          <CardHeader className="p-6">
-            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
-              <Target className="h-4 w-4" />
-              Metas e Status
-            </CardDescription>
-            <CardTitle className="text-xl mt-1">Acompanhamento de Progresso</CardTitle>
-          </CardHeader>
-          <CardContent className="p-6 pt-0">
-            <div className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
-              <div className="space-y-4">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-sm mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground">Meta diária</span>
-                      <select
-                        value={safeGoalMinutes}
-                        onChange={(event: React.ChangeEvent<HTMLSelectElement>) => setGoalMinutes(Number(event.target.value))}
-                        aria-label="Definir meta diaria"
-                        className="rounded-full border border-border bg-input px-2 py-1 text-xs font-semibold text-foreground shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-                      >
-                        {goalOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {formatStudyDuration(option)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Progress value={metaPercentual} className="h-2 flex-1" />
-                    <span className="font-semibold text-foreground text-sm w-12 text-right">{metaPercentual}%</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-sm mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground">Meta semanal</span>
-                      <span className="rounded-full border border-border bg-input px-3 py-1 text-xs font-semibold text-foreground">
-                        {safeWeeklyGoalHours}h
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Progress value={progressoSemanal} className="h-2 flex-1" />
-                    <span className="font-semibold text-foreground text-sm w-12 text-right">{progressoSemanal}%</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center group-hover:bg-orange-500/20 transition-colors">
-                      <Flame className="h-4 w-4 text-orange-500" />
-                    </div>
-                    <p className="text-2xl font-semibold tabular-nums text-orange-500">{streak}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground font-medium">Dias Seguidos</p>
-                </div>
-                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <Target className="h-4 w-4 text-primary" />
-                    </div>
-                    <p className="text-2xl font-semibold tabular-nums text-foreground">{revisoesPendentes}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground font-medium">Revisões</p>
-                </div>
-                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors">
-                      <Clock3 className="h-4 w-4 text-emerald-500" />
-                    </div>
-                    <p className="text-2xl font-semibold tabular-nums text-foreground">{sessoes.filter(s => s.data_estudo === new Date().toISOString().split('T')[0]).length}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground font-medium">Sessões Hoje</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      <section>
-        <Card className="px-6 py-5">
-          {isMessageLoading ? (
-            <div className="space-y-2 animate-pulse relative z-10">
-              <div className="h-4 bg-muted/50 rounded-full w-3/4"></div>
-              <div className="h-4 bg-muted/50 rounded-full w-1/2"></div>
-            </div>
-          ) : (
-            <div className="relative z-10">
-              <p className="text-base text-foreground leading-relaxed">
-                {motivationalMessage.frase}
-              </p>
-              {motivationalMessage.autor && (
-                <p className="text-sm text-muted-foreground mt-1">— {motivationalMessage.autor}</p>
-              )}
-            </div>
-          )}
-        </Card>
-      </section>
-
-      <AcoesRecomendadas setActiveView={setActiveView} />
-
-      {/* Seção de Métricas Adicionais */}
-      <section className="space-y-4">
-        <SectionHeader
-          title="Estatísticas Gerais"
-          description="Visão geral do seu desempenho e progresso nos estudos."
-        />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="">
-            <CardContent className="!p-5">
-              <div className="flex items-center justify-between w-full">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">Tempo Total</p>
-                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.totalHoras}</p>
-                </div>
-              </div >
-            </CardContent >
-          </Card >
-          <Card className="">
-            <CardContent className="!p-5">
-              <div className="flex items-center justify-between w-full">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">Média por Sessão</p>
-                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.mediaSessao}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="">
-            <CardContent className="!p-5">
-              <div className="flex items-center justify-between w-full">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">Tópicos Estudados</p>
-                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.totalTopicosEstudados}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="">
-            <CardContent className="!p-5">
-              <div className="flex items-center justify-between w-full">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2">Tempo Ontem</p>
-                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.tempoOntem}</p>
-                  {estatisticasAdicionais.diferencaTempo !== 0 && (
-                    <p className={`text-xs mt-1.5 ${estatisticasAdicionais.diferencaTempo > 0 ? 'text-emerald-500' : 'text-red-500'}`}>
-                      {estatisticasAdicionais.diferencaTempo > 0 ? '+' : ''}{estatisticasAdicionais.percentualVariacao}%
-                    </p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div >
-      </section >
-
-      <section className="space-y-4">
-        <SectionHeader
-          title="Análise Semanal"
-          description="Visualize seu desempenho e distribuição de estudos ao longo da semana."
-        />
-        <div className="grid gap-8 lg:grid-cols-2">
-          <PremiumFeatureWrapper
-            isLocked={isPremiumFeature}
-            requiredPlan="pro"
-            feature="Identifique quedas de rendimento antes que virem hábito"
-            blurAmount="sm"
-          >
-            <Card className="">
-              <CardHeader>
-                <CardTitle>Desempenho Diário</CardTitle>
-                <CardDescription className="text-sm">Minutos estudados na semana atual (segunda a domingo).</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <WeeklyStudyChart data={dadosGraficoSemanal} />
-              </CardContent>
-            </Card>
-          </PremiumFeatureWrapper>
-
-          <PremiumFeatureWrapper
-            isLocked={isPremiumFeature}
-            requiredPlan="pro"
-            feature="Descubra onde seu tempo está sendo mal distribuído"
-            blurAmount="sm"
-          >
-            <Card className="">
-              <CardHeader>
-                <CardTitle>Foco por Disciplina</CardTitle>
-                <CardDescription className="text-sm">Distribuição do tempo de estudo por matéria.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {dadosGraficoDisciplinas.length > 0 ? (
-                  <DisciplineFocusChart data={dadosGraficoDisciplinas} />
-                ) : (
-                  <div className="flex items-center justify-center h-[250px] text-center text-muted-foreground text-sm">
-                    Nenhum estudo registrado esta semana para exibir o foco.
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </PremiumFeatureWrapper>
-        </div>
-      </section>
-
-      {/* Seção de Tópicos Mais Estudados e Estudos Recentes */}
-      <section className="grid gap-6 lg:grid-cols-2">
-        {/* Mais Estudados - Premium List Design */}
-        <Card className="h-full ">
-          <CardHeader className="pb-2 pt-5 px-6">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-md bg-primary/10 text-primary">
-                  <BarChart3 className="h-4 w-4" />
-                </div>
-                <CardTitle className="text-base font-semibold tracking-tight text-foreground">Mais Estudados</CardTitle>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-                onClick={() => setActiveView('estatisticas')}
-              >
-                Ver todos
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {topicosMaisEstudados.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-                <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center mb-4 ring-4 ring-muted/20">
-                  <BookOpenIcon className="h-5 w-5 text-muted-foreground/60" />
-                </div>
-                <p className="text-sm font-medium text-foreground">Nenhum dado registrado</p>
-                <p className="text-xs text-muted-foreground mt-1 max-w-[200px]">Comece a estudar para ver seus tópicos principais aqui.</p>
-              </div>
+        <PremiumFeatureWrapper isLocked={bloqueado} requiredPlan="pro" feature="Descubra em quais disciplinas seu tempo está indo">
+          <Painel titulo="Tempo por disciplina">
+            {porDisciplina.length === 0 ? (
+              <p className="text-[15px] text-muted-foreground">Os estudos desta semana aparecem aqui, separados por disciplina.</p>
             ) : (
-              <div className="space-y-1 p-2">
-                {topicosMaisEstudados.map((topico, index) => (
-                  <div
-                    key={index}
-                    className="group flex items-center gap-3 sm:gap-4 px-3 sm:px-4 py-3 rounded-lg hover:bg-muted/40 transition-all duration-200"
-                  >
-                    {/* Rank Indicator */}
-                    <div className={`
-                      flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold border
-                      ${index === 0 ? 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20' :
-                        index === 1 ? 'bg-slate-300/10 text-slate-500 border-slate-300/20' :
-                          index === 2 ? 'bg-orange-700/10 text-orange-600 border-orange-600/20' :
-                            'bg-muted text-muted-foreground border-transparent'}
-                    `}>
-                      {index + 1}
+              <ul className="space-y-4">
+                {porDisciplina.slice(0, 6).map(d => (
+                  <li key={d.nome}>
+                    <div className="mb-1.5 flex justify-between gap-3 text-[15px]">
+                      <span className="truncate">{d.nome}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">{formatarDuracao(d.minutos)}</span>
                     </div>
-
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <div className="flex justify-between items-center gap-2">
-                        <p className="text-sm font-medium text-foreground line-clamp-2 min-w-0 leading-tight">
-                          {topico.nome}
-                        </p>
-                        <span className="text-xs font-mono font-medium text-muted-foreground/80 whitespace-nowrap shrink-0">
-                          {topico.tempoFormatado}
-                        </span>
-                      </div>
-
-
-                    </div>
-                  </div>
+                    <div className="h-2.5 rounded-r bg-primary" style={{ width: `${Math.max(2, (d.minutos / maiorDisciplina) * 100)}%` }} />
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </CardContent>
-        </Card>
+          </Painel>
+        </PremiumFeatureWrapper>
+      </div>
 
-        {/* Estudos Recentes - Premium Timeline Design */}
-        <Card className="h-full ">
-          <CardHeader className="pb-2 pt-5 px-6">
-            <div className="flex items-center justify-between mb-1">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-md bg-secondary/10 text-secondary-foreground">
-                  <ActivityIcon className="h-4 w-4" />
-                </div>
-                <CardTitle className="text-base font-semibold tracking-tight text-foreground">Atividade Recente</CardTitle>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-                onClick={() => setActiveView('historico')}
-              >
-                Ver histórico
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {recentStudies.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-                <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center mb-4 ring-4 ring-muted/20">
-                  <Play className="h-5 w-5 text-muted-foreground/60 ml-0.5" />
-                </div>
-                <p className="text-sm font-medium text-foreground">Sem atividade recente</p>
-                <p className="text-xs text-muted-foreground mt-1">Suas sessões de estudo aparecerão aqui.</p>
-              </div>
-            ) : (
-              <div className="relative p-2">
-
-                <div className="space-y-1">
-                  {recentStudies.map((study, index) => {
-                    const isToday = new Date(study.data).toDateString() === new Date().toDateString();
-
-                    return (
-                      <div
-                        key={study.id}
-                        className="group relative flex items-start gap-3 sm:gap-4 px-3 sm:px-4 py-3 rounded-lg hover:bg-muted/40 transition-colors"
-                      >
-                        {/* Simple Dot Indicator */}
-                        <div className={`
-                          mt-2 h-2 w-2 rounded-full shrink-0 transition-colors
-                          ${isToday ? 'bg-primary' : 'bg-muted-foreground/30'}
-                        `} />
-
-                        <div className="flex-1 min-w-0 grid gap-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {study.disciplinaNome && (
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 whitespace-nowrap">
-                                {study.disciplinaNome}
-                              </span>
-                            )}
-                            <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                              {study.data ? new Date(study.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
-                            </span>
-                          </div>
-
-                          <p className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-primary transition-colors leading-tight">
-                            {study.disciplina}
-                          </p>
-                        </div>
-
-                        <div className="text-right flex flex-col items-end justify-center min-h-[40px] shrink-0 ml-1">
-                          <span className="font-mono text-xs font-medium text-foreground whitespace-nowrap">
-                            {study.tempo}
-                          </span>
-                          {/* Status as a small dot or refined badge */}
-                          <div className="flex items-center gap-1.5 mt-1">
-                            <span className={`h-1.5 w-1.5 rounded-full ${study.status === 'concluído' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                            <span className="text-[10px] text-muted-foreground capitalize">
-                              {study.status}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
-    </div >
-  )
-}
+      <Painel titulo="Últimos estudos" acao={recentes.length ? { label: 'Ver histórico', onClick: () => setActiveView('historico') } : undefined}>
+        {recentes.length === 0 ? (
+          <p className="text-[15px] text-muted-foreground">Nenhum estudo registrado ainda. Inicie uma meta ou registre um estudo que você já fez.</p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {recentes.map(s => {
+              const info = assuntos.get(s.topico_id);
+              const questoes = (s.questoes_certas ?? 0) + (s.questoes_erradas ?? 0);
+              return (
+                <li key={s.id} className="flex items-baseline gap-4 py-3 first:pt-0 last:pb-0">
+                  <span className="w-12 shrink-0 text-sm tabular-nums text-muted-foreground">{format(parseLocalDateISO(diaDe(s.data_estudo)), 'dd/MM')}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{info?.assunto ?? 'Estudo livre'}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {[info?.disciplina, questoes ? `${s.questoes_certas ?? 0} de ${questoes} questões certas` : null].filter(Boolean).join(', ')}
+                    </span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">{formatarDuracao((s.tempo_estudado || 0) / 60)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Painel>
+    </div>
+  );
+};
 
 export default Dashboard;
