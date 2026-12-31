@@ -54,7 +54,7 @@ const Resultado: React.FC<{ previsao: Previsao; prova: string; hoje: string; onA
         </p>
       )}
       {atrasado && !planoBasta && (
-        <Button size="sm" className="mt-3" onClick={onAjustar}>{sugestao ? 'Ver horas por dia' : 'Mudar minutos por dia'}</Button>
+        <Button size="sm" className="mt-3" onClick={onAjustar}>{sugestao ? 'Ver horas por dia' : 'Mudar horas por dia'}</Button>
       )}
 
       <details className="mt-3 text-sm text-muted-foreground">
@@ -104,7 +104,7 @@ const PrevisaoTermino: React.FC = () => {
       ) : !previsao ? (
         <>
           <p className="mt-2 text-[15px] text-muted-foreground">Informe quanto estuda por dia para ver quando o plano termina.</p>
-          <Button size="sm" variant="outline" className="mt-3" onClick={() => setHorasAbertas(true)}>Definir minutos por dia</Button>
+          <Button size="sm" variant="outline" className="mt-3" onClick={() => setHorasAbertas(true)}>Definir horas por dia</Button>
         </>
       ) : previsao.faltam === 0 ? (
         <p className="mt-2 text-[15px]">Você terminou os {previsao.totalAssuntos} assuntos do plano. Agora é manter as revisões e as questões.</p>

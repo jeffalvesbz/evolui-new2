@@ -4,13 +4,12 @@ import { ArrowDownIcon, ArrowUpIcon, LinkIcon, PlusIcon, Trash2Icon } from '../.
 import { Button } from '../../../../components/ui/Button';
 import { DIAS, MODALIDADE_LABEL, type DiaSemana } from '../../../../utils/metasDiarias';
 import {
-  duplicarSemana, formatarMinutos, mover, salvarAtividade, semanaVazia, somarMinutos,
+  duplicarSemana, formatarMinutos, opcoesTempoDia, mover, salvarAtividade, semanaVazia, somarMinutos,
   type AtividadePlano, type PlanoCargo, type SemanaPlano,
 } from '../../../../utils/planoCargo';
 import AtividadeModal from './AtividadeModal';
 import BotaoIcone from './BotaoIcone';
 
-const OPCOES_MINUTOS = [0, 30, 60, 90, 120, 150, 180, 240, 300, 360, 480];
 
 const AbaSemanas: React.FC<{ plano: PlanoCargo; onMudar: (plano: PlanoCargo) => void }> = ({ plano, onMudar }) => {
   const [escolhida, setEscolhida] = useState(0);
@@ -86,7 +85,6 @@ const AbaSemanas: React.FC<{ plano: PlanoCargo; onMudar: (plano: PlanoCargo) => 
           const atividades = semana[dia];
           const usado = somarMinutos(atividades);
           const limite = plano.minutosPorDia[dia];
-          const opcoes = [...new Set([...OPCOES_MINUTOS, limite])].sort((a, b) => a - b);
           return (
             <section key={dia} aria-label={nome} className="flex flex-col rounded-2xl border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-3">
@@ -99,7 +97,7 @@ const AbaSemanas: React.FC<{ plano: PlanoCargo; onMudar: (plano: PlanoCargo) => 
                     onChange={e => onMudar({ ...plano, minutosPorDia: { ...plano.minutosPorDia, [dia]: Number(e.target.value) } })}
                     className="h-9 rounded-lg border border-border bg-input px-2 text-foreground focus:border-primary focus:outline-none"
                   >
-                    {opcoes.map(m => <option key={m} value={m}>{m === 0 ? 'Folga' : formatarMinutos(m)}</option>)}
+                    {opcoesTempoDia(limite).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </label>
               </div>

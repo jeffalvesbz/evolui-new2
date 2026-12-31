@@ -10,6 +10,7 @@ import {
   DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, ModalidadeMeta, calcularAcertos, compararMetas, getDiaSemana,
   orientacaoDaMeta, pausadoDesde,
 } from '../utils/metasDiarias';
+import { opcoesTempoDia } from '../utils/planoCargo';
 import { BookOpenIcon, CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import { toast } from './Sonner';
@@ -35,43 +36,35 @@ const formatarData = (iso: string) => iso.split('-').reverse().slice(0, 2).join(
 export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDia | null }> = ({ onClose, sugestao }) => {
   const { minutosPorDia, limiteTeoria, salvarRotina, ocupado } = useMetasStore();
   const goalMinutes = useDailyGoalStore(state => state.goalMinutes);
-  const [valores, setValores] = useState<Record<DiaSemana, string>>(
-    () => Object.fromEntries(DIAS.map(d => [d, String(sugestao?.[d] ?? minutosPorDia?.[d] ?? goalMinutes)])) as Record<DiaSemana, string>
+  const [minutos, setMinutos] = useState(
+    () => Object.fromEntries(DIAS.map(d => [d, sugestao?.[d] ?? minutosPorDia?.[d] ?? goalMinutes])) as MinutosPorDia
   );
   const [limite, setLimite] = useState(String(limiteTeoria ?? ''));
-  const [erro, setErro] = useState('');
 
   const salvar = async (event: React.FormEvent) => {
     event.preventDefault();
-    const minutos = Object.fromEntries(DIAS.map(d => [d, Number(valores[d] || 0)])) as MinutosPorDia;
-    if (DIAS.some(d => !Number.isInteger(minutos[d]) || minutos[d] < 0 || minutos[d] > 1440)) {
-      return setErro('Use números inteiros de 0 a 1440.');
-    }
     if (await salvarRotina(minutos, Number(limite) || null)) onClose();
   };
 
   return (
     <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
       <Modal.Header onClose={onClose}>
-        <h2 className="text-lg font-bold text-foreground">Minutos por dia</h2>
+        <h2 className="text-lg font-bold text-foreground">Horas por dia</h2>
       </Modal.Header>
       <Modal.Body className="space-y-4">
         <p className="text-sm text-muted-foreground">
           {sugestao && 'Já preenchemos com o tempo que termina o plano antes da prova. Mude o que quiser. '}
-          Use 0 nos dias de folga. A fila é replanejada ao salvar.
+          A fila é replanejada ao salvar.
         </p>
         <div className="grid grid-cols-2 gap-3">
           {DIAS.map(dia => (
-            <Input
+            <Select
               key={dia}
-              id={`minutos-${dia}`}
+              id={`tempo-${dia}`}
               label={DIA_LABEL[dia]}
-              type="number"
-              min={0}
-              max={1440}
-              inputMode="numeric"
-              value={valores[dia]}
-              onChange={e => setValores(v => ({ ...v, [dia]: e.target.value }))}
+              value={String(minutos[dia])}
+              onChange={e => setMinutos(m => ({ ...m, [dia]: Number(e.target.value) }))}
+              options={opcoesTempoDia(minutos[dia])}
             />
           ))}
         </div>
@@ -86,7 +79,6 @@ export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDi
             ...LIMITES_TEORIA.map(n => ({ value: String(n), label: n === 1 ? '1 matéria' : `Até ${n} matérias` })),
           ]}
         />
-        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       </Modal.Body>
       <Modal.Footer>
         <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
@@ -381,7 +373,7 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
           </Button>
         )}
         <Button size="sm" variant="ghost" disabled={carregando || erro} leftIcon={<ClockIcon className="h-4 w-4" />} onClick={() => setHorasAbertas(true)}>
-          {precisaHoras || !minutosPorDia ? 'Minutos por dia' : capacidade ? `Hoje: ${formatarMinutos(capacidade)}` : 'Hoje: folga'}
+          {precisaHoras || !minutosPorDia ? 'Horas por dia' : capacidade ? `Hoje: ${formatarMinutos(capacidade)}` : 'Hoje: folga'}
         </Button>
       </div>
 
@@ -401,7 +393,7 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
         <div className="space-y-3">
           {precisaHoras && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent p-5 text-accent-foreground">
-              <p className="min-w-52 flex-1">Informe quantos minutos você estuda em cada dia para a fila ser planejada.</p>
+              <p className="min-w-52 flex-1">Informe quanto tempo você estuda em cada dia para a fila ser planejada.</p>
               <Button size="sm" onClick={() => setHorasAbertas(true)}>Definir horas</Button>
             </div>
           )}

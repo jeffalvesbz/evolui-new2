@@ -182,3 +182,12 @@ export const formatarMinutos = (minutos: number): string => {
     if (horas === 0) return `${resto} min`;
     return resto === 0 ? `${horas}h` : `${horas}h${String(resto).padStart(2, '0')}`;
 };
+
+// De meia em meia hora até 6h, depois de hora em hora até 12h
+const TEMPOS_POR_DIA = [...Array.from({ length: 13 }, (_, i) => i * 30), 420, 480, 540, 600, 660, 720];
+
+/** Opções de tempo de estudo de um dia; inclui o valor atual quando ele está fora da lista. */
+export const opcoesTempoDia = (atual: number): { value: string; label: string }[] =>
+    [...new Set([...TEMPOS_POR_DIA, atual])]
+        .sort((a, b) => a - b)
+        .map(m => ({ value: String(m), label: m === 0 ? 'Folga' : formatarMinutos(m) }));
