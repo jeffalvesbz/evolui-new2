@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import { SEM_CADERNOS, type Cadernos, type MetaDiaria, type NovaMeta } from '../utils/metasDiarias';
 import type { MetaEtapa } from '../utils/progressoEtapas';
+import { tipoDa, type TipoDeEstudo } from '../utils/resumos';
 
 // types/supabase.ts é um placeholder e não descreve esta tabela.
 const tabela = () => (supabase as any).from('metas_diarias');
@@ -82,6 +83,23 @@ export const getMetasEtapas = async (studyPlanId: string): Promise<MetaEtapa[]> 
         if (error) throw error;
         metas.push(...data);
         if (data.length < pagina) return metas;
+    }
+};
+
+/** De que tipo foi cada sessão que veio de uma atividade do plano, desde o começo. */
+export const getTiposDasSessoes = async (studyPlanId: string): Promise<Map<string, TipoDeEstudo>> => {
+    const pagina = 1000;
+    const tipos = new Map<string, TipoDeEstudo>();
+    for (let inicio = 0; ; inicio += pagina) {
+        const { data, error } = await tabela()
+            .select('sessao_id, modalidade')
+            .eq('study_plan_id', studyPlanId)
+            .eq('status', 'concluida')
+            .order('id')
+            .range(inicio, inicio + pagina - 1);
+        if (error) throw error;
+        for (const { sessao_id, modalidade } of data) if (sessao_id) tipos.set(sessao_id, tipoDa(modalidade));
+        if (data.length < pagina) return tipos;
     }
 };
 

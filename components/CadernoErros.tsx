@@ -1,356 +1,107 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useMemo, useState } from 'react';
 import { useCadernoErrosStore } from '../stores/useCadernoErrosStore';
-import { useDisciplinasStore } from '../stores/useDisciplinasStore';
-import { useModalStore } from '../stores/useModalStore';
-import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useEditalStore } from '../stores/useEditalStore';
-import { CadernoErro, NivelDificuldade, Topico } from '../types';
-import { BookCopyIcon, PlusCircleIcon, SearchIcon, FilterIcon, EditIcon, Trash2Icon, CheckCircle2Icon, AlertCircleIcon, XIcon, SaveIcon, AlertTriangleIcon } from './icons';
-import { toast } from './Sonner';
-import { addDays, format } from 'date-fns';
-import { getLocalDateISO } from '../utils/dateUtils';
+import type { CadernoErro } from '../types';
+import { Barra, Lista } from './estudar/graficos';
+import { Escolha, plural, SemPlano, TopoDaTela } from './estudar/pecas';
+import { SearchIcon } from './icons';
+import JanelaErro from './questoes/JanelaErro';
+import RefazerErros from './questoes/RefazerErros';
+import { Modal } from './ui/BaseModal';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
+import { Select } from './ui/Select';
 
-type FormData = Omit<CadernoErro, 'id' | 'revisoes'>;
+const FILTROS = [['refazer', 'A refazer'], ['resolvidos', 'Resolvidos'], ['todos', 'Todos']] as const;
+type Janela = { tipo: 'anotar'; erro?: CadernoErro } | { tipo: 'refazer'; erros: CadernoErro[] };
 
-const NIVEIS_DIFICULDADE: NivelDificuldade[] = ['fácil', 'médio', 'difícil'];
-
-// --- Modal de Adicionar/Editar Erro ---
-const ErroFormModal: React.FC = () => {
-    const { isErroModalOpen, erroEmEdicao, closeErroModal } = useModalStore();
-    const { addErro, updateErro } = useCadernoErrosStore();
-    const { disciplinas } = useDisciplinasStore();
-
-    const [topicosFiltrados, setTopicosFiltrados] = useState<Topico[]>([]);
-
-    const { register, handleSubmit, control, reset, watch } = useForm<FormData>();
-    const disciplinaIdSelecionada = watch('disciplinaId');
-
-    useEffect(() => {
-        if (isErroModalOpen) {
-            if (erroEmEdicao) {
-                const disciplinaId = erroEmEdicao.disciplinaId || disciplinas.find(d => d.nome === erroEmEdicao.disciplina)?.id;
-                reset({ ...erroEmEdicao, disciplinaId, data: getLocalDateISO(new Date(erroEmEdicao.data)) });
-            } else {
-                reset({
-                    disciplina: '',
-                    assunto: '',
-                    descricao: '',
-                    resolvido: false,
-                    data: getLocalDateISO(),
-                    nivelDificuldade: 'médio',
-                    observacoes: ''
-                });
-            }
-        }
-    }, [isErroModalOpen, erroEmEdicao, reset, disciplinas]);
-
-    useEffect(() => {
-        if (disciplinaIdSelecionada) {
-            const disciplina = disciplinas.find(d => d.id === disciplinaIdSelecionada);
-            setTopicosFiltrados(disciplina?.topicos || []);
-        } else {
-            setTopicosFiltrados([]);
-        }
-    }, [disciplinaIdSelecionada, disciplinas]);
-
-    const onSubmit = async (data: FormData) => {
-        const disciplinaSelecionada = disciplinas.find(d => d.id === data.disciplinaId);
-        if (!disciplinaSelecionada || !data.topicoId) {
-            toast.error("Por favor, selecione uma disciplina e um tópico válidos.");
-            return;
-        }
-
-        const topicoSelecionado = disciplinaSelecionada.topicos.find(t => t.id === data.topicoId);
-
-        const payload: CadernoErro = {
-            ...data,
-            id: erroEmEdicao?.id || '', // será ignorado se for criação
-            disciplina: disciplinaSelecionada.nome,
-            topicoTitulo: topicoSelecionado?.titulo || 'Tópico não encontrado',
-            data: new Date(data.data).toISOString(),
-        };
-
-        try {
-            if (erroEmEdicao) {
-                await updateErro(erroEmEdicao.id, payload);
-                toast.success("Erro atualizado com sucesso!");
-            } else {
-                await addErro(payload);
-                toast.success("Erro registrado com sucesso!");
-            }
-            closeErroModal();
-        } catch (error) {
-            toast.error("Falha ao salvar o erro.");
-            console.error(error);
-        }
-    };
-
-    if (!isErroModalOpen) return null;
-
-    return (
-        <div className="fixed inset-0 bg-[#06140f]/60 z-[100] flex items-center justify-center p-2 sm:p-4 overflow-y-auto" onClick={closeErroModal}>
-            <form onSubmit={handleSubmit(onSubmit)} className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-2xl my-auto max-h-[95vh] flex flex-col" onClick={e => e.stopPropagation()}>
-                <header className="p-4 border-b border-border flex items-center justify-between">
-                    <h2 className="text-lg font-bold">{erroEmEdicao ? 'Editar Erro' : 'Registrar Novo Erro'}</h2>
-                    <button type="button" onClick={closeErroModal} className="p-1.5 rounded-full hover:bg-muted"><XIcon className="w-5 h-5" /></button>
-                </header>
-                <main className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <Controller
-                            name="disciplinaId"
-                            control={control}
-                            rules={{ required: "Selecione uma disciplina" }}
-                            render={({ field, fieldState }) => (
-                                <div>
-                                    <label className="text-sm font-medium text-muted-foreground mb-1 block">Disciplina *</label>
-                                    <select {...field} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground">
-                                        <option value="">-- Selecione --</option>
-                                        {disciplinas.map(d => <option key={d.id} value={d.id}>{d.nome}</option>)}
-                                    </select>
-                                    {fieldState.error && <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>}
-                                </div>
-                            )}
-                        />
-                        <Controller
-                            name="topicoId"
-                            control={control}
-                            rules={{ required: "Selecione um tópico" }}
-                            render={({ field, fieldState }) => (
-                                <div>
-                                    <label className="text-sm font-medium text-muted-foreground mb-1 block">Tópico do Edital *</label>
-                                    <select {...field} disabled={!disciplinaIdSelecionada} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground disabled:opacity-50">
-                                        <option value="">-- Selecione --</option>
-                                        {topicosFiltrados.map(t => <option key={t.id} value={t.id}>{t.titulo}</option>)}
-                                    </select>
-                                    {fieldState.error && <p className="text-xs text-destructive mt-1">{fieldState.error.message}</p>}
-                                </div>
-                            )}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-sm font-medium text-muted-foreground mb-1 block">Assunto *</label>
-                        <input {...register('assunto', { required: true })} placeholder="Ex: Crase facultativa" className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground" />
-                    </div>
-                    <div>
-                        <label className="text-sm font-medium text-muted-foreground mb-1 block">Descrição do Erro *</label>
-                        <textarea {...register('descricao', { required: true })} rows={3} placeholder="Descreva o que você errou, qual foi seu raciocínio, etc." className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground"></textarea>
-                    </div>
-                    <div>
-                        <label className="text-sm font-medium text-muted-foreground mb-1 block">Observações / Como resolver</label>
-                        <textarea {...register('observacoes')} rows={3} placeholder="Anote a forma correta, um macete, ou o que for preciso para não errar mais." className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground"></textarea>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="text-sm font-medium text-muted-foreground mb-1 block">Nível de Dificuldade</label>
-                            <select {...register('nivelDificuldade')} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground">
-                                {NIVEIS_DIFICULDADE.map(n => <option key={n} value={n}>{n.charAt(0).toUpperCase() + n.slice(1)}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-muted-foreground mb-1 block">Data</label>
-                            <input type="date" {...register('data')} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground" />
-                        </div>
-                    </div>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register('resolvido')} className="w-4 h-4 rounded text-primary bg-background border-muted-foreground focus:ring-primary" /> Marcar como resolvido</label>
-                </main>
-                <footer className="p-4 bg-muted/30 border-t border-border flex justify-end gap-2">
-                    <button type="button" onClick={closeErroModal} className="h-10 px-4 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted">Cancelar</button>
-                    <button type="submit" className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 flex items-center gap-2">
-                        <SaveIcon className="w-4 h-4" /> Salvar
-                    </button>
-                </footer>
-            </form>
-        </div>
-    );
-}
-
-// --- Card de Erro ---
-const ErroCard: React.FC<{ erro: CadernoErro; onEdit: (e: CadernoErro) => void; onDelete: (id: string) => void; onToggle: (e: CadernoErro) => void; }> = ({ erro, onEdit, onDelete, onToggle }) => {
-    const dificuldadeStyle = {
-        'fácil': 'bg-success/10 text-success',
-        'médio': 'bg-accent text-accent-foreground',
-        'difícil': 'bg-destructive/10 text-destructive',
-    }[erro.nivelDificuldade || 'médio'];
-
-    return (
-        <motion.div layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -50 }} className="bg-card rounded-xl border border-border shadow-sm transition-all hover:border-primary/50">
-            <div className="p-4">
-                <div className="flex justify-between items-start gap-2">
-                    <div className="flex-1">
-                        <p className="text-xs font-semibold text-primary">{erro.disciplina}</p>
-                        <h3 className="font-bold text-foreground">{erro.assunto}</h3>
-                        <p className="text-xs text-muted-foreground">{erro.topicoTitulo}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <span className={`px-2 py-1 text-xs font-semibold rounded-full ${dificuldadeStyle}`}>{erro.nivelDificuldade}</span>
-                        {erro.resolvido ?
-                            <span className="flex items-center gap-1 text-xs font-semibold text-secondary"><CheckCircle2Icon className="w-4 h-4" /> Resolvido</span> :
-                            <span className="flex items-center gap-1 text-xs font-semibold text-accent-foreground"><AlertCircleIcon className="w-4 h-4" /> Pendente</span>
-                        }
-                    </div>
-                </div>
-                <p className="text-sm text-muted-foreground mt-3 py-3 border-y border-border">{erro.descricao}</p>
-                {erro.observacoes && <p className="text-sm text-foreground bg-muted/30 p-3 mt-3 rounded-lg">{erro.observacoes}</p>}
-            </div>
-            <div className="p-2 bg-muted/20 border-t border-border flex justify-between items-center">
-                <p className="text-xs text-muted-foreground px-2">Registrado em: {new Date(erro.data).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>
-                <div className="flex items-center gap-1">
-                    <button onClick={() => onToggle(erro)} className="px-3 py-1.5 text-xs font-semibold rounded-md hover:bg-muted">{erro.resolvido ? 'Marcar Pendente' : 'Marcar Resolvido'}</button>
-                    <button onClick={() => onEdit(erro)} className="p-2 rounded-md hover:bg-muted"><EditIcon className="w-4 h-4 text-muted-foreground" /></button>
-                    <button onClick={() => onDelete(erro.id)} className="p-2 rounded-md hover:bg-muted"><Trash2Icon className="w-4 h-4 text-destructive" /></button>
-                </div>
-            </div>
-        </motion.div>
-    );
-};
-
-// --- Componente Principal ---
 const CadernoErros: React.FC = () => {
-    const { editalAtivo } = useEditalStore();
-    const { erros, removeErro, updateErro, fetchErros } = useCadernoErrosStore();
-    const { addRevisao } = useRevisoesStore();
-    const { openErroModal } = useModalStore();
+  const editalId = useEditalStore(state => state.editalAtivo?.id);
+  const { erros, loading } = useCadernoErrosStore();
+  const [filtro, setFiltro] = useState<(typeof FILTROS)[number][0]>('refazer');
+  const [materia, setMateria] = useState('');
+  const [busca, setBusca] = useState('');
+  const [janela, setJanela] = useState<Janela | null>(null);
 
-    const [filtroStatus, setFiltroStatus] = useState<'todos' | 'resolvido' | 'pendente'>('todos');
-    const [filtroDisciplina, setFiltroDisciplina] = useState('todas');
-    const [busca, setBusca] = useState('');
-    const [erroParaExcluir, setErroParaExcluir] = useState<CadernoErro | null>(null);
+  const pendentes = useMemo(() => erros.filter(e => !e.resolvido).sort((a, b) => a.data.localeCompare(b.data)), [erros]);
+  const porMateria = useMemo(() => {
+    const contagem = new Map<string, number>();
+    for (const e of erros) contagem.set(e.disciplina, (contagem.get(e.disciplina) ?? 0) + 1);
+    return [...contagem].map(([nome, total]) => ({ nome, total })).sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+  }, [erros]);
+  const lista = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return erros
+      .filter(e => filtro === 'todos' || e.resolvido === (filtro === 'resolvidos'))
+      .filter(e => !materia || e.disciplina === materia)
+      .filter(e => !termo || [e.assunto, e.topicoTitulo, e.descricao, e.disciplina].some(texto => texto?.toLowerCase().includes(termo)))
+      .sort((a, b) => b.data.localeCompare(a.data));
+  }, [erros, filtro, materia, busca]);
 
-    // Garantir que os erros sejam carregados quando o componente é montado ou quando o edital muda
-    useEffect(() => {
-        if (editalAtivo?.id) {
-            fetchErros(editalAtivo.id).catch(err => {
-                console.error("Erro ao carregar erros:", err);
-            });
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [editalAtivo?.id]);
+  if (!editalId) return <SemPlano titulo="Caderno de erros" />;
+  const maior = porMateria[0]?.total ?? 1;
 
-    const disciplinas = useMemo(() => [...new Set(erros.map(e => e.disciplina))], [erros]);
+  return (
+    <div data-tutorial="erros-content" className="text-[17px]">
+      <TopoDaTela titulo="Caderno de erros" texto={erros.length ? `${plural(erros.length, 'anotação', 'anotações')}, ${pendentes.length} para refazer.` : 'Guarde o que errou e refaça antes da prova.'}>
+        {pendentes.length > 0 && <Button variant="outline" onClick={() => setJanela({ tipo: 'refazer', erros: pendentes })}>Refazer {pendentes.length}</Button>}
+        <Button onClick={() => setJanela({ tipo: 'anotar' })}>Anotar um erro</Button>
+      </TopoDaTela>
 
-    const errosFiltrados = useMemo(() => {
-        return erros
-            .filter(e => {
-                if (filtroStatus === 'todos') return true;
-                return filtroStatus === 'resolvido' ? e.resolvido : !e.resolvido;
-            })
-            .filter(e => filtroDisciplina === 'todas' || e.disciplina === filtroDisciplina)
-            .filter(e =>
-                e.assunto.toLowerCase().includes(busca.toLowerCase()) ||
-                e.descricao.toLowerCase().includes(busca.toLowerCase()) ||
-                e.disciplina.toLowerCase().includes(busca.toLowerCase())
-            )
-            .sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-    }, [erros, filtroStatus, filtroDisciplina, busca]);
-
-    const handleToggleStatus = async (erro: CadernoErro) => {
-        const isResolving = !erro.resolvido;
-        await updateErro(erro.id, { resolvido: isResolving });
-        toast.success(`Erro marcado como ${isResolving ? 'resolvido' : 'pendente'}.`);
-
-        if (isResolving && erro.topicoId && erro.disciplinaId) {
-            setTimeout(() => {
-                if (window.confirm(`Deseja agendar uma revisão futura sobre "${erro.assunto}" para garantir a fixação?`)) {
-                    addRevisao({
-                        topico_id: erro.topicoId!,
-                        disciplinaId: erro.disciplinaId!,
-                        conteudo: erro.assunto,
-                        data_prevista: format(addDays(new Date(), 7), 'yyyy-MM-dd'),
-                        status: 'pendente',
-                        origem: 'erro',
-                        dificuldade: erro.nivelDificuldade || 'médio',
-                    }).then(() => {
-                        toast.success("Revisão teórica agendada para daqui a 7 dias.");
-                    }).catch(() => {
-                        toast.error("Falha ao agendar revisão.");
-                    });
-                }
-            }, 300);
-        }
-    };
-
-    const confirmarExclusao = async () => {
-        if (erroParaExcluir) {
-            await removeErro(erroParaExcluir.id);
-            toast.success("Erro removido com sucesso.");
-            setErroParaExcluir(null);
-        }
-    };
-
-    return (
-        <div data-tutorial="erros-content" className="space-y-6">
-            <ErroFormModal />
-            <header className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="titulo-tela">Caderno de erros</h1>
-                    <p className="text-muted-foreground mt-1">Guarde o que errou e reveja antes da prova.</p>
-                </div>
-                <button onClick={() => openErroModal()} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
-                    <PlusCircleIcon className="w-4 h-4" />
-                    Registrar erro
-                </button>
-            </header>
-
-            <div className="bg-card p-4 rounded-xl border border-border space-y-4">
-                <div className="relative">
-                    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por assunto, descrição..." className="w-full bg-input border border-border rounded-md px-3 py-2 pl-9 text-sm text-foreground" />
-                </div>
-                <div className="flex flex-col sm:flex-row gap-4">
-                    <div className="flex items-center gap-2">
-                        <label className="text-sm font-semibold text-muted-foreground">Status:</label>
-                        <select value={filtroStatus} onChange={e => setFiltroStatus(e.target.value as any)} className="bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground">
-                            <option value="todos">Todos</option>
-                            <option value="pendente">Pendentes</option>
-                            <option value="resolvido">Resolvidos</option>
-                        </select>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <label className="text-sm font-semibold text-muted-foreground">Disciplina:</label>
-                        <select value={filtroDisciplina} onChange={e => setFiltroDisciplina(e.target.value)} className="bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground">
-                            <option value="todas">Todas</option>
-                            {disciplinas.map(d => <option key={d} value={d}>{d}</option>)}
-                        </select>
-                    </div>
-                </div>
+      {erros.length === 0 ? (
+        <p className="mt-8 rounded-[12px] bg-muted px-6 py-8 text-muted-foreground">
+          {loading ? 'Carregando...' : 'Nada anotado ainda. Errou uma questão? Escreva aqui o motivo e como acertar da próxima vez.'}
+        </p>
+      ) : (
+        <div className="mt-7 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <section aria-label="Anotações" className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <Escolha rotulo="Mostrar" opcoes={FILTROS} valor={filtro} onChange={setFiltro} />
+              <div className="flex min-w-0 flex-1 basis-72 flex-wrap gap-3">
+                <Input aria-label="Buscar anotação" placeholder="Buscar" leftIcon={<SearchIcon className="h-5 w-5" />} containerClassName="min-w-0 flex-1 basis-32" value={busca} onChange={e => setBusca(e.target.value)} />
+                <Select aria-label="Matéria" containerClassName="min-w-0 flex-1 basis-32" value={materia} onChange={e => setMateria(e.target.value)} options={[{ value: '', label: 'Todas as matérias' }, ...porMateria.map(m => ({ value: m.nome, label: m.nome }))]} />
+              </div>
             </div>
-
-            <section>
-                <AnimatePresence>
-                    {errosFiltrados.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {errosFiltrados.map(erro => (
-                                <ErroCard key={erro.id} erro={erro} onEdit={() => openErroModal(erro)} onDelete={() => setErroParaExcluir(erro)} onToggle={handleToggleStatus} />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center py-24 bg-card rounded-xl border-2 border-dashed border-border">
-                            <BookCopyIcon className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
-                            <h3 className="text-xl font-semibold text-foreground">Nenhum erro encontrado</h3>
-                            <p className="text-muted-foreground mt-2">Clique em "Registrar Erro" para começar a adicionar.</p>
-                        </div>
-                    )}
-                </AnimatePresence>
-            </section>
-
-            {/* Delete Confirmation Modal */}
-            {erroParaExcluir && (
-                <div className="fixed inset-0 bg-[#06140f]/60 z-[101] flex items-center justify-center p-4">
-                    <div className="bg-card rounded-xl border border-destructive/50 shadow-2xl w-full max-w-md p-6 text-center">
-                        <AlertTriangleIcon className="w-12 h-12 text-destructive mx-auto mb-4" />
-                        <h3 className="text-lg font-bold">Confirmar Exclusão</h3>
-                        <p className="text-muted-foreground mt-2 mb-6">Tem certeza que deseja remover o erro sobre "{erroParaExcluir.assunto}"? Esta ação é irreversível.</p>
-                        <div className="flex justify-center gap-4">
-                            <button onClick={() => setErroParaExcluir(null)} className="h-10 px-6 rounded-lg border border-border font-semibold hover:bg-muted">Cancelar</button>
-                            <button onClick={confirmarExclusao} className="h-10 px-6 rounded-lg bg-destructive text-white dark:text-background font-semibold hover:bg-destructive">Excluir</button>
-                        </div>
-                    </div>
-                </div>
+            {lista.length === 0 ? (
+              <p className="mt-5 border-t-2 border-foreground py-6 text-muted-foreground">
+                {filtro === 'refazer' && !materia && !busca ? 'Nada para refazer. Tudo resolvido.' : 'Nenhuma anotação com esses filtros.'}
+              </p>
+            ) : (
+              <ul className="mt-5 border-t-2 border-foreground">
+                {lista.map(erro => (
+                  <li key={erro.id} className="border-b border-border">
+                    <button type="button" onClick={() => setJanela({ tipo: 'refazer', erros: [erro] })} className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-1 px-1 py-4 text-left transition-colors hover:bg-muted md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_6rem]">
+                      <span className="min-w-0">
+                        <b className="block break-words font-semibold leading-snug">{erro.assunto}</b>
+                        <span className="block text-base text-muted-foreground">{erro.disciplina}</span>
+                      </span>
+                      <span className="order-last col-span-2 line-clamp-3 min-w-0 break-words md:order-none md:col-span-1">{erro.descricao}</span>
+                      <span className={`text-right font-semibold ${erro.resolvido ? 'text-questoes' : 'text-revisao'}`}>{erro.resolvido ? 'Resolvido' : 'A refazer'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
+          </section>
+          <Lista
+            titulo="Onde você mais erra"
+            periodo="Anotações por matéria"
+            vazio=""
+            itens={porMateria.map(({ nome, total }) => ({
+              materia: nome,
+              valor: <b>{total}</b>,
+              barra: <Barra valor={(total / maior) * 100} cor="bg-grafico-revisao" className="mt-1.5" />,
+            }))}
+          />
         </div>
-    );
+      )}
+
+      <Modal isOpen={!!janela} onClose={() => setJanela(null)} size="md">
+        {janela?.tipo === 'anotar' && <JanelaErro erro={janela.erro} onClose={() => setJanela(null)} />}
+        {janela?.tipo === 'refazer' && <RefazerErros erros={janela.erros} onEditar={erro => setJanela({ tipo: 'anotar', erro })} onClose={() => setJanela(null)} />}
+      </Modal>
+    </div>
+  );
 };
 
 export default CadernoErros;

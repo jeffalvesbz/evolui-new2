@@ -1,16 +1,12 @@
 import React, { useMemo } from 'react';
 import { useDisciplinasStore } from '../../stores/useDisciplinasStore';
-import { useEditalStore } from '../../stores/useEditalStore';
 import { useEstudosStore } from '../../stores/useEstudosStore';
 import { useMetasStore } from '../../stores/useMetasStore';
-import { addDaysISO } from '../../utils/dateUtils';
-import { diasEntre, getSegundaISO } from '../../utils/metasDiarias';
+import { getSegundaISO } from '../../utils/metasDiarias';
 import { formatarMinutos } from '../../utils/planoCargo';
-import { preverTermino } from '../../utils/previsao';
 import { resumirEstudos } from '../../utils/resumos';
 import { resumirSemana } from '../../utils/semana';
 import { AvisosMentor } from '../Mentoria';
-import { porExtenso } from '../plano/datas';
 import { Card, CardContent, CardHeader, CardTitle } from '../shadcn/card';
 import { Progress } from '../shadcn/progress';
 import { Button } from '../ui/Button';
@@ -18,33 +14,11 @@ import AvisoDoDia from './AvisoDoDia';
 import AvisoDoPlano from './AvisoDoPlano';
 import { AcertosPorMateria, SuaSemana, TempoPorMateria } from './graficos';
 import { iniciarMeta } from './iniciarMeta';
-import { Etiqueta, type Numero } from './pecas';
+import { Etiqueta, horas, NumerosDoPainel, plural, quando, type Numero } from './pecas';
 import { useDia, type Dia } from './useDia';
+import { usePrevisao } from './usePrevisao';
 
 type Navegar = (view: string) => void;
-
-const horas = (minutos: number) => (minutos < 600 ? formatarMinutos(minutos) : `${Math.round(minutos / 60)}h`);
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-
-/** Término previsto comparado com a prova. */
-const usePrevisao = (): { numero: Numero | null; tarde: boolean } => {
-  const { disciplinas } = useDisciplinasStore();
-  const sessoes = useEstudosStore(state => state.sessoes);
-  const prova = useEditalStore(state => (state.editalAtivo?.data_alvo ?? '').split('T')[0]);
-  const { metas, minutosPorDia, pausas, hoje } = useMetasStore();
-  return useMemo(() => {
-    const previsao = preverTermino({ disciplinas, sessoes, metas, minutosPorDia, prova: prova || null, hoje, pausas });
-    if (!previsao || previsao.faltam === 0) return { numero: null, tarde: false };
-    const { termino, atrasado } = previsao;
-    if (!termino) return { numero: { valor: '+5 anos', texto: 'para terminar neste ritmo' }, tarde: atrasado };
-    const outroAno = termino.slice(0, 4) !== hoje.slice(0, 4) && diasEntre(hoje, termino) > 300;
-    const folga = prova > hoje ? diasEntre(termino, prova) : null;
-    const texto = folga === null ? 'término previsto'
-      : folga === 0 ? 'término previsto, no dia da prova'
-      : `término previsto, ${plural(Math.abs(folga), 'dia', 'dias')} ${folga > 0 ? 'antes' : 'depois'} da prova`;
-    return { numero: { valor: porExtenso(termino, outroAno ? 'MMM yyyy' : 'd MMM').replace('.', ''), texto }, tarde: atrasado };
-  }, [disciplinas, sessoes, metas, minutosPorDia, prova, hoje, pausas]);
-};
 
 const Painel: React.FC<{ dia: Dia; numeros: Numero[]; tarde: boolean; navegar: Navegar }> = ({ dia, numeros, tarde, navegar }) => {
   const { faltam, resumo, capacidade, dataDeHoje } = dia;
@@ -61,16 +35,7 @@ const Painel: React.FC<{ dia: Dia; numeros: Numero[]; tarde: boolean; navegar: N
           <b className="shrink-0">{resumo.minutosFeitos ? formatarMinutos(resumo.minutosFeitos) : '0h'} de {formatarMinutos(resumo.minutosTotal)}</b>
         </div>
       )}
-      {numeros.length > 0 && (
-        <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-painel-trilho pt-6 lg:grid-cols-4">
-          {numeros.map(({ valor, texto }) => (
-            <div key={texto} className="flex flex-col-reverse justify-end">
-              <dt className="mt-1 text-base leading-snug text-painel-suave">{texto}</dt>
-              <dd className="text-[28px] font-extrabold leading-tight tracking-[-0.02em] sm:text-[34px]">{valor}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {numeros.length > 0 && <NumerosDoPainel itens={numeros} />}
       {tarde && (
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-white px-5 py-3 text-[#14161F]">
           <p className="min-w-0 flex-1 basis-60">Neste ritmo, o plano não termina antes da prova.</p>
@@ -146,7 +111,6 @@ const Inicio: React.FC<{ setActiveView: Navegar }> = ({ setActiveView }) => {
     ...(estudos.acertos30 !== null ? [{ valor: `${estudos.acertos30}%`, texto: 'de acertos em 30 dias' }] : []),
     ...(termino ? [termino] : []),
   ];
-  const quando = (iso: string) => (iso === hoje ? 'hoje' : iso === addDaysISO(hoje, -1) ? 'ontem' : porExtenso(iso, 'd MMM').replace('.', ''));
 
   return (
     <div data-tutorial="dashboard-content" className="text-[17px]">
@@ -177,7 +141,7 @@ const Inicio: React.FC<{ setActiveView: Navegar }> = ({ setActiveView }) => {
                       <li key={id} className="flex items-baseline justify-between gap-4 border-b border-foreground/10 py-2.5 first:pt-0">
                         <span className="min-w-0">
                           <span className="block break-words font-semibold leading-snug">{titulo}</span>
-                          <span className="block text-base text-muted-foreground">{materia}, {quando(quandoFoi)}</span>
+                          <span className="block text-base text-muted-foreground">{materia}, {quando(quandoFoi, hoje)}</span>
                         </span>
                         <span className="shrink-0 font-semibold">{formatarMinutos(minutos)}</span>
                       </li>

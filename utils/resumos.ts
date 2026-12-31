@@ -13,9 +13,13 @@ export const tipoDa = (modalidade: ModalidadeMeta): TipoDeEstudo =>
 /** Minutos de cada tipo. `outro` é o cronômetro usado sem uma atividade do plano. */
 export type MinutosPorTipo = Record<TipoDeEstudo | 'outro', number>;
 
+/** Sem atividade do plano, uma sessão com questões ainda é de questões. */
+export const tipoDaSessao = (s: SessaoEstudo, tipos: Map<string, TipoDeEstudo>): keyof MinutosPorTipo =>
+    tipos.get(s.id) ?? ((s.questoes_certas ?? 0) + (s.questoes_erradas ?? 0) > 0 ? 'questoes' : 'outro');
+
 const separarPorTipo = (sessoes: SessaoEstudo[], tipos: Map<string, TipoDeEstudo>): MinutosPorTipo => {
     const minutos: MinutosPorTipo = { teoria: 0, questoes: 0, revisao: 0, outro: 0 };
-    for (const s of sessoes) minutos[tipos.get(s.id) ?? 'outro'] += (s.tempo_estudado ?? 0) / 60;
+    for (const s of sessoes) minutos[tipoDaSessao(s, tipos)] += (s.tempo_estudado ?? 0) / 60;
     return minutos;
 };
 

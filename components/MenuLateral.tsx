@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { useIsAdmin } from '../hooks/useIsAdmin';
+import { useCadernoErrosStore } from '../stores/useCadernoErrosStore';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useMentoriaStore } from '../stores/useMentoriaStore';
 import { useMetasStore } from '../stores/useMetasStore';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
-import { useUiStore } from '../stores/useUiStore';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import { Marca } from './Marca';
 import { GRUPOS, GRUPO_ADMIN, GRUPO_APOIO, TELAS_DO_PLANO } from './navegacao';
@@ -25,7 +25,7 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
   const { metas, hoje, studyPlanId, carregar } = useMetasStore();
   const { mentoria, planoId, carregar: carregarMentoria } = useMentoriaStore();
   const revisoes = useRevisoesStore(state => state.revisoes);
-  const abrirEstudoAvulso = useUiStore(state => state.openEstudoAvulso);
+  const errosParaRefazer = useCadernoErrosStore(state => state.erros.filter(e => !e.resolvido).length);
   const { setOpenMobile } = useSidebar();
 
   // Os contadores precisam do plano mesmo quando a pessoa entra direto por outra tela
@@ -43,6 +43,7 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
   const hojeReal = getSaoPauloDateISO();
   const contadores: Record<string, number> = {
     atividades: studyPlanId === editalId ? metas.filter(m => m.status === 'pendente' && m.data_planejada <= hoje).length : 0,
+    erros: editalId ? errosParaRefazer : 0,
     revisoes: editalId ? revisoes.filter(r => r.status !== 'concluida' && r.data_prevista.slice(0, 10) <= hojeReal).length : 0,
     recados: doMentor?.recados.filter(r => r.novo).length ?? 0,
   };
@@ -50,8 +51,7 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
 
   const abrir = (id: string) => {
     setOpenMobile(false);
-    if (id === 'lancar') abrirEstudoAvulso();
-    else setActiveView(id);
+    setActiveView(id);
   };
 
   return (
@@ -66,7 +66,7 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
           <SidebarGroup key={grupo.label}>
             <SidebarGroupLabel>{grupo.label}</SidebarGroupLabel>
             <SidebarMenu>
-              {grupo.itens.filter(item => item.id !== 'lancar' || editalId).map(({ id, label, Icone }) => (
+              {grupo.itens.map(({ id, label, Icone }) => (
                 <li key={id}>
                   <SidebarMenuButton isActive={id === activeView} onClick={() => abrir(id)}>
                     <Icone />

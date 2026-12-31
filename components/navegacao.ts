@@ -1,11 +1,11 @@
 import type { FC } from 'react';
 import {
-  BookCopyIcon, CalendarDaysIcon, CheckIcon, FileTextIcon, HistoryIcon, HomeIcon, LandmarkIcon, LayersIcon, MessageCircleIcon,
+  BarChart3Icon, BookCopyIcon, CalendarDaysIcon, CheckIcon, ClockIcon, FileTextIcon, HistoryIcon, HomeIcon, LandmarkIcon, LayersIcon, MessageCircleIcon,
   PlusIcon, ProgressIcon, RefreshCwIcon, RepeatIcon, SlidersIcon, UsersIcon, type IconProps,
 } from './icons';
 
 export interface ItemMenu {
-  /** Tela que o item abre. 'lancar' abre a janela de registro por cima da tela atual. */
+  /** Tela que o item abre. */
   id: string;
   label: string;
   Icone: FC<IconProps>;
@@ -31,6 +31,7 @@ export const GRUPOS: GrupoMenu[] = [
       { id: 'lancar', label: 'Lançar questões', Icone: PlusIcon },
       { id: 'erros', label: 'Caderno de erros', Icone: BookCopyIcon },
       { id: 'simulados', label: 'Simulados', Icone: FileTextIcon },
+      { id: 'analise', label: 'Análise de questões', Icone: BarChart3Icon },
     ],
   },
   {
@@ -44,6 +45,7 @@ export const GRUPOS: GrupoMenu[] = [
     label: 'Desempenho',
     itens: [
       { id: 'estatisticas', label: 'Progresso do plano', Icone: ProgressIcon },
+      { id: 'horas', label: 'Horas de estudo', Icone: ClockIcon },
       { id: 'historico', label: 'Histórico', Icone: HistoryIcon },
     ],
   },

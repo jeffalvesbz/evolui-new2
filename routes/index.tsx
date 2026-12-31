@@ -18,6 +18,9 @@ const routeToViewMap: Record<string, string> = {
   '/recados': 'recados',
   '/edital': 'edital',
   '/estatisticas': 'estatisticas',
+  '/horas': 'horas',
+  '/lancar': 'lancar',
+  '/analise': 'analise',
   '/flashcards': 'flashcards',
   '/revisoes': 'revisoes',
   '/erros': 'erros',
@@ -39,6 +42,9 @@ const viewToRouteMap: Record<string, string> = {
   'recados': '/recados',
   'edital': '/edital',
   'estatisticas': '/estatisticas',
+  'horas': '/horas',
+  'lancar': '/lancar',
+  'analise': '/analise',
   'flashcards': '/flashcards',
   'revisoes': '/revisoes',
   'erros': '/erros',
@@ -101,6 +107,9 @@ const FlashcardsPage = safeLazy(() => import('../components/FlashcardsPage'));
 const Simulados = safeLazy(() => import('../components/Simulados'));
 const RevisoesPage = safeLazy(() => import('../components/RevisoesPage'));
 const CadernoErros = safeLazy(() => import('../components/CadernoErros'));
+const LancarQuestoes = safeLazy(() => import('../components/questoes/LancarQuestoes'));
+const AnaliseQuestoes = safeLazy(() => import('../components/questoes/AnaliseQuestoes'));
+const HorasEstudo = safeLazy(() => import('../components/HorasEstudo'));
 const Estatisticas = safeLazy(() => import('../components/Estatisticas'));
 const Configuracoes = safeLazy(() => import('../components/Configuracoes'));
 const PaymentPage = safeLazy(() => import('../components/PaymentPageStripe'));
@@ -153,7 +162,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         <Route path="/simulados" element={<Simulados />} />
         <Route path="/revisoes" element={<RevisoesPage />} />
         <Route path="/erros" element={<CadernoErros />} />
-        <Route path="/estatisticas" element={<Estatisticas />} />
+        <Route path="/estatisticas" element={<Estatisticas setActiveView={setActiveView} />} />
+        <Route path="/horas" element={<HorasEstudo />} />
+        <Route path="/lancar" element={<LancarQuestoes setActiveView={setActiveView} />} />
+        <Route path="/analise" element={<AnaliseQuestoes setActiveView={setActiveView} />} />
         <Route path="/configuracoes" element={<Configuracoes theme={theme} toggleTheme={toggleTheme} />} />
 
         {/* Admin Routes - Protegidas */}

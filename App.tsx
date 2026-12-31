@@ -96,7 +96,7 @@ const useEditalDataSync = () => {
       Promise.all([
         fetchDisciplinas(editalAtivo.id),
         fetchRevisoes(editalAtivo.id),
-        // fetchErros(editalAtivo.id), // Removido do load inicial (carregar na página de erros)
+        fetchErros(editalAtivo.id), // O menu mostra quantos faltam refazer
         fetchSessoes(editalAtivo.id), // Busca todas as sessões para cálculo correto de ofensiva
         fetchCiclos(editalAtivo.id),
         // fetchSimulados(editalAtivo.id), // Removido do load inicial

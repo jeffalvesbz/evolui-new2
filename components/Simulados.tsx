@@ -1,354 +1,200 @@
-import React, { useState, useMemo, useEffect } from 'react'
-import { SaveIcon, EditIcon, PlayCircleIcon, PlusCircleIcon, Trash2Icon } from './icons'
-import { toast } from './Sonner'
-import { useStudyStore } from '../stores/useStudyStore'
-import { useEditalStore } from '../stores/useEditalStore'
-import { Modal } from './ui/BaseModal'
+import React, { useState } from 'react';
+import { useSimulados } from '../hooks/useSimulados';
+import { useEditalStore } from '../stores/useEditalStore';
+import { useStudyStore } from '../stores/useStudyStore';
+import { getSaoPauloDateISO } from '../utils/dateUtils';
+import type { SimuladoComNota } from '../utils/desempenho';
+import { LinhaDeAcertos } from './estudar/graficos';
+import { ACERTO_BAIXO, horas, Numeros, plural, quando, SemPlano, TD, TH, TopoDaTela } from './estudar/pecas';
+import { porExtenso } from './plano/datas';
+import ModalSimples, { BotaoConfirmar } from './plano/ModalSimples';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './shadcn/card';
+import { toast } from './Sonner';
+import { Modal } from './ui/BaseModal';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
+import { Textarea } from './ui/Textarea';
 
-export interface Simulation {
-  id: string;
-  name: string;
-  correct: number;
-  wrong: number;
-  blank?: number;
-  durationMinutes: number;
-  notes?: string;
-  date: string;
-  studyPlanId: string;
-  isCebraspe?: boolean;
-}
+const inteiro = (valor: string) => (valor.trim() === '' ? 0 : /^\d+$/.test(valor.trim()) ? Number(valor) : NaN);
+const pontos = (n: number) => `${n} ${Math.abs(n) === 1 ? 'ponto' : 'pontos'}`;
 
-const getTodayDateString = () => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const Simulados = () => {
-  const { editalAtivo } = useEditalStore()
-  const simulados = useStudyStore((state) => state.simulations)
-  const addSimulation = useStudyStore((state) => state.addSimulation)
-  const updateSimulation = useStudyStore((state) => state.updateSimulation)
-  const deleteSimulation = useStudyStore((state) => state.deleteSimulation)
-  const fetchSimulados = useStudyStore((state) => state.fetchSimulados)
-
-  const simuladosFiltrados = useMemo(() => {
-    if (!simulados || simulados.length === 0) return []
-    if (!editalAtivo?.id) {
-      return simulados
-    }
-    return simulados.filter(s => s.studyPlanId === editalAtivo.id)
-  }, [simulados, editalAtivo?.id])
-
+const JanelaSimulado: React.FC<{ simulado?: SimuladoComNota; onClose: () => void }> = ({ simulado, onClose }) => {
+  const { addSimulation, updateSimulation, deleteSimulation } = useStudyStore();
   const [form, setForm] = useState({
-    name: '', correct: 0, wrong: 0, blank: 0, durationMinutes: 0, notes: '', date: getTodayDateString(), isCebraspe: false
-  })
-  const [editingSimulation, setEditingSimulation] = useState<Simulation | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<Simulation | null>(null)
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
+    nome: simulado?.name ?? '',
+    certas: String(simulado?.correct ?? ''),
+    erradas: String(simulado?.wrong ?? ''),
+    brancas: String(simulado?.blank ?? ''),
+    horas: simulado ? String(Math.floor(simulado.duration_minutes / 60)) : '',
+    minutos: simulado ? String(simulado.duration_minutes % 60) : '',
+    data: simulado?.date ?? getSaoPauloDateISO(),
+    cebraspe: simulado?.is_cebraspe ?? false,
+    notas: simulado?.notes ?? '',
+  });
+  const [aviso, setAviso] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const campo = (nome: 'nome' | 'certas' | 'erradas' | 'brancas' | 'horas' | 'minutos' | 'data' | 'notas') => ({
+    id: `simulado-${nome}`,
+    value: form[nome],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [nome]: e.target.value })),
+  });
 
-  // Garantir que os simulados sejam carregados quando o componente é montado ou quando o edital muda
-  useEffect(() => {
-    if (editalAtivo?.id) {
-      fetchSimulados(editalAtivo.id).catch(err => {
-        console.error("Erro ao carregar simulados:", err);
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editalAtivo?.id]);
-
-  const resetForm = () => {
-    setForm({ name: '', correct: 0, wrong: 0, blank: 0, durationMinutes: 0, notes: '', date: getTodayDateString(), isCebraspe: false })
-  }
-
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    if (!form.name.trim() || !editalAtivo?.id || !form.date) {
-      toast.error('Preencha o nome, a data e selecione um edital.')
-      return
-    }
-
-    const payload = {
-      ...form,
-      name: form.name.trim(),
-      correct: Number(form.correct),
-      wrong: Number(form.wrong),
-      blank: Number(form.blank),
-      durationMinutes: Number(form.durationMinutes),
-      date: form.date, // Envia a data como 'YYYY-MM-DD' para ser interpretada como UTC pelo DB
-      isCebraspe: form.isCebraspe,
-    };
-
+  const executar = async (acao: () => Promise<unknown>, pronto?: string) => {
+    setOcupado(true);
     try {
-      if (editingSimulation) {
-        await updateSimulation(editingSimulation.id, payload);
-        toast.success('Simulado atualizado com sucesso!');
-        setEditingSimulation(null);
-      } else {
-        await addSimulation(payload);
-        toast.success('Simulado registrado!');
-      }
-      resetForm();
-      setIsCreateOpen(false);
-    } catch (error) {
-      toast.error('Não foi possível salvar o simulado.');
+      await acao();
+      if (pronto) toast.success(pronto);
+      onClose();
+    } catch {
+      // A store já avisou
+      setOcupado(false);
     }
-  }
-
-  const openEdit = (simulation: Simulation) => {
-    setEditingSimulation(simulation)
-    setForm({
-      name: simulation.name, correct: simulation.correct, wrong: simulation.wrong,
-      blank: simulation.blank || 0, durationMinutes: simulation.durationMinutes,
-      notes: simulation.notes ?? '',
-      // Converte a data ISO para YYYY-MM-DD, tratando como UTC para evitar erros de fuso
-      date: simulation.date ? new Date(simulation.date).toLocaleDateString('en-CA', { timeZone: 'UTC' }) : getTodayDateString(),
-      isCebraspe: simulation.isCebraspe ?? false,
-    })
-    setIsCreateOpen(true)
-  }
-
-  const handleCloseCreateModal = () => {
-    setIsCreateOpen(false);
-    setEditingSimulation(null);
-  }
-
-  const handleDeleteConfirm = async () => {
-    if (deleteTarget) {
-      await deleteSimulation(deleteTarget.id);
-      setDeleteTarget(null);
-      toast.success('Simulado excluído.');
-    }
-  }
+  };
+  const salvar = () => {
+    const [certas, erradas, brancas, h, min] = [form.certas, form.erradas, form.brancas, form.horas, form.minutos].map(inteiro);
+    if (!form.nome.trim()) return setAviso('Dê um nome ao simulado.');
+    if ([certas, erradas, brancas, h, min].some(Number.isNaN)) return setAviso('Use só números inteiros.');
+    if (certas + erradas + brancas === 0) return setAviso('Informe quantas questões acertou e errou.');
+    if (!form.data || form.data > getSaoPauloDateISO()) return setAviso('Escolha hoje ou um dia que já passou.');
+    const dados = {
+      name: form.nome.trim(), correct: certas, wrong: erradas, blank: brancas, duration_minutes: h * 60 + min,
+      date: form.data, is_cebraspe: form.cebraspe, notes: form.notas.trim(),
+    };
+    return simulado ? executar(() => updateSimulation(simulado.id, dados), 'Simulado salvo.') : executar(() => addSimulation(dados));
+  };
 
   return (
-    <div data-tutorial="simulados-content" className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <section>
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-          <div className="space-y-2">
-            <h1 className="titulo-tela">Simulados</h1>
-            <p className="text-muted-foreground">Acompanhe acertos, erros e evolução da sua preparação.</p>
+    <ModalSimples
+      titulo={simulado ? 'Editar simulado' : 'Registrar simulado'}
+      onClose={onClose}
+      onEnviar={salvar}
+      onMudar={() => setAviso('')}
+      enviar="Salvar"
+      ocupado={ocupado}
+      extra={simulado && <BotaoConfirmar texto="Excluir" confirmar="Toque de novo para excluir" disabled={ocupado} onConfirmar={() => executar(() => deleteSimulation(simulado.id), 'Simulado excluído.')} />}
+    >
+      <Input label="Nome" placeholder="Ex.: Simulado 6, SEDUC" {...campo('nome')} />
+      <div className="grid grid-cols-3 items-end gap-3">
+        <Input label="Certas" type="number" min={0} inputMode="numeric" {...campo('certas')} />
+        <Input label="Erradas" type="number" min={0} inputMode="numeric" {...campo('erradas')} />
+        <Input label="Em branco" type="number" min={0} inputMode="numeric" {...campo('brancas')} />
+      </div>
+      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+        <Input label="Dia" type="date" max={getSaoPauloDateISO()} containerClassName="col-span-2 sm:col-span-1" {...campo('data')} />
+        <Input label="Horas" type="number" min={0} inputMode="numeric" {...campo('horas')} />
+        <Input label="Minutos" type="number" min={0} inputMode="numeric" {...campo('minutos')} />
+      </div>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <input type="checkbox" checked={form.cebraspe} onChange={e => setForm(f => ({ ...f, cebraspe: e.target.checked }))} className="h-5 w-5 accent-primary" />
+        Prova no estilo Cebraspe, uma errada anula uma certa
+      </label>
+      <Textarea label="Observações (opcional)" rows={2} {...campo('notas')} />
+      {aviso && <p role="alert" className="text-destructive">{aviso}</p>}
+    </ModalSimples>
+  );
+};
+
+/** "Sua nota subiu 14 pontos desde outubro." */
+const comparar = (simulados: SimuladoComNota[]) => {
+  if (simulados.length < 2) return 'Registre cada simulado para ver sua nota subir.';
+  const primeiro = simulados[simulados.length - 1];
+  const diferenca = simulados[0].nota - primeiro.nota;
+  const desde = `desde ${porExtenso(primeiro.date, "d 'de' MMMM")}`;
+  return diferenca === 0 ? `Sua nota está igual ${desde}.` : `Sua nota ${diferenca > 0 ? 'subiu' : 'caiu'} ${pontos(Math.abs(diferenca))} ${desde}.`;
+};
+
+const Simulados: React.FC = () => {
+  const editalId = useEditalStore(state => state.editalAtivo?.id);
+  const { simulados, loading } = useSimulados();
+  const [janela, setJanela] = useState<{ simulado?: SimuladoComNota } | null>(null);
+  const hoje = getSaoPauloDateISO();
+
+  if (!editalId) return <SemPlano titulo="Simulados" />;
+  const media = (valores: number[]) => (valores.length ? Math.round(valores.reduce((a, b) => a + b, 0) / valores.length) : 0);
+  const comTempo = simulados.map(s => s.duration_minutes).filter(m => m > 0);
+
+  return (
+    <div data-tutorial="simulados-content" className="text-[17px]">
+      <TopoDaTela titulo="Simulados" texto={comparar(simulados)}>
+        <Button onClick={() => setJanela({})}>Registrar simulado</Button>
+      </TopoDaTela>
+
+      {simulados.length === 0 ? (
+        <p className="mt-8 rounded-[12px] bg-muted px-6 py-8 text-muted-foreground">{loading ? 'Carregando...' : 'Nenhum simulado registrado ainda.'}</p>
+      ) : (
+        <>
+          <Numeros
+            className="mt-7"
+            itens={[
+              { valor: `${simulados[0].nota}%`, texto: 'no último simulado' },
+              { valor: `${media(simulados.map(s => s.nota))}%`, texto: 'de média' },
+              { valor: String(simulados.length), texto: simulados.length === 1 ? 'simulado feito' : 'simulados feitos' },
+              { valor: comTempo.length ? horas(media(comTempo)) : '–', texto: 'de tempo médio' },
+            ]}
+          />
+          <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <Card className="border-transparent bg-muted">
+              <CardHeader><CardTitle>Evolução</CardTitle><CardDescription>{simulados.length > 12 ? 'Acertos nos últimos 12' : 'Acertos em cada simulado'}</CardDescription></CardHeader>
+              <CardContent>
+                <LinhaDeAcertos
+                  pontos={simulados.slice(0, 12).reverse().map(s => ({
+                    chave: s.id, rotulo: quando(s.date, hoje), nome: s.name, valor: s.nota, detalhe: `${s.correct} de ${s.total} questões`,
+                  }))}
+                />
+              </CardContent>
+            </Card>
+            <Card className="border-transparent bg-muted">
+              <CardHeader><CardTitle>Nota líquida</CardTitle><CardDescription>Uma errada anula uma certa</CardDescription></CardHeader>
+              <CardContent>
+                <ul>
+                  {simulados.slice(0, 5).map(s => (
+                    <li key={s.id} className="flex justify-between gap-4 border-b border-foreground/10 py-3 first:pt-0">
+                      <span className="min-w-0 break-words">{s.name}<span className="block text-base text-muted-foreground">{quando(s.date, hoje)}</span></span>
+                      <b className="shrink-0">{pontos(s.liquida)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
           </div>
-          <button type="button" onClick={() => { resetForm(); setEditingSimulation(null); setIsCreateOpen(true); }}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
-            <PlusCircleIcon className="h-4 w-4" /> Adicionar simulado
-          </button>
-        </header>
-        <div className="mt-6 grid gap-4">
-          {simuladosFiltrados.length > 0 ? (
-            simuladosFiltrados.map((simulation) => {
-              const totalQuestions = simulation.correct + simulation.wrong + (simulation.blank ?? 0);
-              let scoreDisplay: number | string;
-              let scoreLabel: string;
-              let scoreClass: string;
 
-              if (simulation.isCebraspe) {
-                const netScore = simulation.correct - simulation.wrong;
-                scoreDisplay = netScore;
-                scoreLabel = 'Pontos Líquidos';
-                scoreClass = 'bg-accent text-accent-foreground';
-              } else {
-                scoreDisplay = totalQuestions ? Math.round((simulation.correct / totalQuestions) * 100) : 0;
-                scoreLabel = 'de acertos';
-                scoreClass = 'bg-secondary/20 text-secondary';
-              }
+          <h2 className="mt-9 text-[22px] font-bold">Todos os simulados</h2>
+          <table className="mt-2 w-full">
+            <thead>
+              <tr>
+                <th className={TH}>Dia</th><th className={TH}>Simulado</th>
+                {['Certas', 'Erradas', 'Em branco', 'Líquida', 'Tempo'].map(nome => <th key={nome} className={`${TH} hidden whitespace-nowrap pl-4 text-right md:table-cell`}>{nome}</th>)}
+                <th className={`${TH} pl-4 text-right`}>Nota</th>
+              </tr>
+            </thead>
+            <tbody>
+              {simulados.map(s => (
+                <tr key={s.id}>
+                  <td className={`${TD} whitespace-nowrap align-top`}>{quando(s.date, hoje)}</td>
+                  <td className={`${TD} w-full break-words`}>
+                    <button type="button" className="min-h-6 text-left font-semibold underline-offset-4 hover:underline" onClick={() => setJanela({ simulado: s })}>{s.name}<span className="sr-only">, editar</span></button>
+                    {s.is_cebraspe && <span className="block text-base text-muted-foreground">Estilo Cebraspe</span>}
+                    {s.notes && <span className="block text-base text-muted-foreground">{s.notes}</span>}
+                    <span className="block text-base text-muted-foreground md:hidden">
+                      {plural(s.correct, 'certa', 'certas')}, {plural(s.wrong, 'errada', 'erradas')}{s.duration_minutes > 0 && `, ${horas(s.duration_minutes)}`}
+                    </span>
+                  </td>
+                  {[s.correct, s.wrong, s.blank ?? 0, s.liquida, s.duration_minutes ? horas(s.duration_minutes) : '–'].map((valor, i) => (
+                    <td key={i} className={`${TD} hidden pl-4 text-right align-top md:table-cell`}>{valor}</td>
+                  ))}
+                  <td className={`${TD} pl-4 text-right align-top font-bold ${s.nota < ACERTO_BAIXO ? 'text-destructive' : ''}`}>{s.nota}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
 
-              return (
-                <article key={simulation.id} className="rounded-xl border border-border bg-background p-5 text-sm text-card-foreground shadow-sm transition hover:border-primary/60">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                        {simulation.name}
-                        {simulation.isCebraspe && <span className="text-xs font-bold bg-accent text-accent-foreground px-2 py-0.5 rounded-full">Cebraspe</span>}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">{new Date(simulation.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })} • {simulation.durationMinutes} min</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold ${scoreClass}`}>
-                        {scoreDisplay}{!simulation.isCebraspe && '%'} {scoreLabel}
-                      </span>
-                      <button type="button" onClick={() => openEdit(simulation)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-muted text-muted-foreground transition hover:border-primary hover:text-primary"><EditIcon className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => setDeleteTarget(simulation)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-muted text-muted-foreground transition hover:border-destructive hover:text-destructive"><Trash2Icon className="h-4 w-4" /></button>
-                    </div>
-                  </div>
-                  <div className="mt-4 grid gap-2 text-xs grid-cols-2 sm:grid-cols-5">
-                    <span className="rounded-lg bg-secondary/20 px-3 py-2 text-center font-bold text-secondary">Acertos: {simulation.correct}</span>
-                    <span className="rounded-lg bg-destructive/20 px-3 py-2 text-center font-bold text-destructive">Erros: {simulation.wrong}</span>
-                    <span className="rounded-lg bg-accent px-3 py-2 text-center font-bold text-accent-foreground">Brancos: {simulation.blank}</span>
-                    <span className="rounded-lg bg-secondary/20 px-3 py-2 text-center font-bold text-secondary">Líquidos: {simulation.correct - simulation.wrong}</span>
-                    <span className="rounded-lg bg-muted/50 px-3 py-2 text-center font-bold text-foreground">Total: {totalQuestions}</span>
-                  </div>
-                  {simulation.notes && <p className="mt-3 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">{simulation.notes}</p>}
-                </article>
-              )
-            })
-          ) : (
-            <div className="rounded-xl border border-dashed border-border bg-muted/50 p-6 text-center text-sm text-muted-foreground">
-              {editalAtivo?.id ? "Nenhum simulado registrado. Clique em 'Adicionar simulado'." : "Selecione um edital para ver os simulados."}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Modal de Criar/Editar Simulado */}
-      <Modal
-        isOpen={isCreateOpen}
-        onClose={handleCloseCreateModal}
-        size="2xl"
-      >
-        <form onSubmit={handleSubmit} className="flex flex-col max-h-[95vh]">
-          <Modal.Header onClose={handleCloseCreateModal}>
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">{editingSimulation ? 'Editar' : 'Registrar'} Simulado</h2>
-              <p className="text-xs text-muted-foreground">Preencha os resultados para acompanhar seu desempenho.</p>
-            </div>
-          </Modal.Header>
-
-          <Modal.Body className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="flex flex-col gap-2 md:col-span-2">
-                <span className="text-xs font-semibold text-foreground">Nome</span>
-                <input
-                  type="text"
-                  value={form.name}
-                  onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  required
-                />
-              </label>
-
-              <label className="flex items-center gap-2 text-sm md:col-span-2 text-foreground">
-                <input
-                  type="checkbox"
-                  checked={form.isCebraspe}
-                  onChange={e => setForm(p => ({ ...p, isCebraspe: e.target.checked }))}
-                  className="w-4 h-4 rounded text-primary bg-background border-border focus:ring-2 focus:ring-primary focus:ring-offset-0"
-                />
-                Estilo Cebraspe (uma errada anula uma certa)
-              </label>
-
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-foreground">Acertos</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.correct}
-                  onChange={e => setForm(p => ({ ...p, correct: Number(e.target.value) }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-foreground">Erros</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.wrong}
-                  onChange={e => setForm(p => ({ ...p, wrong: Number(e.target.value) }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-foreground">Em Branco</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.blank}
-                  onChange={e => setForm(p => ({ ...p, blank: Number(e.target.value) }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-foreground">Duração (min)</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={form.durationMinutes}
-                  onChange={e => setForm(p => ({ ...p, durationMinutes: Number(e.target.value) }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-foreground">Data</span>
-                <input
-                  type="date"
-                  value={form.date}
-                  onChange={e => setForm(p => ({ ...p, date: e.target.value }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                  required
-                />
-              </label>
-
-              <label className="flex flex-col gap-2 md:col-span-2">
-                <span className="text-xs font-semibold text-foreground">Observações</span>
-                <textarea
-                  rows={2}
-                  value={form.notes}
-                  onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                  className="rounded-lg border border-border bg-background p-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                />
-              </label>
-            </div>
-          </Modal.Body>
-
-          <Modal.Footer>
-            <button
-              type="button"
-              onClick={handleCloseCreateModal}
-              className="h-9 px-4 rounded-lg border border-border bg-background text-foreground hover:bg-muted transition-colors"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 flex items-center gap-2 transition-colors"
-            >
-              <SaveIcon className="w-4 h-4" /> Salvar
-            </button>
-          </Modal.Footer>
-        </form>
-      </Modal>
-
-      {/* Modal de Confirmação de Exclusão */}
-      <Modal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        size="sm"
-      >
-        <Modal.Header onClose={() => setDeleteTarget(null)}>
-          <h3 className="text-lg font-semibold">Excluir Simulado</h3>
-        </Modal.Header>
-
-        <Modal.Body>
-          <p className="text-sm text-muted-foreground">
-            Tem certeza que quer excluir "{deleteTarget?.name}"? Esta ação é irreversível.
-          </p>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <button
-            type="button"
-            onClick={() => setDeleteTarget(null)}
-            className="h-9 px-4 rounded-lg border border-border hover:bg-muted transition-colors"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={handleDeleteConfirm}
-            className="h-9 px-4 rounded-lg bg-destructive text-white dark:text-background hover:bg-destructive transition-colors"
-          >
-            Excluir
-          </button>
-        </Modal.Footer>
+      <Modal isOpen={!!janela} onClose={() => setJanela(null)} size="md">
+        {janela && <JanelaSimulado simulado={janela.simulado} onClose={() => setJanela(null)} />}
       </Modal>
     </div>
-  )
-}
+  );
+};
 
 export default Simulados;

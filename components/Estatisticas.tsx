@@ -1,863 +1,172 @@
-import React, { useMemo } from 'react';
-import {
-    BarChart3Icon,
-    TrendingUpIcon,
-    BookOpenCheckIcon,
-    ClockIcon,
-    TrophyIcon,
-    FlameIcon,
-    LayersIcon,
-    BookCopyIcon,
-    FileTextIcon,
-    CheckCircle2Icon,
-    TargetIcon,
-    CalendarDaysIcon,
-    AlertTriangleIcon,
-} from './icons';
-import { useEstudosStore } from '../stores/useEstudosStore';
+import React, { useEffect, useMemo, useState } from 'react';
+import { getMetasEtapas } from '../services/metasService';
 import { useDisciplinasStore } from '../stores/useDisciplinasStore';
-import { useRevisoesStore } from '../stores/useRevisoesStore';
-import { useCadernoErrosStore } from '../stores/useCadernoErrosStore';
-import { useStudyStore } from '../stores/useStudyStore';
 import { useEditalStore } from '../stores/useEditalStore';
+import { useEstudosStore } from '../stores/useEstudosStore';
+import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
+import { resumirPlano, type MateriaDoPlano } from '../utils/desempenho';
+import { porcentagem, type Contagem, type EtapasAssunto, type MetaEtapa } from '../utils/progressoEtapas';
+import { Barra } from './estudar/graficos';
+import { ACERTO_BAIXO, Escolha, horas, NumerosDoPainel, plural, SemPlano, TopoDaTela } from './estudar/pecas';
+import { usePrevisao } from './estudar/usePrevisao';
+import { ChevronDownIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
-import { useUnifiedStreak } from '../utils/unifiedStreakCalculator';
-import { Card, CardHeader, CardContent, CardTitle } from './ui/Card';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell, LineChart, Line, LabelList } from 'recharts';
-import { subDays, format, startOfWeek, endOfWeek, subWeeks, eachWeekOfInterval, startOfMonth, endOfMonth, subMonths, eachMonthOfInterval, isSameMonth, isSameWeek } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import { ActivityHeatmap } from './ActivityHeatmap';
-import { PeakHoursChart } from './PeakHoursChart';
-import { TopicPerformance } from './TopicPerformance';
-import { AcertosPorMes } from './AcertosPorMes';
-import { ProgressoEtapas } from './ProgressoEtapas';
+import { Card } from './shadcn/card';
+import { Button } from './ui/Button';
 
-const formatStudyDuration = (minutes: number) => {
-    const totalMinutes = Math.max(0, Math.round(minutes ?? 0));
-    if (totalMinutes < 60) return `${totalMinutes} min`;
-    const hours = Math.floor(totalMinutes / 60);
-    const remaining = totalMinutes % 60;
-    if (remaining === 0) return `${hours}h`;
-    return `${hours}h ${remaining}min`;
+const ORDENS = [['atrasadas', 'Mais atrasadas'], ['erros', 'Mais erros'], ['tempo', 'Mais tempo']] as const;
+type Ordem = (typeof ORDENS)[number][0];
+
+const feito = ({ feitos, total }: Contagem) => porcentagem(feitos, total);
+const COMPARAR: Record<Ordem, (a: MateriaDoPlano, b: MateriaDoPlano) => number> = {
+  atrasadas: (a, b) => feito(a.teoria) - feito(b.teoria),
+  // Sem questões ainda não dá para saber: vai para o fim
+  erros: (a, b) => (a.acertos ?? 101) - (b.acertos ?? 101),
+  tempo: (a, b) => b.minutos - a.minutos,
 };
 
+const Etapa: React.FC<{ nome: string; cor: string; contagem: Contagem; texto: string }> = ({ nome, cor, contagem, texto }) => (
+  <Card as="div" className="p-5">
+    <h2 className="font-semibold">{nome}</h2>
+    <p className="text-[34px] font-extrabold leading-tight tracking-[-0.02em]">{contagem.total ? `${feito(contagem)}%` : '–'}</p>
+    <Barra valor={feito(contagem)} cor={cor} className="mt-2" />
+    <p className="mt-2 text-base text-muted-foreground">{texto}</p>
+  </Card>
+);
 
-const MetricCard: React.FC<{ icon: React.ElementType; title: string; value: string | number; color: string; trend?: number; trendLabel?: string }> = ({ icon: Icon, title, value, trend, trendLabel }) => {
-    return (
-    <div className="rounded-2xl border border-border bg-card p-5">
-        <p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon className="h-[18px] w-[18px]" />{title}</p>
-        <p className="mt-2 font-display text-3xl font-bold tabular-nums">{value}</p>
-        {trend !== undefined && (
-            <p className="mt-1.5 text-sm text-muted-foreground">
-                <span className={`font-semibold ${trend > 0 ? 'text-success' : trend < 0 ? 'text-destructive' : ''}`}>{trend > 0 ? '+' : trend < 0 ? '−' : ''}{Math.abs(trend)}%</span>
-                {trendLabel && <> {trendLabel}</>}
-            </p>
+const TEORIA: Record<EtapasAssunto['teoria'], string> = { concluida: 'Estudado', andamento: 'Em andamento', nao_iniciada: 'Por estudar' };
+
+const LinhaAssunto: React.FC<{ assunto: EtapasAssunto }> = ({ assunto: a }) => {
+  const questoes = [
+    a.questoes > 0 && `${plural(a.questoes, 'questão', 'questões')}, ${porcentagem(a.certas, a.questoes)}% de acertos`,
+    a.metasQuestoes.total > 0 && `${a.metasQuestoes.feitos} de ${plural(a.metasQuestoes.total, 'atividade', 'atividades')} de questões`,
+  ].filter(Boolean).join('; ') || 'Sem questões';
+  const cor = (tem: boolean) => (tem ? '' : 'text-muted-foreground');
+  return (
+    <li className="grid gap-x-6 gap-y-0.5 py-3 text-base md:grid-cols-[minmax(0,1fr)_8rem_15rem_8rem]">
+      <span className="break-words font-semibold">{a.titulo}</span>
+      <span className={a.teoria === 'concluida' ? 'font-semibold text-teoria' : cor(a.teoria === 'andamento')}>{TEORIA[a.teoria]}</span>
+      <span className={cor(a.questoes > 0 || a.metasQuestoes.feitos > 0)}>{questoes}</span>
+      <span className={cor(a.revisoes.feitos > 0)}>{a.revisoes.total ? `${a.revisoes.feitos} de ${plural(a.revisoes.total, 'revisão', 'revisões')}` : 'Sem revisões'}</span>
+    </li>
+  );
+};
+
+const GRADE = 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.8fr)_5rem_5rem_5rem_4rem_1.5rem]';
+
+const LinhaMateria: React.FC<{ materia: MateriaDoPlano }> = ({ materia: m }) => (
+  <details className="group border-b border-border">
+    <summary className={`grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3.5 transition-colors hover:bg-muted [&::-webkit-details-marker]:hidden ${GRADE}`}>
+      <b className="min-w-0 break-words font-semibold leading-snug">{m.nome}</b>
+      <ChevronDownIcon className="h-5 w-5 justify-self-end text-muted-foreground transition-transform group-open:rotate-180 lg:order-last" />
+      <span className="col-span-2 flex items-center gap-3 lg:col-span-1">
+        <Barra valor={feito(m.teoria)} className="flex-1" />
+        <span className="w-16 shrink-0 text-base text-muted-foreground">{m.teoria.feitos} de {m.teoria.total}</span>
+      </span>
+      <span className="col-span-2 flex flex-wrap gap-x-4 text-base text-muted-foreground lg:contents lg:text-foreground">
+        <span className="lg:text-right">{m.questoesFeitas.toLocaleString('pt-BR')}<span className="lg:sr-only"> {m.questoesFeitas === 1 ? 'questão' : 'questões'}</span></span>
+        <span className={`lg:text-right lg:font-bold ${m.acertos !== null && m.acertos < ACERTO_BAIXO ? 'text-destructive' : ''}`}>{m.acertos === null ? <span className="hidden lg:inline">–</span> : <>{m.acertos}%<span className="lg:sr-only"> de acertos</span></>}</span>
+        <span className="lg:text-right">{m.revisoes.total ? `${m.revisoes.feitos} de ${m.revisoes.total}` : '0'}<span className="lg:sr-only"> revisões</span></span>
+        <span className="lg:text-right">{horas(m.minutos)}</span>
+      </span>
+    </summary>
+    <ul aria-label={`Assuntos de ${m.nome}`} className="mb-4 divide-y divide-border rounded-[12px] bg-muted px-5">
+      {m.assuntos.map(a => <LinhaAssunto key={a.id} assunto={a} />)}
+    </ul>
+  </details>
+);
+
+/** Metas de questões e revisão do plano inteiro; a store só guarda as recentes. */
+const useMetasDoPlano = (studyPlanId?: string) => {
+  const [metas, setMetas] = useState<MetaEtapa[]>([]);
+  const [falhou, setFalhou] = useState(false);
+  useEffect(() => {
+    if (!studyPlanId) return;
+    let ativo = true;
+    setMetas([]);
+    setFalhou(false);
+    getMetasEtapas(studyPlanId)
+      .then(dados => ativo && setMetas(dados))
+      .catch(erro => {
+        console.error('Falha ao carregar as metas do progresso:', erro);
+        if (ativo) setFalhou(true);
+      });
+    return () => { ativo = false; };
+  }, [studyPlanId]);
+  return { metas, falhou };
+};
+
+const Estatisticas: React.FC<{ setActiveView: (view: string) => void }> = ({ setActiveView }) => {
+  const editalId = useEditalStore(state => state.editalAtivo?.id);
+  const bloqueado = useSubscriptionStore(state => state.planType === 'free');
+  const { disciplinas, loading } = useDisciplinasStore();
+  const sessoes = useEstudosStore(state => state.sessoes);
+  const revisoes = useRevisoesStore(state => state.revisoes);
+  const { metas, falhou } = useMetasDoPlano(editalId);
+  const { numero: termino, tarde } = usePrevisao();
+  const [ordem, setOrdem] = useState<Ordem>('atrasadas');
+  const { geral, materias } = useMemo(() => resumirPlano({ disciplinas, sessoes, revisoes, metas }), [disciplinas, sessoes, revisoes, metas]);
+
+  if (!editalId) return <SemPlano titulo="Progresso do plano" />;
+  if (materias.length === 0) return (
+    <TopoDaTela titulo="Progresso do plano" texto={loading ? 'Carregando...' : 'Cadastre os assuntos do edital para acompanhar cada etapa.'}>
+      {!loading && <Button onClick={() => setActiveView('edital')}>Abrir o edital</Button>}
+    </TopoDaTela>
+  );
+
+  const faltam = geral.teoria.total - geral.teoria.feitos;
+  const fraca = materias.filter(m => m.questoesFeitas >= 10).sort(COMPARAR.erros)[0];
+  const lista = [...materias].sort((a, b) => COMPARAR[ordem](a, b) || a.nome.localeCompare(b.nome));
+
+  return (
+    <div data-tutorial="estatisticas-content" className="text-[17px]">
+      <section aria-label="Resumo do plano" className="rounded-[12px] bg-painel px-5 py-7 text-white sm:px-10 sm:py-9">
+        <h1 className="titulo-tela">Você já estudou {feito(geral.teoria)}% do edital</h1>
+        {fraca && <p className="mt-3 text-lg text-painel-suave">Onde você mais erra: {fraca.nome}, com {fraca.acertos}% de acertos.</p>}
+        <NumerosDoPainel
+          itens={[
+            { valor: String(geral.teoria.feitos), texto: `de ${plural(geral.teoria.total, 'assunto', 'assuntos')} ${geral.teoria.feitos === 1 ? 'estudado' : 'estudados'}` },
+            { valor: String(faltam), texto: faltam === 1 ? 'assunto por estudar' : 'assuntos por estudar' },
+            { valor: horas(materias.reduce((soma, m) => soma + m.minutos, 0)), texto: 'de estudo nas matérias' },
+            ...(termino ? [termino] : []),
+          ]}
+        />
+        {tarde && (
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-white px-5 py-3 text-[#14161F]">
+            <p className="min-w-0 flex-1 basis-60">Neste ritmo, o plano não termina antes da prova.</p>
+            <button type="button" className="min-h-11 font-semibold text-[#1F2F9E] hover:underline" onClick={() => setActiveView('ajustar')}>Ver como dar tempo</button>
+          </div>
         )}
-    </div>
-    );
-};
-
-const Estatisticas: React.FC = () => {
-    // --- Data Hooks ---
-    const { editalAtivo } = useEditalStore();
-    const todasSessoes = useEstudosStore(state => state.sessoes);
-    const { getAverageProgress, findTopicById, disciplinas } = useDisciplinasStore();
-    const todasRevisoes = useRevisoesStore(state => state.revisoes);
-    const todosErros = useCadernoErrosStore(state => state.erros);
-    const todosSimulados = useStudyStore(state => state.simulations);
-    const { streak } = useUnifiedStreak();
-    const { planType } = useSubscriptionStore();
-    const [timeRange, setTimeRange] = React.useState<'daily' | 'weekly' | 'monthly'>('daily');
-    const [sortConfig, setSortConfig] = React.useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
-
-    // Filtrar dados por studyPlanId para mostrar apenas do edital ativo
-    const sessoes = editalAtivo?.id
-        ? todasSessoes.filter(s => s.studyPlanId === editalAtivo.id)
-        : [];
-    const revisoes = editalAtivo?.id
-        ? todasRevisoes.filter(r => r.studyPlanId === editalAtivo.id)
-        : [];
-    const erros = editalAtivo?.id
-        ? todosErros.filter(e => e.studyPlanId === editalAtivo.id)
-        : [];
-    const simulados = editalAtivo?.id
-        ? todosSimulados.filter(s => s.studyPlanId === editalAtivo.id)
-        : [];
-
-    // --- Memoized Calculations ---
-
-    const generalStats = useMemo(() => {
-        const hoje = new Date();
-        const startOfThisWeekDate = startOfWeek(hoje, { weekStartsOn: 1 });
-        const startOfLastWeekDate = subWeeks(startOfThisWeekDate, 1);
-
-        const sessoesThisWeek = sessoes.filter(s => new Date(s.data_estudo) >= startOfThisWeekDate);
-        const sessoesLastWeek = sessoes.filter(s => {
-            const d = new Date(s.data_estudo);
-            return d >= startOfLastWeekDate && d < startOfThisWeekDate;
-        });
-        const simuladosThisWeek = simulados.filter(s => new Date(s.date) >= startOfThisWeekDate);
-        const simuladosLastWeek = simulados.filter(s => {
-            const d = new Date(s.date);
-            return d >= startOfLastWeekDate && d < startOfThisWeekDate;
-        });
-
-        const minutosThisWeek = sessoesThisWeek.reduce((acc, s) => acc + (s.tempo_estudado / 60), 0) + simuladosThisWeek.reduce((acc, s) => acc + s.duration_minutes, 0);
-        const minutosLastWeek = sessoesLastWeek.reduce((acc, s) => acc + (s.tempo_estudado / 60), 0) + simuladosLastWeek.reduce((acc, s) => acc + s.duration_minutes, 0);
-        const tempoTrend = minutosLastWeek > 0 ? Math.round(((minutosThisWeek - minutosLastWeek) / minutosLastWeek) * 100) : (minutosThisWeek > 0 ? 100 : 0);
-
-        const totalMinutosEstudo = sessoes.reduce((acc, s) => acc + (s.tempo_estudado / 60), 0);
-        const totalMinutosSimulado = simulados.reduce((acc, s) => acc + s.duration_minutes, 0);
-        const totalMinutos = totalMinutosEstudo + totalMinutosSimulado;
-
-        const totalSessoes = sessoes.length;
-        const totalAtividades = totalSessoes + simulados.length;
-        const atividadesThisWeek = sessoesThisWeek.length + simuladosThisWeek.length;
-        const atividadesLastWeek = sessoesLastWeek.length + simuladosLastWeek.length;
-        const sessoesTrend = atividadesLastWeek > 0 ? Math.round(((atividadesThisWeek - atividadesLastWeek) / atividadesLastWeek) * 100) : (atividadesThisWeek > 0 ? 100 : 0);
-
-        const mediaSessao = totalAtividades > 0 ? totalMinutos / totalAtividades : 0;
-        const progressoEdital = getAverageProgress();
-
-        return {
-            totalHorasEstudo: formatStudyDuration(totalMinutos),
-            mediaSessao: `${mediaSessao.toFixed(0)} min`,
-            progressoEdital: `${progressoEdital.toFixed(0)}%`,
-            totalSessoes: totalAtividades,
-            tempoTrend,
-            sessoesTrend
-        };
-    }, [sessoes, simulados, getAverageProgress]);
-
-    const performanceStats = useMemo(() => {
-        const totalRevisoes = revisoes.length;
-        const revisoesConcluidas = revisoes.filter(r => r.status === 'concluida').length;
-        const taxaRevisao = totalRevisoes > 0 ? Math.round((revisoesConcluidas / totalRevisoes) * 100) : 0;
-
-        const totalErros = erros.length;
-        const errosResolvidos = erros.filter(e => e.resolvido).length;
-        const taxaResolucaoErros = totalErros > 0 ? Math.round((errosResolvidos / totalErros) * 100) : 0;
-
-        const totalAcertosSimulados = simulados.reduce((acc, s) => acc + s.correct, 0);
-        const totalQuestoesSimulados = simulados.reduce((acc, s) => acc + s.correct + s.wrong + (s.blank || 0), 0);
-        const mediaAcertosSimulados = totalQuestoesSimulados > 0 ? Math.round((totalAcertosSimulados / totalQuestoesSimulados) * 100) : 0;
-
-        // Estatísticas de Questões (Sessões + Simulados)
-        const sessoesComQuestoes = sessoes.filter(s => {
-            const certas = s.questoes_certas || 0;
-            const erradas = s.questoes_erradas || 0;
-            return (certas + erradas) > 0;
-        });
-
-        const totalCertasSessoes = sessoesComQuestoes.reduce((acc, s) => acc + (s.questoes_certas || 0), 0);
-        const totalErradasSessoes = sessoesComQuestoes.reduce((acc, s) => acc + (s.questoes_erradas || 0), 0);
-
-        const totalCertasGeral = totalCertasSessoes + totalAcertosSimulados;
-        const totalErradasGeral = totalErradasSessoes + simulados.reduce((acc, s) => acc + s.wrong, 0);
-        const totalQuestoesGeral = totalCertasGeral + totalErradasGeral + simulados.reduce((acc, s) => acc + (s.blank || 0), 0);
-
-        const taxaAcertoGeral = totalQuestoesGeral > 0 ? Math.round((totalCertasGeral / totalQuestoesGeral) * 100) : 0;
-
-        // Saldo Líquido (Considerando Cebraspe)
-        const saldoLiquidoSessoes = sessoesComQuestoes.reduce((acc, s) => {
-            const certas = s.questoes_certas || 0;
-            const erradas = s.questoes_erradas || 0;
-            if (s.is_cebraspe) {
-                return acc + (certas - erradas);
-            }
-            return acc + certas;
-        }, 0);
-
-        // Para simulados, assumimos que o saldo é calculado se for Cebraspe
-        const saldoLiquidoSimulados = simulados.reduce((acc, s) => {
-            if (s.is_cebraspe) {
-                return acc + (s.correct - s.wrong);
-            }
-            return acc + s.correct;
-        }, 0);
-
-        const saldoLiquidoTotal = saldoLiquidoSessoes + saldoLiquidoSimulados;
-
-        // Agrupamento por Disciplina
-        const statsPorDisciplina: Record<string, {
-            nome: string,
-            certas: number,
-            erradas: number,
-            saldo: number,
-            total: number
-        }> = {};
-
-        sessoesComQuestoes.forEach(sessao => {
-            // Encontrar a disciplina do tópico
-            const disciplina = disciplinas.find(d => d.topicos.some(t => t.id === sessao.topico_id));
-            const nomeDisciplina = disciplina ? disciplina.nome : 'Outros';
-
-            if (!statsPorDisciplina[nomeDisciplina]) {
-                statsPorDisciplina[nomeDisciplina] = { nome: nomeDisciplina, certas: 0, erradas: 0, saldo: 0, total: 0 };
-            }
-
-            const certas = sessao.questoes_certas || 0;
-            const erradas = sessao.questoes_erradas || 0;
-            const saldo = sessao.is_cebraspe ? (certas - erradas) : certas;
-
-            statsPorDisciplina[nomeDisciplina].certas += certas;
-            statsPorDisciplina[nomeDisciplina].erradas += erradas;
-            statsPorDisciplina[nomeDisciplina].total += (certas + erradas);
-            statsPorDisciplina[nomeDisciplina].saldo += saldo;
-        });
-
-        // Adicionar estatísticas de simulados
-        simulados.forEach(sim => {
-            const nomeDisciplina = 'Simulados';
-
-            if (!statsPorDisciplina[nomeDisciplina]) {
-                statsPorDisciplina[nomeDisciplina] = { nome: nomeDisciplina, certas: 0, erradas: 0, saldo: 0, total: 0 };
-            }
-
-            const certas = sim.correct || 0;
-            const erradas = sim.wrong || 0;
-            const saldo = sim.is_cebraspe ? (certas - erradas) : certas;
-
-            statsPorDisciplina[nomeDisciplina].certas += certas;
-            statsPorDisciplina[nomeDisciplina].erradas += erradas;
-            statsPorDisciplina[nomeDisciplina].total += (certas + erradas + (sim.blank || 0));
-            statsPorDisciplina[nomeDisciplina].saldo += saldo;
-        });
-
-        // Converter para array e ordenar por total de questões
-        const detalhamentoDisciplinas = Object.values(statsPorDisciplina).sort((a, b) => b.total - a.total);
-
-        return {
-            taxaRevisao: `${taxaRevisao}%`,
-            taxaResolucaoErros: `${taxaResolucaoErros}%`,
-            mediaAcertosSimulados: `${mediaAcertosSimulados}%`,
-            totalQuestoesResolvidas: totalQuestoesGeral,
-            taxaAcertoGeral: `${taxaAcertoGeral}%`,
-            saldoLiquidoTotal: saldoLiquidoTotal,
-            detalhamentoDisciplinas,
-        };
-    }, [revisoes, erros, simulados, sessoes, disciplinas]);
-
-    const studyTimeDistribution = useMemo(() => {
-        const tempoPorDisciplina: Record<string, number> = {};
-        sessoes.forEach(sessao => {
-            const topicoInfo = findTopicById(sessao.topico_id);
-            const nomeDisciplina = topicoInfo?.disciplina.nome || 'Estudo Livre';
-            const tempoMinutos = sessao.tempo_estudado / 60;
-            tempoPorDisciplina[nomeDisciplina] = (tempoPorDisciplina[nomeDisciplina] || 0) + tempoMinutos;
-        });
-
-        const tempoSimulados = simulados.reduce((acc, s) => acc + s.duration_minutes, 0);
-        if (tempoSimulados > 0) {
-            tempoPorDisciplina['Simulados'] = tempoSimulados;
-        }
-
-        return Object.entries(tempoPorDisciplina)
-            .map(([name, value]) => ({ name, value: Math.round(value) }))
-            .sort((a, b) => b.value - a.value);
-    }, [sessoes, simulados, findTopicById]);
-
-    const performanceChartData = useMemo(() => {
-        const hoje = new Date();
-
-        // Helper to parse date string to local Date object at start of day
-        // This prevents timezone shifts when parsing YYYY-MM-DD
-        const parseDate = (dateStr: string) => {
-            if (!dateStr) return new Date();
-            // If it's YYYY-MM-DD, append time to force local parsing
-            if (dateStr.length === 10 && dateStr.includes('-')) {
-                return new Date(`${dateStr}T00:00:00`);
-            }
-            return new Date(dateStr);
-        };
-
-        if (timeRange === 'daily') {
-            const dias = Array.from({ length: 30 }, (_, i) => subDays(hoje, 29 - i));
-            return dias.map(dia => {
-                const diaStr = dia.toDateString();
-                const sessoesDoDia = sessoes.filter(s => parseDate(s.data_estudo).toDateString() === diaStr);
-                const tempoEstudoMinutos = sessoesDoDia.reduce((acc, s) => acc + s.tempo_estudado, 0) / 60;
-
-                const simuladosDoDia = simulados.filter(s => parseDate(s.date).toDateString() === diaStr);
-                const tempoSimuladoMinutos = simuladosDoDia.reduce((acc, s) => acc + s.duration_minutes, 0);
-
-                const totalMinutes = tempoEstudoMinutos + tempoSimuladoMinutos;
-                const totalHours = Math.round((totalMinutes / 60) * 10) / 10;
-
-                return {
-                    name: format(dia, 'dd/MM'),
-                    value: totalHours,
-                    unit: 'h'
-                };
-            });
-        }
-
-        if (timeRange === 'weekly') {
-            const end = endOfWeek(hoje, { weekStartsOn: 1 });
-            const start = subWeeks(end, 11);
-            const weeks = eachWeekOfInterval({ start, end }, { weekStartsOn: 1 });
-
-            return weeks.map(weekStart => {
-                const weekEnd = endOfWeek(weekStart, { weekStartsOn: 1 });
-
-                const tempoEstudoSeconds = sessoes.reduce((acc, s) => {
-                    const d = parseDate(s.data_estudo);
-                    if (d >= weekStart && d <= weekEnd) {
-                        return acc + s.tempo_estudado;
-                    }
-                    return acc;
-                }, 0);
-
-                const tempoSimuladoMinutes = simulados.reduce((acc, s) => {
-                    const d = parseDate(s.date);
-                    if (d >= weekStart && d <= weekEnd) {
-                        return acc + s.duration_minutes;
-                    }
-                    return acc;
-                }, 0);
-
-                const totalMinutes = (tempoEstudoSeconds / 60) + tempoSimuladoMinutes;
-                const totalHours = Math.round((totalMinutes / 60) * 10) / 10;
-
-                return {
-                    name: format(weekStart, 'dd/MM'),
-                    value: totalHours,
-                    unit: 'h'
-                };
-            });
-        }
-
-        if (timeRange === 'monthly') {
-            const end = endOfMonth(hoje);
-            const start = subMonths(end, 11);
-            const months = eachMonthOfInterval({ start, end });
-
-            return months.map(monthStart => {
-                const monthEnd = endOfMonth(monthStart);
-
-                const tempoEstudoSeconds = sessoes.reduce((acc, s) => {
-                    const d = parseDate(s.data_estudo);
-                    if (d >= monthStart && d <= monthEnd) {
-                        return acc + s.tempo_estudado;
-                    }
-                    return acc;
-                }, 0);
-
-                const tempoSimuladoMinutes = simulados.reduce((acc, s) => {
-                    const d = parseDate(s.date);
-                    if (d >= monthStart && d <= monthEnd) {
-                        return acc + s.duration_minutes;
-                    }
-                    return acc;
-                }, 0);
-
-                const totalMinutes = (tempoEstudoSeconds / 60) + tempoSimuladoMinutes;
-                const totalHours = Math.round((totalMinutes / 60) * 10) / 10;
-
-                return {
-                    name: format(monthStart, 'MMM/yy'),
-                    value: totalHours,
-                    unit: 'h'
-                };
-            });
-        }
-
-        return [];
-    }, [sessoes, simulados, timeRange]);
-
-    const simulationTrend = useMemo(() => {
-        return simulados
-            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-            .map(sim => {
-                const total = sim.correct + sim.wrong + (sim.blank || 0);
-                return {
-                    name: format(new Date(sim.date), 'dd/MM'),
-                    'Acertos (%)': total > 0 ? Math.round((sim.correct / total) * 100) : 0,
-                };
-            });
-    }, [simulados]);
-
-    const sortedDetalhamentoDisciplinas = useMemo(() => {
-        let sortableItems = [...performanceStats.detalhamentoDisciplinas];
-        if (sortConfig !== null) {
-            sortableItems.sort((a, b) => {
-                let aValue: number | string = 0;
-                let bValue: number | string = 0;
-
-                if (sortConfig.key === 'nome') {
-                    aValue = a.nome;
-                    bValue = b.nome;
-                } else if (sortConfig.key === 'total') {
-                    aValue = a.total;
-                    bValue = b.total;
-                } else if (sortConfig.key === 'certas') {
-                    aValue = a.certas;
-                    bValue = b.certas;
-                } else if (sortConfig.key === 'erradas') {
-                    aValue = a.erradas;
-                    bValue = b.erradas;
-                } else if (sortConfig.key === 'aproveitamento') {
-                    aValue = a.total > 0 ? (a.certas / a.total) : 0;
-                    bValue = b.total > 0 ? (b.certas / b.total) : 0;
-                } else if (sortConfig.key === 'aprov_liquido') {
-                    aValue = a.total > 0 ? (a.saldo / a.total) : 0;
-                    bValue = b.total > 0 ? (b.saldo / b.total) : 0;
-                } else if (sortConfig.key === 'saldo') {
-                    aValue = a.saldo;
-                    bValue = b.saldo;
-                }
-
-                if (aValue < bValue) {
-                    return sortConfig.direction === 'asc' ? -1 : 1;
-                }
-                if (aValue > bValue) {
-                    return sortConfig.direction === 'asc' ? 1 : -1;
-                }
-                return 0;
-            });
-        }
-        return sortableItems;
-    }, [performanceStats.detalhamentoDisciplinas, sortConfig]);
-
-    const handleSort = (key: string) => {
-        let direction: 'asc' | 'desc' = 'desc';
-        if (sortConfig && sortConfig.key === key && sortConfig.direction === 'desc') {
-            direction = 'asc';
-        }
-        setSortConfig({ key, direction });
-    };
-
-    const SortIcon = ({ columnKey }: { columnKey: string }) => {
-        if (!sortConfig || sortConfig.key !== columnKey) return <span className="text-muted-foreground/30 ml-1 text-xs w-2 inline-block">↕</span>;
-        return <span className="text-primary ml-1 text-xs font-bold w-2 inline-block">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>;
-    };
-
-
-    const COLORS = ['#0c8a68', '#cf9200', '#2c6db3', '#d1573a', '#7a5bb5', '#5f8f1f', '#c2477f'];
-
-    return (
-        <div data-tutorial="estatisticas-content" className="space-y-6">
-            <header>
-                <h1 className="titulo-tela">Progresso do plano</h1>
-                <p className="text-muted-foreground mt-1">Tempo, acertos e constância neste edital.</p>
-            </header>
-
-            <section className="space-y-4">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
-                    <TargetIcon className="w-5 h-5 text-primary" />
-                    Visão Geral
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
-                    <MetricCard icon={ClockIcon} title="Tempo Total" value={generalStats.totalHorasEstudo} color="text-primary" trend={generalStats.tempoTrend} trendLabel="vs sem. anterior" />
-                    <MetricCard icon={TrophyIcon} title="Progresso" value={generalStats.progressoEdital} color="text-secondary" />
-                    <MetricCard icon={FlameIcon} title="Sequência" value={`${streak} dias`} color="text-accent-foreground" />
-                    <MetricCard icon={BookCopyIcon} title="Atividades" value={generalStats.totalSessoes} color="text-secondary" trend={generalStats.sessoesTrend} trendLabel="vs sem. anterior" />
-                    <MetricCard icon={CheckCircle2Icon} title="Questões" value={performanceStats.totalQuestoesResolvidas} color="text-secondary" />
-                    <MetricCard icon={TrendingUpIcon} title="Acerto Geral" value={performanceStats.taxaAcertoGeral} color="text-success" />
-                    <MetricCard icon={BookOpenCheckIcon} title="Taxa Revisão" value={performanceStats.taxaRevisao} color="text-secondary" />
-                    <MetricCard icon={FileTextIcon} title="Média Simulados" value={performanceStats.mediaAcertosSimulados} color="text-success" />
-                </div>
-            </section>
-
-            {editalAtivo && (
-                <PremiumFeatureWrapper
-                    isLocked={planType === 'free'}
-                    requiredPlan="pro"
-                    feature="Veja o que falta de teoria, questões e revisões em cada matéria"
-                    showPreview={true}
-                >
-                    <div className="space-y-6">
-                        <ProgressoEtapas studyPlanId={editalAtivo.id} disciplinas={disciplinas} sessoes={sessoes} revisoes={revisoes} />
-                        <AcertosPorMes key={editalAtivo.id} disciplinas={disciplinas} sessoes={sessoes} />
-                    </div>
-                </PremiumFeatureWrapper>
-            )}
-
-            <section className="space-y-4">
-                <h2 className="text-lg font-semibold flex items-center gap-2">
-                    <BarChart3Icon className="w-5 h-5 text-primary" />
-                    Disciplinas x Horas de Estudo
-                </h2>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <Card className="border-border shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><LayersIcon className="w-5 h-5 text-success" /> Tempo por Disciplina</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <PremiumFeatureWrapper
-                                isLocked={planType === 'free'}
-                                requiredPlan="pro"
-                                feature="Descubra onde seu tempo está sendo mal distribuído"
-                                showPreview={true}
-                            >
-                                {studyTimeDistribution.length > 0 ? (
-                                    <ResponsiveContainer width="100%" height={400}>
-                                        <BarChart
-                                            data={studyTimeDistribution}
-                                            layout="vertical"
-                                            margin={{ top: 5, right: 100, left: 10, bottom: 5 }}
-                                            barSize={32}
-                                        >
-                                            <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="var(--color-border)" opacity={0.5} />
-                                            <XAxis
-                                                type="number"
-                                                stroke="var(--color-muted-foreground)"
-                                                fontSize={12}
-                                                tickLine={false}
-                                                axisLine={false}
-                                                tickFormatter={(value) => formatStudyDuration(value)}
-                                            />
-                                            <YAxis
-                                                type="category"
-                                                dataKey="name"
-                                                stroke="var(--color-muted-foreground)"
-                                                fontSize={12}
-                                                tickLine={false}
-                                                axisLine={false}
-                                                width={140}
-                                                tick={({ x, y, payload }) => (
-                                                    <g transform={`translate(${0},${y})`}>
-                                                        <text x={0} y={0} dy={4} textAnchor="start" fill="var(--color-muted-foreground)" fontSize={12} className="font-medium">
-                                                            {payload.value.length > 25 ? `${payload.value.substring(0, 25)}...` : payload.value}
-                                                        </text>
-                                                    </g>
-                                                )}
-                                            />
-                                            <Tooltip
-                                                cursor={{ fill: 'var(--color-accent)', opacity: 0.2 }}
-                                                contentStyle={{ backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-foreground)', borderRadius: '8px' }}
-                                                itemStyle={{ color: 'var(--color-foreground)' }}
-                                                formatter={(value: number) => formatStudyDuration(value)}
-                                            />
-                                            <Bar
-                                                dataKey="value"
-                                                radius={[0, 4, 4, 0]}
-                                            >
-                                                {studyTimeDistribution.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
-                                                <LabelList
-                                                    dataKey="value"
-                                                    position="right"
-                                                    fill="var(--color-foreground)"
-                                                    formatter={(value: number) => formatStudyDuration(value)}
-                                                    style={{ fontSize: '12px', fontWeight: 'bold' }}
-                                                />
-                                            </Bar>
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                ) : (
-                                    <div className="flex flex-col items-center justify-center h-[400px] text-center text-muted-foreground text-sm gap-2">
-                                        <LayersIcon className="w-10 h-10 opacity-20" />
-                                        <p>Nenhum estudo registrado ainda.</p>
-                                    </div>
-                                )}
-                            </PremiumFeatureWrapper>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="border-border shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2"><CalendarDaysIcon className="w-5 h-5 text-success" /> Mapa de Atividades (Últimos 3 meses)</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <PremiumFeatureWrapper
-                                isLocked={planType === 'free'}
-                                requiredPlan="pro"
-                                feature="Visualize seus dias mais produtivos em segundos"
-                                showPreview={true}
-                            >
-                                <ActivityHeatmap sessoes={sessoes} />
-                            </PremiumFeatureWrapper>
-                        </CardContent>
-                    </Card>
-                </div>
-            </section>
-
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="border-border shadow-md">
-                    <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="flex items-center gap-2">
-                            <BarChart3Icon className="w-5 h-5 text-primary" />
-                            {timeRange === 'daily' ? 'Desempenho Diário' : timeRange === 'weekly' ? 'Desempenho Semanal' : 'Desempenho Mensal'}
-                        </CardTitle>
-                        <div className="flex bg-muted rounded-lg p-1 text-xs">
-                            <button
-                                onClick={() => setTimeRange('daily')}
-                                className={`px-3 py-1 rounded-md transition-all ${timeRange === 'daily' ? 'bg-background shadow text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}
-                            >
-                                Dia
-                            </button>
-                            <button
-                                onClick={() => setTimeRange('weekly')}
-                                className={`px-3 py-1 rounded-md transition-all ${timeRange === 'weekly' ? 'bg-background shadow text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}
-                            >
-                                Sem
-                            </button>
-                            <button
-                                onClick={() => setTimeRange('monthly')}
-                                className={`px-3 py-1 rounded-md transition-all ${timeRange === 'monthly' ? 'bg-background shadow text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}
-                            >
-                                Mês
-                            </button>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <PremiumFeatureWrapper
-                            isLocked={planType === 'free'}
-                            requiredPlan="pro"
-                            feature="Identifique quedas de rendimento antes que virem hábito"
-                            showPreview={true}
-                        >
-                            <ResponsiveContainer width="100%" height={300}>
-                                <BarChart data={performanceChartData}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                                    <XAxis dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
-                                    <YAxis
-                                        stroke="var(--color-muted-foreground)"
-                                        fontSize={12}
-                                        tickLine={false}
-                                        axisLine={false}
-                                        tickFormatter={(value) => `${value}h`}
-                                    />
-                                    <Tooltip
-                                        cursor={{ fill: 'var(--color-primary-a, transparent)' }}
-                                        contentStyle={{ backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-foreground)' }}
-                                        itemStyle={{ color: 'var(--color-foreground)' }}
-                                        formatter={(value: number) => [`${value}h`, 'Tempo']}
-                                    />
-                                    <Bar dataKey="value" name="Tempo (h)" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </PremiumFeatureWrapper>
-                    </CardContent>
-                </Card>
-
-                <Card className="border-border shadow-md">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><TargetIcon className="w-5 h-5 text-secondary" /> Desempenho por Tópico</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <PremiumFeatureWrapper
-                            isLocked={planType === 'free'}
-                            requiredPlan="pro"
-                            feature="Pare de revisar o que você já domina"
-                            showPreview={true}
-                        >
-                            <TopicPerformance sessoes={sessoes} disciplinas={disciplinas} />
-                        </PremiumFeatureWrapper>
-                    </CardContent>
-                </Card>
-            </section>
-
-            <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <Card className="border-border shadow-md">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><LayersIcon className="w-5 h-5 text-primary" /> Foco por Disciplina</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <PremiumFeatureWrapper
-                            isLocked={planType === 'free'}
-                            requiredPlan="pro"
-                            feature="Veja exatamente no que você mais investe tempo"
-                            showPreview={true}
-                        >
-                            {studyTimeDistribution.length > 0 ? (
-                                <div className="flex flex-col items-center gap-4">
-                                    <ResponsiveContainer width="100%" height={200}>
-                                        <PieChart>
-                                            <Pie
-                                                data={studyTimeDistribution}
-                                                dataKey="value"
-                                                nameKey="name"
-                                                cx="50%"
-                                                cy="50%"
-                                                outerRadius={80}
-                                                innerRadius={50}
-                                                fill="var(--color-primary)"
-                                                paddingAngle={3}
-                                                strokeWidth={0}
-                                            >
-                                                {studyTimeDistribution.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip
-                                                contentStyle={{ backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-foreground)', borderRadius: '8px' }}
-                                                itemStyle={{ color: 'var(--color-foreground)' }}
-                                                formatter={(value: number) => `${formatStudyDuration(value)}`}
-                                            />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                    <div className="w-full max-h-[120px] overflow-y-auto space-y-1.5 px-1">
-                                        {studyTimeDistribution.map((item, index) => (
-                                            <div key={index} className="flex items-center justify-between text-xs gap-2">
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <span
-                                                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                                                        style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                                                    />
-                                                    <span className="text-muted-foreground truncate">{item.name}</span>
-                                                </div>
-                                                <span className="text-foreground font-medium whitespace-nowrap">{formatStudyDuration(item.value)}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center py-16 text-center px-4 space-y-3">
-                                    <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center ring-4 ring-muted/20">
-                                        <LayersIcon className="h-6 w-6 text-muted-foreground/50" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-foreground">Nenhum estudo registrado</p>
-                                        <p className="text-xs text-muted-foreground mt-1 max-w-[200px]">Inicie uma sessão de estudos para visualizar a distribuição do seu tempo.</p>
-                                    </div>
-                                </div>
-                            )}
-                        </PremiumFeatureWrapper>
-                    </CardContent>
-                </Card>
-
-                <Card className="border-border shadow-md">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><ClockIcon className="w-5 h-5 text-secondary" /> Horários de Pico</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <PremiumFeatureWrapper
-                            isLocked={planType === 'free'}
-                            requiredPlan="pro"
-                            feature="Descubra seu horário de ouro para estudar"
-                            showPreview={true}
-                        >
-                            <PeakHoursChart sessoes={sessoes} />
-                        </PremiumFeatureWrapper>
-                    </CardContent>
-                </Card>
-
-                <Card className="border-border shadow-md">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><TrendingUpIcon className="w-5 h-5 text-primary" /> Tendência de Simulados</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <PremiumFeatureWrapper
-                            isLocked={planType === 'free'}
-                            requiredPlan="pro"
-                            feature="Acompanhe sua evolução real em provas"
-                            showPreview={true}
-                        >
-                            {simulationTrend.length > 1 ? (
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <LineChart data={simulationTrend}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                                        <XAxis dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} />
-                                        <YAxis stroke="var(--color-muted-foreground)" fontSize={12} unit="%" domain={[0, 100]} />
-                                        <Tooltip
-                                            contentStyle={{ backgroundColor: 'var(--color-card)', borderColor: 'var(--color-border)', color: 'var(--color-foreground)' }}
-                                            itemStyle={{ color: 'var(--color-foreground)' }}
-                                        />
-                                        <Legend wrapperStyle={{ fontSize: '0.8rem' }} />
-                                        <Line type="monotone" dataKey="Acertos (%)" stroke="var(--color-secondary)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center py-16 text-center px-4 space-y-3">
-                                    <div className="h-12 w-12 rounded-full bg-muted/50 flex items-center justify-center ring-4 ring-muted/20">
-                                        <FileTextIcon className="h-6 w-6 text-muted-foreground/50" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-foreground">
-                                            {simulados.length > 0 ? "Poucos dados coletados" : "Nenhum simulado"}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground mt-1 max-w-[200px]">
-                                            {simulados.length > 0 ? "Continue resolvendo simulados para ver a tendência." : "Registre seus simulados para acompanhar sua evolução real."}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-                        </PremiumFeatureWrapper>
-                    </CardContent>
-                </Card>
-            </section>
-
-            {performanceStats.detalhamentoDisciplinas.length > 0 && (
-                <section className="space-y-4">
-                    <h2 className="text-lg font-semibold flex items-center gap-2">
-                        <LayersIcon className="w-5 h-5 text-primary" />
-                        Detalhamento por Disciplina
-                    </h2>
-                    <div className="bg-card border border-border rounded-lg overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm text-left">
-                                <thead className="bg-muted/50 text-muted-foreground font-medium select-none">
-                                    <tr>
-                                        <th className="px-4 py-3 cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('nome')}>
-                                            Disciplina <SortIcon columnKey="nome" />
-                                        </th>
-                                        <th className="px-4 py-3 text-center cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('total')}>
-                                            Questões <SortIcon columnKey="total" />
-                                        </th>
-                                        <th className="px-4 py-3 text-center text-success cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('certas')}>
-                                            Certas <SortIcon columnKey="certas" />
-                                        </th>
-                                        <th className="px-4 py-3 text-center text-destructive cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('erradas')}>
-                                            Erradas <SortIcon columnKey="erradas" />
-                                        </th>
-                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground  cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('aproveitamento')}>
-                                            Aproveitamento <SortIcon columnKey="aproveitamento" />
-                                        </th>
-                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground  cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('aprov_liquido')}>
-                                            Aprov. Líquido <SortIcon columnKey="aprov_liquido" />
-                                        </th>
-                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground  cursor-pointer hover:bg-muted/80 transition-colors" onClick={() => handleSort('saldo')}>
-                                            Saldo <SortIcon columnKey="saldo" />
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {sortedDetalhamentoDisciplinas.map((d, i) => {
-                                        const aproveitamento = d.total > 0 ? Math.round((d.certas / d.total) * 100) : 0;
-                                        return (
-                                            <tr key={i} className="hover:bg-muted/30 transition-colors">
-                                                <td className="px-4 py-3 font-medium">{d.nome}</td>
-                                                <td className="px-4 py-3 text-center">{d.total}</td>
-                                                <td className="px-4 py-3 text-center text-success font-medium">{d.certas}</td>
-                                                <td className="px-4 py-3 text-center text-destructive font-medium">{d.erradas}</td>
-                                                <td className="px-4 py-3 text-center">
-                                                    <div className="flex items-center justify-center gap-2">
-                                                        <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
-                                                            <div
-                                                                className={`h-full rounded-full ${aproveitamento >= 80 ? 'bg-success' :
-                                                                    aproveitamento >= 60 ? 'bg-marca' : 'bg-destructive'
-                                                                    }`}
-                                                                style={{ width: `${aproveitamento}%` }}
-                                                            />
-                                                        </div>
-                                                        <span className="text-xs">{aproveitamento}%</span>
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-3 text-center whitespace-nowrap">
-                                                    <div className="flex items-center justify-center gap-2">
-                                                        <span className={`text-xs font-bold ${d.total > 0 ? (Math.round((d.saldo / d.total) * 100) >= 0 ? 'text-success' : 'text-destructive') : 'text-muted-foreground'}`}>
-                                                            {d.total > 0 ? Math.round((d.saldo / d.total) * 100) : 0}%
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                                <td className="px-4 py-3 text-center whitespace-nowrap">
-                                                    <span className="text-sm font-bold text-accent-foreground">{d.saldo}</span>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-            )}
+      </section>
+
+      {falhou && (
+        <p role="status" className="mt-5 rounded-[12px] bg-muted px-5 py-3">
+          Não foi possível carregar suas atividades. As de questões e de revisão ficaram fora desta conta.
+        </p>
+      )}
+      <PremiumFeatureWrapper isLocked={bloqueado} requiredPlan="pro" feature="Veja o que falta de teoria, questões e revisões em cada matéria">
+        <div className="mt-6 grid gap-4 sm:grid-cols-3 sm:gap-5">
+          <Etapa nome="Teoria" cor="bg-grafico-teoria" contagem={geral.teoria} texto={`${geral.teoria.feitos} de ${plural(geral.teoria.total, 'assunto', 'assuntos')}`} />
+          <Etapa nome="Questões" cor="bg-grafico-questoes" contagem={geral.questoes} texto={`${geral.questoes.feitos} de ${plural(geral.questoes.total, 'assunto', 'assuntos')} com questões`} />
+          <Etapa nome="Revisões" cor="bg-grafico-revisao" contagem={geral.revisoes} texto={geral.revisoes.total ? `${geral.revisoes.feitos} de ${geral.revisoes.total} feitas` : 'Nenhuma marcada'} />
         </div>
-    );
+
+        <section aria-labelledby="suas-materias">
+          <div className="mt-9 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="suas-materias" className="text-[26px] font-bold tracking-[-0.01em]">{materias.length === 1 ? 'Sua matéria' : `Suas ${materias.length} matérias`}</h2>
+            <Escolha rotulo="Ordem das matérias" opcoes={ORDENS} valor={ordem} onChange={setOrdem} />
+          </div>
+          <div aria-hidden="true" className={`mt-5 hidden gap-x-4 pb-2 text-[15px] text-muted-foreground lg:grid ${GRADE}`}>
+            <span>Matéria</span><span>Assuntos estudados</span><span className="text-right">Questões</span><span className="text-right">Acertos</span><span className="text-right">Revisões</span><span className="text-right">Tempo</span>
+          </div>
+          <div className="mt-4 border-t-2 border-foreground lg:mt-0">
+            {lista.map(m => <LinhaMateria key={m.id} materia={m} />)}
+          </div>
+        </section>
+      </PremiumFeatureWrapper>
+    </div>
+  );
 };
 
 export default Estatisticas;

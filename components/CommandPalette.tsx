@@ -25,6 +25,10 @@ import {
 
   FileTextIcon,
 
+  ClockIcon,
+
+  PlusIcon,
+
   CalendarClockIcon,
 
   PencilRulerIcon,
@@ -90,7 +94,9 @@ const commandItems: CommandItem[] = [
 
   { id: 'revisoes', label: 'Revisões', icon: <CalendarClockIcon />, category: 'Estudo', description: 'Revisões agendadas' },
 
-  { id: 'simulados', label: 'Simulados', icon: <FileTextIcon />, category: 'Estudo', description: 'Fazer simulados' },
+  { id: 'simulados', label: 'Simulados', icon: <FileTextIcon />, category: 'Estudo', description: 'Notas e evolução' },
+
+  { id: 'lancar', label: 'Lançar questões', icon: <PlusIcon />, category: 'Estudo', description: 'Registrar questões feitas' },
 
   { id: 'erros', label: 'Caderno de erros', icon: <BookCopyIcon />, category: 'Estudo', description: 'Revisar erros cometidos' },
 
@@ -98,7 +104,11 @@ const commandItems: CommandItem[] = [
 
   // Análise
 
-  { id: 'estatisticas', label: 'Progresso do plano', icon: <BarChart3Icon />, category: 'Análise', description: 'Ver estatísticas detalhadas' },
+  { id: 'estatisticas', label: 'Progresso do plano', icon: <BarChart3Icon />, category: 'Análise', description: 'O que falta em cada matéria' },
+
+  { id: 'analise', label: 'Análise de questões', icon: <BarChart3Icon />, category: 'Análise', description: 'Onde você acerta e erra' },
+
+  { id: 'horas', label: 'Horas de estudo', icon: <ClockIcon />, category: 'Análise', description: 'Tempo por dia, matéria e tipo' },
 
   { id: 'historico', label: 'Histórico', icon: <HistoryIcon />, category: 'Análise', description: 'Histórico de sessões' },
 
