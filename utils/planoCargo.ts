@@ -1,14 +1,19 @@
+import { normalizarLink } from './links';
 import { DIAS, type DiaSemana, type MinutosPorDia, type ModalidadeMeta } from './metasDiarias';
 
 export interface AssuntoPlano {
     id: string;
     nome: string;
+    /** Link do caderno de exercícios, já passado por normalizarLink */
+    caderno?: string;
 }
 
 export interface MateriaPlano {
     id: string;
     nome: string;
     assuntos: AssuntoPlano[];
+    /** Vale para os assuntos sem caderno próprio */
+    caderno?: string;
 }
 
 export interface AtividadePlano {
@@ -39,6 +44,8 @@ export interface PlanoCargo {
     semanas: SemanaPlano[];
     ciclo: EtapaCiclo[];
     minutosPorDia: MinutosPorDia;
+    /** Aparece nas metas de questões sem dica própria */
+    dicaCaderno?: string;
 }
 
 const novoId = () => crypto.randomUUID();
@@ -63,6 +70,7 @@ export const lerPlano = (json: Partial<PlanoCargo> | null | undefined): PlanoCar
         semanas: json?.semanas?.length ? json.semanas.map(s => ({ ...semanaVazia(), ...s })) : vazio.semanas,
         ciclo: json?.ciclo ?? [],
         minutosPorDia: { ...vazio.minutosPorDia, ...json?.minutosPorDia },
+        ...(json?.dicaCaderno ? { dicaCaderno: json.dicaCaderno } : {}),
     };
 };
 
@@ -86,6 +94,28 @@ export const novaMateria = (nome: string, assuntos: string[] = []): MateriaPlano
 });
 
 export const novoAssunto = (nome: string): AssuntoPlano => ({ id: novoId(), nome });
+
+/**
+ * Distribui links, um por linha, pelos assuntos a partir de `inicio`.
+ * Linha em branco pula o assunto. O que não é link ou sobra no fim é ignorado.
+ */
+export const colarCadernos = (assuntos: AssuntoPlano[], inicio: number, texto: string) => {
+    const novos = [...assuntos];
+    let colados = 0;
+    let ignorados = 0;
+    texto.trimEnd().split(/\r?\n/).forEach((linha, i) => {
+        if (!linha.trim()) return;
+        const caderno = normalizarLink(linha);
+        const assunto = novos[inicio + i];
+        if (!caderno || !assunto) {
+            ignorados++;
+            return;
+        }
+        novos[inicio + i] = { ...assunto, caderno };
+        colados++;
+    });
+    return { assuntos: novos, colados, ignorados };
+};
 
 const filtrarAtividades = (plano: PlanoCargo, manter: (a: AtividadePlano) => boolean): SemanaPlano[] =>
     plano.semanas.map(semana => porDia(dia => semana[dia].filter(manter)));

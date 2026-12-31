@@ -183,6 +183,30 @@ export interface Orientacao {
     link?: string;
 }
 
+/** Cadernos do mentor, pelos ids de disciplina e tópico do aluno. */
+export interface Cadernos {
+    dica: string | null;
+    links: Record<string, string>;
+}
+
+export const SEM_CADERNOS: Cadernos = { dica: null, links: {} };
+
+/** Junta a orientação da atividade com o caderno do assunto (ou da matéria) nas metas de questões. */
+export const orientacaoDaMeta = (
+    meta: Pick<MetaDiaria, 'modalidade' | 'topico_id' | 'disciplina_id'>,
+    propria: Orientacao | undefined,
+    cadernos: Cadernos
+): Orientacao & { caderno?: string } => {
+    if (meta.modalidade !== 'questao') return propria ?? {};
+    const bruto = cadernos.links[meta.topico_id ?? ''] ?? cadernos.links[meta.disciplina_id ?? ''];
+    const caderno = normalizarLink(bruto ?? '') ?? undefined;
+    return {
+        caderno,
+        dica: propria?.dica ?? (caderno && cadernos.dica ? cadernos.dica : undefined),
+        link: propria?.link === caderno ? undefined : propria?.link,
+    };
+};
+
 /** Um item da trilha é o id de um tópico ou um JSON (gerado pela IA ou copiado do plano do mentor). */
 function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | null {
     if (item.trim().startsWith('{')) {

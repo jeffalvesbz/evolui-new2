@@ -28,6 +28,7 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
   const [erroLink, setErroLink] = useState('');
 
   const materia = materias.find(m => m.id === materiaId);
+  const temCaderno = !!(materia?.assuntos.find(a => a.id === assuntoId)?.caderno ?? materia?.caderno);
   const total = Number(minutos);
   const valido = Number.isInteger(total) && total >= 1 && total <= 1440;
 
@@ -98,7 +99,12 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
           <Input
             label="Link"
             inputMode="url"
-            placeholder="Caderno de questões, aula ou material"
+            placeholder="Aula, PDF ou outro material"
+            helperText={
+              modalidade !== 'questao' ? undefined
+                : temCaderno ? 'O caderno já aparece para o aluno. Use este campo só para outro material.'
+                  : 'Sem caderno ainda. Cadastre na aba Cadernos e ele vale para todas as metas de questões do assunto.'
+            }
             maxLength={2000}
             value={link}
             error={erroLink || undefined}

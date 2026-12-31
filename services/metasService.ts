@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient';
-import type { MetaDiaria, NovaMeta } from '../utils/metasDiarias';
+import { SEM_CADERNOS, type Cadernos, type MetaDiaria, type NovaMeta } from '../utils/metasDiarias';
 import type { MetaEtapa } from '../utils/progressoEtapas';
 
 // types/supabase.ts é um placeholder e não descreve esta tabela.
@@ -28,6 +28,13 @@ export const getMetas = async (studyPlanId: string, segunda: string, hoje: strin
         metas.push(...data);
         if (data.length < pagina) return metas;
     }
+};
+
+/** Cadernos que o mentor ligou aos assuntos. Vazio quando o plano não veio de um cargo. */
+export const getCadernos = async (studyPlanId: string): Promise<Cadernos> => {
+    const { data, error } = await (supabase as any).rpc('cadernos_do_plano', { p_plano: studyPlanId });
+    if (error) throw error;
+    return data?.links ? data : SEM_CADERNOS;
 };
 
 /** Metas de questões e de revisão do plano inteiro, para o progresso por etapa. */

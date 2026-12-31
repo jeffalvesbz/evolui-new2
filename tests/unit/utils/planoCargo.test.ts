@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    contarUsos, duplicarSemana, formatarMinutos, lerLista, lerPlano, mover, novaEtapa, novaMateria, planoVazio,
+    colarCadernos, contarUsos, duplicarSemana, formatarMinutos, lerLista, lerPlano, mover, novaEtapa, novaMateria, planoVazio,
     removerAssunto, removerMateria, salvarAtividade, semanaVazia, type PlanoCargo,
 } from '../../../utils/planoCargo';
 
@@ -29,6 +29,24 @@ describe('lerPlano', () => {
     it('volta igual depois de passar por JSON', () => {
         const { plano } = montar();
         expect(lerPlano(JSON.parse(JSON.stringify(plano)))).toEqual(plano);
+    });
+});
+
+describe('cadernos', () => {
+    const { assuntos } = novaMateria('História', ['A', 'B', 'C', 'D']);
+
+    it('cola uma coluna de links a partir do assunto escolhido', () => {
+        const r = colarCadernos(assuntos, 1, 'tec.com/1\r\n\r\nhttps://tec.com/3\r\n');
+        expect(r.assuntos.map(a => a.caderno)).toEqual([undefined, 'https://tec.com/1', undefined, 'https://tec.com/3']);
+        expect([r.colados, r.ignorados]).toEqual([2, 0]);
+    });
+    it('conta o que não é link e o que passa do último assunto', () => {
+        const r = colarCadernos(assuntos, 2, 'javascript:alert(1)\ntec.com/4\ntec.com/5');
+        expect(r.assuntos.map(a => a.caderno)).toEqual([undefined, undefined, undefined, 'https://tec.com/4']);
+        expect([r.colados, r.ignorados]).toEqual([1, 2]);
+    });
+    it('a dica padrão sobrevive à leitura do banco', () => {
+        expect(lerPlano({ dicaCaderno: 'Modo aleatório' }).dicaCaderno).toBe('Modo aleatório');
     });
 });
 

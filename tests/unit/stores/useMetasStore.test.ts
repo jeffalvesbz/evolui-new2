@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
-    updateMeta: vi.fn(), updateStatusMetas: vi.fn(), createMetas: vi.fn(), deleteMetasPendentes: vi.fn(), getMetas: vi.fn(), regravarMetas: vi.fn(),
+    updateMeta: vi.fn(), updateStatusMetas: vi.fn(), createMetas: vi.fn(), deleteMetasPendentes: vi.fn(), getMetas: vi.fn(), getCadernos: vi.fn().mockResolvedValue({ dica: null, links: {} }), regravarMetas: vi.fn(),
     getPlanningConfig: vi.fn(), savePlanningConfig: vi.fn(),
     createSessao: vi.fn(), deleteSessao: vi.fn(), deleteRevisao: vi.fn(), schedule: vi.fn(), updateTopicoApi: vi.fn(),
     toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },

@@ -11,6 +11,7 @@ import {
 import {
   createMetas,
   deleteMetasPendentes,
+  getCadernos,
   getMetas,
   regravarMetas,
   updateMeta,
@@ -18,12 +19,14 @@ import {
 } from '../services/metasService';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import {
+  Cadernos,
   EfeitosConclusao,
   MetaDiaria,
   MinutosPorDia,
   ModalidadeMeta,
   Orientacao,
   Pausa,
+  SEM_CADERNOS,
   adiarPelaPausa,
   getSegundaISO,
   isMetaDeEstudo,
@@ -55,6 +58,7 @@ interface MetasStore {
   metas: MetaDiaria[];
   /** Dica e link do mentor, por chave_origem da meta. */
   orientacoes: Record<string, Orientacao>;
+  cadernos: Cadernos;
   minutosPorDia: MinutosPorDia | null;
   /** Máximo de matérias com teoria no mesmo dia; null = sem limite. */
   limiteTeoria: number | null;
@@ -149,6 +153,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     hoje: getSaoPauloDateISO(),
     metas: [],
     orientacoes: {},
+    cadernos: SEM_CADERNOS,
     minutosPorDia: null,
     limiteTeoria: null,
     pausas: [],
@@ -172,10 +177,15 @@ export const useMetasStore = create<MetasStore>((set, get) => {
       try {
         const hoje = getSaoPauloDateISO();
         // Lê direto do banco: as stores podem ainda ter dados de outro edital
-        const [trilha, disciplinas, config] = await Promise.all([
+        const [trilha, disciplinas, config, cadernos] = await Promise.all([
           getTrilhasPorSemana(studyPlanId),
           getDisciplinas(studyPlanId),
           getPlanningConfig(studyPlanId),
+          // Sem os cadernos, a fila continua funcionando
+          getCadernos(studyPlanId).catch(error => {
+            console.error('Falha ao carregar os cadernos:', error);
+            return SEM_CADERNOS;
+          }),
         ]);
         const pausas: Pausa[] = config?.pausas ?? [];
         // Durante a pausa, as semanas que passam continuam valendo
@@ -205,7 +215,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           if (!atual()) return;
         }
 
-        set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes });
+        set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes, cadernos });
         await aplicar(metas);
       } catch (error) {
         console.error('Falha ao carregar as metas do dia:', error);

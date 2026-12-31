@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Disciplina, SessaoEstudo } from '../../../types';
 import { getSaoPauloDateISO } from '../../../utils/dateUtils';
 import {
-    MetaDiaria, MinutosPorDia, adiarPelaPausa, calcularAcertos, getDiaSemana, getSegundaISO, replanejarMetas, sincronizarComTrilha,
+    MetaDiaria, MinutosPorDia, adiarPelaPausa, calcularAcertos, getDiaSemana, getSegundaISO, replanejarMetas, sincronizarComTrilha, orientacaoDaMeta
 } from '../../../utils/metasDiarias';
 
 // 2026-03-16 é uma segunda-feira
@@ -208,4 +208,26 @@ describe('adiarPelaPausa', () => {
         expect(Object.fromEntries(r.map(m => [m.id, m.data_original]))).toEqual({ seg: '2026-03-26', sex: '2026-03-30' });
     });
     it('retomar no mesmo dia não muda nada', () => expect(adiarPelaPausa([meta('a', SEG)], SEG, SEG)).toEqual([]));
+});
+
+describe('orientacaoDaMeta', () => {
+    const cadernos = { dica: 'Padrão', links: { t1: 'https://tec.com/t1', d1: 'https://tec.com/d1', ruim: 'javascript:alert(1)' } };
+    const questao = { modalidade: 'questao' as const, topico_id: 't1' as string | null, disciplina_id: 'd1' };
+
+    it('usa o caderno do assunto e, sem ele, o da matéria', () => {
+        expect(orientacaoDaMeta(questao, undefined, cadernos)).toMatchObject({ caderno: 'https://tec.com/t1', dica: 'Padrão' });
+        expect(orientacaoDaMeta({ ...questao, topico_id: 't2' }, undefined, cadernos).caderno).toBe('https://tec.com/d1');
+        expect(orientacaoDaMeta({ ...questao, topico_id: null }, undefined, cadernos).caderno).toBe('https://tec.com/d1');
+    });
+    it('a dica da atividade vence a padrão e o link repetido some', () => {
+        expect(orientacaoDaMeta(questao, { dica: 'Própria', link: 'https://tec.com/t1' }, cadernos))
+            .toEqual({ caderno: 'https://tec.com/t1', dica: 'Própria', link: undefined });
+    });
+    it('só aparece em questões, e nunca com link perigoso', () => {
+        expect(orientacaoDaMeta({ ...questao, modalidade: 'teoria' }, undefined, cadernos)).toEqual({});
+        expect(orientacaoDaMeta({ ...questao, topico_id: 'ruim' }, undefined, cadernos).caderno).toBeUndefined();
+    });
+    it('sem caderno, a dica padrão não aparece', () => {
+        expect(orientacaoDaMeta({ ...questao, topico_id: 'x', disciplina_id: 'y' }, undefined, cadernos).dica).toBeUndefined();
+    });
 });

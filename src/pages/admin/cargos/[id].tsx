@@ -7,6 +7,7 @@ import { Button } from '../../../../components/ui/Button';
 import { excluirCargo } from '../../../../services/cargosService';
 import type { PlanoCargo } from '../../../../utils/planoCargo';
 import AbaAlunos from './AbaAlunos';
+import AbaCadernos from './AbaCadernos';
 import AbaCiclo from './AbaCiclo';
 import AbaMaterias from './AbaMaterias';
 import AbaSemanas from './AbaSemanas';
@@ -16,6 +17,7 @@ import { usePlanoCargo } from './usePlanoCargo';
 
 const ABAS = [
   { id: 'materias', nome: 'Matérias' },
+  { id: 'cadernos', nome: 'Cadernos' },
   { id: 'semanas', nome: 'Semanas' },
   { id: 'ciclo', nome: 'Ciclo' },
   { id: 'alunos', nome: 'Alunos' },
@@ -88,7 +90,7 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
         </div>
       )}
 
-      <div role="tablist" aria-label="Partes do plano" className="flex gap-6 border-b border-border">
+      <div role="tablist" aria-label="Partes do plano" className="flex gap-5 overflow-x-auto border-b border-border sm:gap-6">
         {ABAS.map(({ id: abaId, nome }) => (
           <button
             key={abaId}
@@ -96,7 +98,7 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
             role="tab"
             aria-selected={aba === abaId}
             onClick={() => setAba(abaId)}
-            className={`-mb-px h-11 border-b-2 text-[15px] transition-colors ${
+            className={`-mb-px h-11 shrink-0 border-b-2 text-[15px] transition-colors ${
               aba === abaId ? 'border-primary font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -106,6 +108,7 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
       </div>
 
       {aba === 'materias' && <AbaMaterias plano={cargo.plano} onMudar={mudarPlano} />}
+      {aba === 'cadernos' && <AbaCadernos plano={cargo.plano} onMudar={mudarPlano} />}
       {aba === 'semanas' && <AbaSemanas plano={cargo.plano} onMudar={mudarPlano} />}
       {aba === 'ciclo' && <AbaCiclo plano={cargo.plano} onMudar={mudarPlano} />}
       {aba === 'alunos' && <AbaAlunos cargo={cargo} onMudarCodigo={codigo_convite => mudar({ codigo_convite })} />}

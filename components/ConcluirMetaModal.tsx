@@ -24,8 +24,10 @@ const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta,
     const sessao = useEstudosStore.getState().sessaoAtual;
     return String(sessao?.metaId === meta.id ? Math.max(1, Math.round(segundosDaSessao(sessao) / 60)) : meta.minutos);
   });
-  const [certas, setCertas] = useState('0');
-  const [erradas, setErradas] = useState('0');
+  // Em meta de questões o resultado é o que importa: começa vazio para não passar em branco
+  const deQuestoes = meta.modalidade === 'questao';
+  const [certas, setCertas] = useState(deQuestoes ? '' : '0');
+  const [erradas, setErradas] = useState(deQuestoes ? '' : '0');
   const [decisao, setDecisao] = useState<'terminei' | 'mais_tempo' | null>(null);
   const [minutosExtra, setMinutosExtra] = useState(String(meta.minutos));
   const [disciplinaId, setDisciplinaId] = useState(meta.disciplina_id ?? '');
@@ -45,6 +47,7 @@ const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta,
     const nErradas = inteiro(erradas || '0');
     const extra = inteiro(minutosExtra);
     if (!(tempo >= 1 && tempo <= 1440)) return setErro('Informe o tempo entre 1 e 1440 minutos.');
+    if (deQuestoes && !certas.trim() && !erradas.trim()) return setErro('Informe quantas questões você acertou e errou.');
     if (Number.isNaN(nCertas) || Number.isNaN(nErradas)) return setErro('Informe as questões em números inteiros.');
     if (!meta.topico_id && !topicoId) return setErro('Escolha o assunto do edital.');
     if (estudo && !decisao) return setErro('Escolha se terminou o assunto ou se quer mais tempo.');

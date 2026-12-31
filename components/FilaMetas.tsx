@@ -8,9 +8,9 @@ import { useUiStore } from '../stores/useUiStore';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import {
   DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, ModalidadeMeta, calcularAcertos, compararMetas, getDiaSemana,
-  pausadoDesde,
+  orientacaoDaMeta, pausadoDesde,
 } from '../utils/metasDiarias';
-import { CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
+import { BookOpenIcon, CheckCircle2Icon, CheckIcon, ClockIcon, EditIcon, LinkIcon, PauseIcon, PlayIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import { toast } from './Sonner';
 import { Modal } from './ui/BaseModal';
@@ -219,13 +219,19 @@ const Situacao: React.FC<{ meta: MetaDiaria; hoje: string; className: string }> 
   </>
 );
 
-/** Dica (recolhida) e link que o mentor deixou na atividade. */
+/** Caderno, link e dica (recolhida) do mentor. */
 const OrientacaoMeta: React.FC<{ meta: MetaDiaria; className: string }> = ({ meta, className }) => {
-  const orientacao = useMetasStore(state => (meta.chave_origem ? state.orientacoes[meta.chave_origem] : undefined));
-  if (!orientacao) return null;
-  const { dica, link } = orientacao;
+  const propria = useMetasStore(state => (meta.chave_origem ? state.orientacoes[meta.chave_origem] : undefined));
+  const cadernos = useMetasStore(state => state.cadernos);
+  const { caderno, dica, link } = orientacaoDaMeta(meta, propria, cadernos);
+  if (!caderno && !dica && !link) return null;
   return (
     <div className={`flex flex-wrap items-start gap-x-5 gap-y-1 ${className}`}>
+      {caderno && (
+        <a href={caderno} target="_blank" rel="noopener noreferrer" aria-label={`Caderno de ${meta.titulo}`} className="inline-flex items-center gap-1.5 py-1 font-medium underline underline-offset-4">
+          <BookOpenIcon className="h-4 w-4" />Caderno
+        </a>
+      )}
       {link && (
         <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 py-1 font-medium underline underline-offset-4">
           <LinkIcon className="h-4 w-4" />Abrir material
@@ -363,7 +369,7 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
           {total > 0 && !pausado && (
             <div className="mt-1.5 flex items-center gap-3">
               <span className="shrink-0 text-[15px] text-muted-foreground">{concluidas.length} de {total} concluídas</span>
-              <div className="hidden h-1.5 w-full max-w-40 overflow-hidden sm:block rounded-full bg-border">
+              <div className="hidden h-1.5 w-full max-w-40 overflow-hidden rounded-full sm:block bg-border">
                 <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
               </div>
             </div>
