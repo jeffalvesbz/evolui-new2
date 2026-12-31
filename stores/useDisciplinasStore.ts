@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Disciplina, Topico } from '../types';
-import { getDisciplinas, createDisciplina, updateDisciplinaApi, deleteDisciplina, updateTopicoApi, createTopico, deleteTopico } from '../services/geminiService';
+import { getDisciplinas, createDisciplina, updateDisciplinaApi, deleteDisciplina, updateTopicoApi, marcarTopicosApi, createTopico, deleteTopico } from '../services/geminiService';
 import { toast } from '../components/Sonner';
 import { useCiclosStore } from './useCiclosStore';
 import { useEditalStore } from './useEditalStore';
@@ -22,6 +22,8 @@ interface DisciplinasState {
   removeDisciplina: (id: string) => Promise<void>;
   
   updateTopico: (disciplinaId: string, topicoId: string, updates: Partial<Topico>) => Promise<void>;
+  /** Marca ou desmarca vários assuntos como estudados. */
+  marcarTopicos: (ids: string[], concluido: boolean) => Promise<void>;
   addTopico: (disciplinaId: string, topicoData: Omit<Topico, 'id'>) => Promise<Topico>;
   removeTopico: (disciplinaId: string, topicoId: string) => Promise<void>;
 
@@ -136,6 +138,18 @@ export const useDisciplinasStore = create<DisciplinasState>((set, get) => ({
         toast.error("Falha ao atualizar o tópico.");
         throw error;
     }
+  },
+
+  marcarTopicos: async (ids, concluido) => {
+    await marcarTopicosApi(ids, concluido);
+    const alvo = new Set(ids);
+    set(state => ({
+      disciplinas: state.disciplinas.map(d => {
+        if (!d.topicos.some(t => alvo.has(t.id))) return d;
+        const topicos = d.topicos.map(t => (alvo.has(t.id) ? { ...t, concluido } : t));
+        return { ...d, topicos, progresso: calculateProgress(topicos) };
+      }),
+    }));
   },
 
   addTopico: async (disciplinaId, topicoData) => {

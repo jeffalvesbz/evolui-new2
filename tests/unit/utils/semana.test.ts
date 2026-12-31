@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { MetaDiaria } from '../../../utils/metasDiarias';
 import type { AtividadeCiclo } from '../../../utils/motorCiclo';
-import { resumirSemana } from '../../../utils/semana';
+import { montarSemana, resumirSemana } from '../../../utils/semana';
 
 const meta = (extra: Partial<MetaDiaria>) => ({ status: 'pendente', minutos: 30, ...extra }) as MetaDiaria;
 
@@ -19,4 +19,16 @@ it('resumirSemana separa o que foi feito do que falta', () => {
         ['2026-12-28', 0, 0, 0], ['2026-12-29', 1, 0, 50], ['2026-12-30', 0, 0, 0], ['2026-12-31', 1, 1, 60],
         ['2027-01-01', 0, 1, 60], ['2027-01-02', 0, 0, 0], ['2027-01-03', 0, 0, 0],
     ]);
+});
+
+it('montarSemana põe cada atividade no dia dela, feitas primeiro', () => {
+    const metas = [
+        meta({ id: 'b', data_original: '2026-12-31', data_planejada: '2026-12-31', ordem: 0 }),
+        meta({ id: 'a', status: 'concluida', data_original: '2026-12-31', data_planejada: '2026-12-30', data_conclusao: '2026-12-31', ordem: 1 }),
+        meta({ id: 'c', status: 'cancelada', data_original: '2026-12-31', data_planejada: '2026-12-31', ordem: 2 }),
+    ];
+    const proximas = [{ data: '2027-01-01', topicoId: 't', minutos: 60 }] as AtividadeCiclo[];
+    const semana = montarSemana(metas, proximas, '2026-12-28');
+    expect(semana.map(d => d.itens.map(i => i.id))).toEqual([[], [], [], ['a', 'b'], ['ciclo-t'], [], []]);
+    expect(semana[3].minutos).toBe(60);
 });

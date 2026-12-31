@@ -7,6 +7,8 @@ export interface SecaoNavegacao {
   label: string;
   /** A primeira é a que abre pelo menu. */
   telas: TelaNavegacao[];
+  /** A própria tela oferece a troca, então não há abas no alto. */
+  semAbas?: boolean;
 }
 
 /** As quatro seções do app. As telas de cada uma viram abas no alto da página. */
@@ -14,6 +16,7 @@ export const SECOES: SecaoNavegacao[] = [
   { label: 'Hoje', telas: [{ id: 'dashboard', label: 'Hoje' }] },
   {
     label: 'Plano',
+    semAbas: true,
     telas: [
       { id: 'planejamento', label: 'Semana' },
       { id: 'ciclos', label: 'Ciclo' },

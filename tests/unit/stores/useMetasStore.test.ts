@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
     updateMeta: vi.fn(), updateStatusMetas: vi.fn(), createMetas: vi.fn(), deleteMetasPendentes: vi.fn(), getMetas: vi.fn(), getCadernos: vi.fn().mockResolvedValue({ dica: null, links: {} }), regravarMetas: vi.fn(),
-    gravarPlanejamento: vi.fn(), concluirMetasRevisadas: vi.fn(async (x: unknown) => x), deleteMetasDaRevisao: vi.fn(),
+    gravarPlanejamento: vi.fn(), concluirMetasRevisadas: vi.fn(async (x: unknown) => x), deleteMetasDaRevisao: vi.fn(), getMetasDesligadas: vi.fn().mockResolvedValue([]), marcarTopicosApi: vi.fn(), updateDisciplinaApi: vi.fn(async (_id: string, u: object) => u),
     PlanejamentoMudou: class extends Error {}, getTrilhas: vi.fn(), getDisciplinas: vi.fn(), getCiclos: vi.fn(), updateRevisaoApi: vi.fn(),
     getPlanningConfig: vi.fn(), savePlanningConfig: vi.fn(),
     createSessao: vi.fn(), deleteSessao: vi.fn(), deleteRevisao: vi.fn(), schedule: vi.fn(), updateTopicoApi: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('../../../hooks/useAutoRevisoes', () => ({ scheduleAutoRevisoes: m.sched
 vi.mock('../../../stores/useHistoricoStore', () => ({ useHistoricoStore: { getState: () => ({ fetchHistorico: vi.fn() }) } }));
 vi.mock('../../../services/geminiService', async original => ({
     ...(await original<object>()),
-    createSessao: m.createSessao, deleteSessao: m.deleteSessao, deleteRevisao: m.deleteRevisao, updateTopicoApi: m.updateTopicoApi,
+    createSessao: m.createSessao, deleteSessao: m.deleteSessao, deleteRevisao: m.deleteRevisao, updateTopicoApi: m.updateTopicoApi, marcarTopicosApi: m.marcarTopicosApi, updateDisciplinaApi: m.updateDisciplinaApi,
     getPlanningConfig: m.getPlanningConfig, savePlanningConfig: m.savePlanningConfig,
     getTrilhasPorSemana: m.getTrilhas, getDisciplinas: m.getDisciplinas, getCiclos: m.getCiclos, updateRevisaoApi: m.updateRevisaoApi,
 }));
@@ -234,7 +234,7 @@ describe('useMetasStore', () => {
 
         it('pausar guarda o dia sem perder o resto, e retomar no mesmo dia apaga a pausa', async () => {
             m.getMetas.mockResolvedValue(useMetasStore.getState().metas);
-            await useMetasStore.getState().pausar();
+            await useMetasStore.getState().pausar(hoje, null);
             expect(config).toMatchObject({ outra: 1, pausas: [{ inicio: hoje, fim: null }] });
             await useMetasStore.getState().retomar();
             expect(config).toMatchObject({ outra: 1, pausas: [] });
@@ -256,6 +256,101 @@ describe('useMetasStore', () => {
             expect(await useMetasStore.getState().retomar()).toBe(false);
             expect(config.pausas).toEqual([{ inicio, fim: null }]);
             expect(useMetasStore.getState().pausas).toEqual([{ inicio, fim: null }]);
+        });
+
+        it('pausa com volta marcada adia as metas já ao marcar, e cancelar traz de volta', async () => {
+            const [de, ate] = [addDaysISO(hoje, 3), addDaysISO(hoje, 8)];
+            m.getMetas.mockResolvedValue([meta('antes', { data_original: hoje }), meta('x', { data_original: de })]);
+            expect(await useMetasStore.getState().pausar(de, ate)).toBe(true);
+            expect(config.pausas).toEqual([{ inicio: de, fim: ate }]);
+            const depois = useMetasStore.getState().metas;
+            expect(depois.map(x => x.data_original)).toEqual([hoje, ate]);
+            m.getMetas.mockResolvedValue(depois);
+            expect(await useMetasStore.getState().retomar()).toBe(true);
+            expect(config.pausas).toEqual([]);
+            expect(useMetasStore.getState().metas.map(x => x.data_original)).toEqual([hoje, de]);
+        });
+
+        it('voltar no meio da pausa encurta o período', async () => {
+            const [de, ate] = [addDaysISO(hoje, -2), addDaysISO(hoje, 5)];
+            useMetasStore.setState({ pausas: [{ inicio: de, fim: ate }] });
+            m.getMetas.mockResolvedValue([meta('x', { data_original: ate, data_planejada: ate })]);
+            await useMetasStore.getState().retomar();
+            expect(config.pausas).toEqual([{ inicio: de, fim: hoje }]);
+            expect(useMetasStore.getState().metas[0].data_original).toBe(hoje);
+        });
+
+        it('recusa período inválido sem gravar', async () => {
+            expect(await useMetasStore.getState().pausar(addDaysISO(hoje, 3), null)).toBe(false);
+            expect(await useMetasStore.getState().pausar(hoje, hoje)).toBe(false);
+            expect(m.savePlanningConfig).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('mudar o plano à mão', () => {
+        const por = (id: string) => useMetasStore.getState().metas.find(x => x.id === id);
+
+        it('mover prende no dia, e soltar devolve ao replanejamento', async () => {
+            const destino = addDaysISO(hoje, 4);
+            expect(await useMetasStore.getState().mover(['a'], [], destino)).toBe(true);
+            expect(por('a')).toMatchObject({ data_planejada: destino, presa: true });
+            expect(m.gravarPlanejamento.mock.calls[0][1]).toEqual([expect.objectContaining({ id: 'a', data_planejada: destino, presa: true })]);
+            await useMetasStore.getState().soltar('a');
+            expect(por('a')).toMatchObject({ data_planejada: hoje, presa: false });
+        });
+
+        it('não move para dia que passou nem para dentro de uma pausa', async () => {
+            expect(await useMetasStore.getState().mover(['a'], [], addDaysISO(hoje, -1))).toBe(false);
+            useMetasStore.setState({ pausas: [{ inicio: addDaysISO(hoje, 2), fim: addDaysISO(hoje, 6) }] });
+            expect(await useMetasStore.getState().mover(['a'], [], addDaysISO(hoje, 3))).toBe(false);
+            expect(m.gravarPlanejamento).not.toHaveBeenCalled();
+        });
+
+        it('tirar guarda a da trilha como cancelada e apaga as outras', async () => {
+            await useMetasStore.getState().tirar('a');
+            expect(por('a')).toMatchObject({ status: 'cancelada', efeitos: { removida: true } });
+            useMetasStore.setState(s => ({ metas: s.metas.map(x => (x.id === 'outro' ? { ...x, origem: 'extra' as const } : x)) }));
+            await useMetasStore.getState().tirar('outro');
+            expect(por('outro')).toBeUndefined();
+            expect(m.deleteMetasPendentes).toHaveBeenCalledWith(['outro']);
+        });
+
+        it('já estudei tira só o estudo da fila, e rever devolve', async () => {
+            await useMetasStore.getState().marcarEstudados(['t1']);
+            expect(status()).toEqual({ a: 'cancelada', teoria2: 'cancelada', lei: 'cancelada', ex: 'pendente', rev: 'pendente', outro: 'pendente' });
+            m.getMetasDesligadas.mockResolvedValueOnce(useMetasStore.getState().metas.filter(x => x.status === 'cancelada'));
+            await useMetasStore.getState().reverAssuntos(['t1'], true);
+            expect(Object.values(status()).every(x => x === 'pendente')).toBe(true);
+            expect(m.createMetas).not.toHaveBeenCalled(); // já voltou para a fila, não precisa de outra
+        });
+
+        it('rever um assunto fora do ciclo o põe na fila', async () => {
+            useMetasStore.setState({ metas: [] });
+            await useMetasStore.getState().reverAssuntos(['t1'], true);
+            expect(m.createMetas).toHaveBeenCalledWith([expect.objectContaining({ topico_id: 't1', modalidade: 'teoria', origem: 'extra' })]);
+        });
+
+        it('desligar as questões da matéria tira as questões da fila', async () => {
+            await useMetasStore.getState().alterarMateria('d', { ativo: true, etapas: ['teoria', 'revisao'] });
+            expect(status()).toMatchObject({ a: 'pendente', ex: 'cancelada', rev: 'pendente' });
+        });
+
+        it('terminar um assunto com as questões desligadas agenda só as revisões', async () => {
+            useMetasStore.setState({ motorAtivo: true });
+            useDisciplinasStore.setState({ disciplinas: [{ id: 'd', nome: 'D', etapas: ['teoria', 'revisao'], topicos: [{ id: 't1', titulo: 'T', concluido: false }] }] as any });
+            m.schedule.mockImplementationOnce(async () => {
+                useRevisoesStore.setState({ revisoes: [{ id: 'r1', topico_id: 't1', status: 'pendente', data_prevista: `${addDaysISO(hoje, 30)}T15:00:00Z` }] as any });
+            });
+            await useMetasStore.getState().concluirMeta('a', { ...dados, decisao: 'terminei' });
+            expect(useMetasStore.getState().metas.filter(x => x.origem === 'reposicao').map(x => x.modalidade)).toEqual(['revisao']);
+        });
+
+        it('reorganizar zera os atrasos', async () => {
+            const metas = [meta('velha', { data_original: addDaysISO(hoje, -5) }), meta('nova', { data_original: hoje, minutos: 60 })];
+            m.getMetas.mockResolvedValue(metas);
+            m.regravarMetas.mockResolvedValue(undefined);
+            await useMetasStore.getState().reorganizar();
+            expect(m.regravarMetas.mock.calls[0][0]).toEqual([expect.objectContaining({ id: 'velha', data_original: hoje })]);
         });
     });
 });

@@ -3,7 +3,7 @@ import type { Disciplina } from '../../../types';
 import { getSaoPauloDateISO } from '../../../utils/dateUtils';
 import { type MetaDiaria, type MinutosPorDia, replanejarMetas } from '../../../utils/metasDiarias';
 import {
-    type CicloPlano, metaDoCiclo, posicaoDepois, preencherComCiclo, resumirMudanca,
+    type CicloPlano, alternarEtapa, etapasLigadas, metaDoCiclo, posicaoDepois, preencherComCiclo, resumirMudanca,
 } from '../../../utils/motorCiclo';
 
 // 2026-03-16 é uma segunda-feira
@@ -173,5 +173,43 @@ describe('resumirMudanca', () => {
     it('não diz nada quando nada mudou', () => {
         const metas = [meta('a', SEG)];
         expect(resumirMudanca(metas, metas, SEG)).toBeNull();
+    });
+});
+
+describe('etapas por matéria e assunto', () => {
+    it('o assunto segue a matéria até ter escolha própria', () => {
+        expect(etapasLigadas({ etapas: ['questao'] }, {})).toEqual(['questao']);
+        expect(etapasLigadas({ etapas: ['questao'] }, { etapas: ['teoria'] })).toEqual(['teoria']);
+        expect(etapasLigadas({ ativo: false }, { etapas: ['teoria'] })).toEqual([]);
+        expect(etapasLigadas({}, { ativo: false })).toEqual([]);
+    });
+
+    it('voltar ao padrão apaga a escolha, e desligar tudo tira do plano', () => {
+        expect(alternarEtapa(['teoria', 'questao', 'revisao'], 'questao')).toEqual({ ativo: true, etapas: ['teoria', 'revisao'] });
+        expect(alternarEtapa(['teoria', 'revisao'], 'questao')).toEqual({ ativo: true, etapas: null });
+        expect(alternarEtapa(['teoria'], 'teoria')).toEqual({ ativo: false });
+        expect(alternarEtapa([], 'revisao')).toEqual({ ativo: true, etapas: ['revisao'] });
+    });
+
+    it('sem o estudo, o ciclo traz as questões; assunto fora do plano é pulado', () => {
+        const a = { ...materia('A', 3), etapas: ['questao' as const] };
+        a.topicos[0] = { ...a.topicos[0], ativo: false };
+        const { atividades } = planejar({ ciclo: ciclo('A'), disciplinas: [a], horas: horas(120) });
+        expect(atividades.map(x => [x.topicoId, x.modalidade])).toEqual([['A-2', 'questao'], ['A-3', 'questao']]);
+        expect(metaDoCiclo(atividades[0], 'p', 0).modalidade).toBe('questao');
+    });
+});
+
+describe('pausa com volta marcada', () => {
+    const pausas = [{ inicio: TER, fim: QUI }];
+    it('é folga para as metas, para as presas e para o ciclo', () => {
+        const { metas } = replanejarMetas(
+            [meta('a', SEG), meta('b', TER), meta('presa', SEG, { data_planejada: QUA, presa: true })], horas(60), SEG, null, pausas
+        );
+        expect(metas.map(m => m.data_planejada)).toEqual([SEG, '2026-03-20', QUI]);
+        const atividades = preencherComCiclo({
+            metas: [], ciclo: ciclo('A'), disciplinas: [materia('A', 3)], minutosPorDia: horas(60), limiteTeoria: null, hoje: SEG, ate: QUI, pausas,
+        });
+        expect(atividades.map(a => a.data)).toEqual([SEG, QUI]);
     });
 });

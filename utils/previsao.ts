@@ -1,6 +1,7 @@
 import type { Disciplina, SessaoEstudo } from '../types';
 import { addDaysISO } from './dateUtils';
-import { DIAS, getDiaSemana, type MetaDiaria, type MinutosPorDia, type Pausa } from './metasDiarias';
+import { DIAS, emPausa, getDiaSemana, type MetaDiaria, type MinutosPorDia, type Pausa } from './metasDiarias';
+import { etapasLigadas } from './motorCiclo';
 
 /** Tempo de um assunto enquanto a pessoa ainda não terminou assuntos suficientes para ter uma média. */
 const MINUTOS_POR_ASSUNTO = 60;
@@ -39,11 +40,11 @@ export const somarSemana = (minutos: MinutosPorDia): number => DIAS.reduce((tota
 const diaDaSessao = (sessao: SessaoEstudo) => (sessao.data_estudo ?? '').split('T')[0];
 
 /** Dia em que o tempo restante acaba, repetindo a semana do plano na proporção do ritmo. */
-function calcularTermino(restante: number, minutosPorDia: MinutosPorDia, fator: number, estudadoHoje: number, hoje: string): string | null {
+function calcularTermino(restante: number, minutosPorDia: MinutosPorDia, fator: number, estudadoHoje: number, hoje: string, pausas: Pausa[]): string | null {
     let falta = restante;
     for (let i = 0; i < LIMITE_DIAS; i++) {
         const data = addDaysISO(hoje, i);
-        const capacidade = (minutosPorDia[getDiaSemana(data)] || 0) * fator;
+        const capacidade = emPausa(pausas, data) ? 0 : (minutosPorDia[getDiaSemana(data)] || 0) * fator;
         falta -= i === 0 ? Math.max(0, capacidade - estudadoHoje) : capacidade;
         // Folga de milésimos por causa das contas com fração
         if (falta <= 0.001) return data;
@@ -52,10 +53,10 @@ function calcularTermino(restante: number, minutosPorDia: MinutosPorDia, fator: 
 }
 
 /** Aumenta os dias de estudo na mesma proporção. Os dias de folga continuam de folga. */
-function sugerirMinutos(restante: number, minutosPorDia: MinutosPorDia, hoje: string, prova: string): MinutosPorDia | null {
+function sugerirMinutos(restante: number, minutosPorDia: MinutosPorDia, hoje: string, prova: string, pausas: Pausa[]): MinutosPorDia | null {
     let disponivel = 0;
     for (let data = addDaysISO(hoje, 1); data < prova; data = addDaysISO(data, 1)) {
-        disponivel += minutosPorDia[getDiaSemana(data)] || 0;
+        if (!emPausa(pausas, data)) disponivel += minutosPorDia[getDiaSemana(data)] || 0;
     }
     if (disponivel === 0) return null;
     const fator = restante / disponivel;
@@ -65,6 +66,8 @@ function sugerirMinutos(restante: number, minutosPorDia: MinutosPorDia, hoje: st
     return DIAS.some(dia => sugestao[dia] > MAXIMO_POR_DIA) ? null : sugestao;
 }
 
+type EntradaPrevisao = Parameters<typeof preverTermino>[0];
+
 /** null quando faltam dados: nenhum assunto cadastrado ou nenhum minuto por dia definido. */
 export function preverTermino(params: {
     disciplinas: Disciplina[];
@@ -73,11 +76,11 @@ export function preverTermino(params: {
     minutosPorDia: MinutosPorDia | null;
     prova: string | null;
     hoje: string;
-    /** Dias de plano pausado não contam no ritmo. */
+    /** Dias de plano pausado não contam no ritmo nem na previsão. */
     pausas?: Pausa[];
 }): Previsao | null {
     const { disciplinas, sessoes, metas, minutosPorDia, prova, hoje, pausas = [] } = params;
-    const topicos = disciplinas.filter(d => !d.is_deck_only).flatMap(d => d.topicos ?? []);
+    const topicos = disciplinas.filter(d => !d.is_deck_only).flatMap(d => (d.topicos ?? []).filter(t => etapasLigadas(d, t).length > 0));
     const planoSemanal = minutosPorDia ? somarSemana(minutosPorDia) : 0;
     if (!minutosPorDia || planoSemanal <= 0 || topicos.length === 0) return null;
 
@@ -129,7 +132,7 @@ export function preverTermino(params: {
 
     const estudadoHoje = gastoPorDia.get(hoje) ?? 0;
     const terminoCom = (fator: number) =>
-        abertos.length ? calcularTermino(minutosRestantes, minutosPorDia, fator, estudadoHoje, hoje) : hoje;
+        abertos.length ? calcularTermino(minutosRestantes, minutosPorDia, fator, estudadoHoje, hoje, pausas) : hoje;
     const termino = terminoCom(ritmoSemanal / planoSemanal);
     const terminoPeloPlano = terminoCom(1);
 
@@ -147,6 +150,48 @@ export function preverTermino(params: {
         termino,
         terminoPeloPlano,
         atrasado: passa(termino),
-        sugestao: passa(terminoPeloPlano) ? sugerirMinutos(minutosRestantes, minutosPorDia, hoje, prova!) : null,
+        sugestao: passa(terminoPeloPlano) ? sugerirMinutos(minutosRestantes, minutosPorDia, hoje, prova!, pausas) : null,
     };
+}
+
+export interface Simulacao {
+    minutosPorDia: MinutosPorDia;
+    /** Com essas horas, o dia em que o plano acaba. */
+    termino: string;
+    /** As horas de hoje já bastam. */
+    jaBasta: boolean;
+    /** Nem com 12 horas por dia: `termino` é a menor data possível. */
+    impossivel: boolean;
+    usaFolgas: boolean;
+}
+
+/**
+ * Horas necessárias para terminar até `alvo`: soma 30 minutos por vez nos dias de estudo
+ * e só depois usa os dias de folga. null quando ainda não há como prever.
+ */
+export function simularTermino(entrada: EntradaPrevisao, alvo: string): Simulacao | null {
+    const atual = entrada.minutosPorDia;
+    if (!atual) return null;
+    const terminoCom = (minutosPorDia: MinutosPorDia) =>
+        preverTermino({ ...entrada, minutosPorDia, prova: null })?.terminoPeloPlano ?? null;
+    if (!preverTermino({ ...entrada, prova: null })) return null;
+
+    let cenario = atual;
+    let termino = terminoCom(cenario);
+    const cabe = () => termino !== null && termino <= alvo;
+    if (cabe()) return { minutosPorDia: atual, termino: termino!, jaBasta: true, impossivel: false, usaFolgas: false };
+
+    const deEstudo = DIAS.filter(dia => atual[dia] > 0);
+    for (const dias of [deEstudo, DIAS]) {
+        while (!cabe() && dias.some(dia => cenario[dia] < MAXIMO_POR_DIA)) {
+            const anterior = cenario;
+            cenario = Object.fromEntries(
+                DIAS.map(dia => [dia, dias.includes(dia) ? Math.max(anterior[dia], Math.min(MAXIMO_POR_DIA, anterior[dia] + 30)) : anterior[dia]])
+            ) as MinutosPorDia;
+            termino = terminoCom(cenario);
+        }
+        if (cabe()) break;
+    }
+    if (termino === null) return null;
+    return { minutosPorDia: cenario, termino, jaBasta: false, impossivel: !cabe(), usaFolgas: DIAS.some(dia => !atual[dia] && cenario[dia] > 0) };
 }

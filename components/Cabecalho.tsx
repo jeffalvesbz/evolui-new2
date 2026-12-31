@@ -63,7 +63,7 @@ const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, s
         </div>
       </header>
 
-      {secao && secao.telas.length > 1 && (
+      {secao && !secao.semAbas && secao.telas.length > 1 && (
         <nav aria-label={secao.label} className="-mx-5 mb-8 flex gap-6 overflow-x-auto border-b border-border px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
           {secao.telas.map(tela => (
             <button
@@ -81,7 +81,7 @@ const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, s
         </nav>
       )}
 
-      {!secao && <div className="h-6" />}
+      {(!secao || secao.semAbas) && <div className="h-6" />}
 
       <Suspense fallback={null}>
         <NotificationsPanel isOpen={avisosAbertos} onClose={() => setAvisosAbertos(false)} setActiveView={setActiveView} />

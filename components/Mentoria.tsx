@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useMentoriaStore, type Proposta } from '../stores/useMentoriaStore';
+import { useMetasStore } from '../stores/useMetasStore';
 import type { Recado } from '../services/mentoriaService';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import { Modal } from './ui/BaseModal';
@@ -19,6 +20,22 @@ const ItemRecado: React.FC<{ recado: Recado }> = ({ recado }) => (
     <p className="mt-1 text-sm text-muted-foreground">{formatarData(recado.criadoEm)}</p>
   </li>
 );
+
+/** O que o aluno mudou na semana e nas etapas, que o plano guarda fora da cópia do mentor. */
+const useMudancasSuas = (): string[] => {
+  const { metas, disciplinas, hoje } = useMetasStore();
+  const linha = (n: number, um: string, varias: string) => (n ? [n === 1 ? `1 ${um}` : `${n} ${varias}`] : []);
+  const presas = metas.filter(m => m.status === 'pendente' && m.presa && m.data_planejada >= hoje).length;
+  const tiradas = metas.filter(m => m.status === 'cancelada' && m.efeitos?.removida).length;
+  const comEtapas = disciplinas
+    .flatMap(d => [d, ...(d.topicos ?? [])])
+    .filter(x => x.ativo === false || x.etapas).length;
+  return [
+    ...linha(presas, 'atividade deixa de ficar presa no dia que você escolheu', 'atividades deixam de ficar presas nos dias que você escolheu'),
+    ...linha(tiradas, 'atividade que você tirou volta', 'atividades que você tirou voltam'),
+    ...linha(comEtapas, 'matéria ou assunto volta a ter todas as etapas', 'matérias ou assuntos voltam a ter todas as etapas'),
+  ];
+};
 
 /** Versão nova do plano e recados não lidos, acima da fila. */
 export const AvisosMentor: React.FC = () => {
@@ -62,7 +79,7 @@ export const AvisosMentor: React.FC = () => {
   );
 };
 
-const RestaurarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const RestaurarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { calcular, aplicar, ocupado } = useMentoriaStore();
   const [proposta, setProposta] = useState<Proposta | null>(null);
 
@@ -79,7 +96,8 @@ const RestaurarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const igual = proposta?.resumo.length === 0;
+  const suas = useMudancasSuas();
+  const igual = proposta?.resumo.length === 0 && suas.length === 0;
   return (
     <>
       <Modal.Header onClose={onClose}><h2 className="text-xl font-bold">Voltar ao plano do mentor</h2></Modal.Header>
@@ -90,10 +108,10 @@ const RestaurarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <p>Seu plano já está igual ao do mentor.</p>
         ) : (
           <>
-            <ul className="list-disc space-y-0.5 pl-5">{proposta.resumo.map(linha => <li key={linha}>{linha}</li>)}</ul>
+            <ul className="list-disc space-y-0.5 pl-5">{[...suas, ...proposta.resumo].map(linha => <li key={linha}>{linha}</li>)}</ul>
             <p>
-              Você perde o que mudou na trilha desta semana em diante, incluindo atividades que você mesmo colocou.
-              Estudos, questões, metas concluídas e matérias que você criou continuam.
+              Você perde o que mudou no plano desta semana em diante.
+              Estudos, questões, atividades feitas ou acrescentadas por você e matérias que você criou continuam.
             </p>
           </>
         )}

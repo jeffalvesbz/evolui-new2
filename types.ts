@@ -9,6 +9,9 @@ export interface StudyPlan {
   orgao?: string;
 }
 
+/** O que o plano agenda sozinho para cada assunto. */
+export type EtapaEstudo = 'teoria' | 'questao' | 'revisao';
+
 export interface Topico {
   id: string;
   titulo: string;
@@ -18,6 +21,8 @@ export interface Topico {
   proximaRevisao: string | null;
   ordem?: number | null;
   ativo?: boolean;
+  /** Etapas ligadas; vazio = as da matéria. */
+  etapas?: EtapaEstudo[] | null;
 }
 
 export interface Disciplina {
@@ -29,6 +34,8 @@ export interface Disciplina {
   studyPlanId: string;
   is_deck_only?: boolean;
   ativo?: boolean;
+  /** Etapas ligadas; vazio = todas. */
+  etapas?: EtapaEstudo[] | null;
 }
 
 export interface SessaoEstudo {

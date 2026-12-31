@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { toast } from '../components/Sonner';
 import { scheduleAutoRevisoes } from '../hooks/useAutoRevisoes';
-import type { Disciplina } from '../types';
+import type { Disciplina, Topico } from '../types';
 import {
   deleteRevisao,
   getCiclos,
@@ -17,6 +17,7 @@ import {
   deleteMetasPendentes,
   getCadernos,
   getMetas,
+  getMetasDesligadas,
   gravarPlanejamento,
   regravarMetas,
   updateMeta,
@@ -34,6 +35,9 @@ import {
   Pausa,
   SEM_CADERNOS,
   adiarPelaPausa,
+  deslocarMetas,
+  diasEntre,
+  emPausa,
   getSegundaISO,
   isMetaDeEstudo,
   lerChaveOrigem,
@@ -47,6 +51,8 @@ import {
   CicloPlano,
   DIAS_EXERCICIOS,
   DIAS_REVISOES,
+  etapasLigadas,
+  metaDesligada,
   metaDoCiclo,
   posicaoDepois,
   preencherComCiclo,
@@ -59,8 +65,8 @@ import { useRevisoesStore } from './useRevisoesStore';
 
 /** Usado enquanto o banco não tem a migração do motor: as revisões ficam só na tela delas. */
 const INTERVALOS_REVISAO_ANTIGOS = [1, 7, 30, 60];
-/** Até onde o ciclo é projetado na tela. No banco entra só o dia de hoje. */
-const DIAS_PROJETADOS = 14;
+/** Semanas projetadas na tela, contando a atual. No banco entra só o dia de hoje. */
+export const SEMANAS_PROJETADAS = 4;
 
 export interface DadosConclusao {
   minutos: number;
@@ -78,6 +84,14 @@ export interface DadosConclusao {
 export interface EstudoAvulso extends DadosConclusao {
   modalidade: ModalidadeMeta;
   topico: { disciplinaId: string; topicoId: string };
+}
+
+/** Atividade que a pessoa acrescenta em um dia da semana. */
+export interface NovaAtividade {
+  topicoId: string;
+  modalidade: ModalidadeMeta;
+  minutos: number;
+  data: string;
 }
 
 interface MetasStore {
@@ -108,9 +122,26 @@ interface MetasStore {
 
   carregar: (studyPlanId: string) => Promise<void>;
   salvarRotina: (minutos: MinutosPorDia, limiteTeoria: number | null) => Promise<boolean>;
-  pausar: () => Promise<boolean>;
+  /** Sem `fim`, o plano para até a pessoa retomar; nesse caso a pausa começa hoje. */
+  pausar: (inicio: string, fim: string | null) => Promise<boolean>;
+  /** Encerra a pausa atual ou cancela a que está marcada. */
   retomar: () => Promise<boolean>;
-  editarMeta: (id: string, updates: { modalidade: ModalidadeMeta; minutos: number }) => Promise<boolean>;
+  /** Com `data`, a meta fica presa naquele dia. */
+  editarMeta: (id: string, updates: { modalidade: ModalidadeMeta; minutos: number; data?: string }) => Promise<boolean>;
+  /** Leva metas e atividades do ciclo para um dia, onde ficam presas. */
+  mover: (ids: string[], atividades: AtividadeCiclo[], data: string) => Promise<boolean>;
+  /** A meta volta a se ajustar sozinha. */
+  soltar: (id: string) => Promise<boolean>;
+  acrescentar: (atividade: NovaAtividade) => Promise<boolean>;
+  tirar: (id: string) => Promise<boolean>;
+  /** Zera os atrasos: o que ficou para trás passa a valer a partir do dia em que está agora. */
+  reorganizar: () => Promise<boolean>;
+  marcarEstudados: (topicoIds: string[]) => Promise<boolean>;
+  /** Assuntos voltam a ficar por estudar. Com `porNaFila`, os de matéria fora do ciclo já entram na fila. */
+  reverAssuntos: (topicoIds: string[], porNaFila: boolean) => Promise<boolean>;
+  alterarMateria: (id: string, updates: Partial<Disciplina>) => Promise<boolean>;
+  alterarAssunto: (disciplinaId: string, id: string, updates: Partial<Topico>) => Promise<boolean>;
+  recomecar: () => Promise<boolean>;
   concluirMeta: (id: string, dados: DadosConclusao) => Promise<boolean>;
   desfazerConclusao: (id: string) => Promise<boolean>;
   registrarEstudo: (estudo: EstudoAvulso) => Promise<boolean>;
@@ -151,9 +182,10 @@ export const useMetasStore = create<MetasStore>((set, get) => {
       set({ hoje, metas, proximas: [], precisaHoras: false });
       return;
     }
-    const { metas: replanejadas, precisaHoras } = replanejarMetas(metas, minutosPorDia, hoje, limiteTeoria);
+    const { metas: replanejadas, precisaHoras } = replanejarMetas(metas, minutosPorDia, hoje, limiteTeoria, pausas);
     const atividades = preencherComCiclo({
-      metas: replanejadas, ciclo, disciplinas, minutosPorDia, limiteTeoria, hoje, ate: addDaysISO(hoje, DIAS_PROJETADOS),
+      metas: replanejadas, ciclo, disciplinas, minutosPorDia, limiteTeoria, hoje, pausas,
+      ate: addDaysISO(getSegundaISO(hoje), SEMANAS_PROJETADAS * 7 - 1),
     });
     const deHoje = atividades.filter(a => a.data === hoje);
     const proximas = atividades.filter(a => a.data > hoje);
@@ -236,7 +268,9 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     const disciplinaId = meta.disciplina_id ?? dados.topico?.disciplinaId;
     if (!topicoId) throw new Error('Escolha o assunto do edital.');
     const encontrado = useDisciplinasStore.getState().findTopicById(topicoId);
-    const terminou = estudo && dados.decisao === 'terminei';
+    // Sem a etapa de estudo, o ciclo segue pelas questões ou revisões: feita a primeira, o assunto sai da vez
+    const terminou = estudo ? dados.decisao === 'terminei' : meta.origem === 'ciclo';
+    const ligadas = encontrado ? etapasLigadas(encontrado.disciplina, encontrado.topico) : [];
     const hoje = getSaoPauloDateISO();
     const temQuestoes = dados.questoesCertas + dados.questoesErradas > 0;
 
@@ -346,7 +380,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
 
       const jaAgendado = metas.some(m => m.origem === 'reposicao' && m.status === 'pendente' && m.topico_id === topicoId);
       const antes = new Set(useRevisoesStore.getState().revisoes.map(r => r.id));
-      await tentar('agendar as revisões', async () => {
+      if (ligadas.includes('revisao')) await tentar('agendar as revisões', async () => {
         await scheduleAutoRevisoes({
           disciplinaId: encontrado.disciplina.id,
           disciplinaNome: encontrado.disciplina.nome,
@@ -384,7 +418,8 @@ export const useMetasStore = create<MetasStore>((set, get) => {
             efeitos: null,
           });
           const naFila = await createMetas([
-            ...DIAS_EXERCICIOS.map(dias => reposicao(addDaysISO(hoje, dias), 'questao', null)),
+            // A primeira vez de exercícios pode ter sido esta mesma
+            ...(ligadas.includes('questao') ? DIAS_EXERCICIOS.slice(meta.modalidade === 'questao' ? 1 : 0) : []).map(dias => reposicao(addDaysISO(hoje, dias), 'questao', null)),
             ...criadas.map(r => reposicao(r.data_prevista.slice(0, 10), 'revisao', r.id)),
           ]);
           efeitos.reposicoes = naFila.map(m => m.id);
@@ -403,6 +438,95 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     if (falhas.length) toast.warning(`Atividade concluída, mas não foi possível ${falhas.join(' e ')}.`);
     else toast.success('Atividade concluída!');
   };
+
+  const trocar = (metas: MetaDiaria[], novas: MetaDiaria[]) => {
+    const porId = new Map(novas.map(m => [m.id, m]));
+    return metas.map(m => porId.get(m.id) ?? m);
+  };
+
+  /** Cancela metas de etapas desligadas, de um jeito que dá para trazer de volta. As do ciclo voltam pela vez delas. */
+  const tirarDaFila = async (metas: MetaDiaria[]): Promise<MetaDiaria[]> => {
+    const efeitos: EfeitosConclusao = { desligada: true };
+    const doCiclo = metas.filter(m => m.origem === 'ciclo');
+    const outras = metas.filter(m => m.origem !== 'ciclo');
+    await deleteMetasPendentes(doCiclo.map(m => m.id));
+    await updateStatusMetas(outras.map(m => m.id), 'pendente', { status: 'cancelada', efeitos });
+    return metas.map(m => ({ ...m, status: 'cancelada' as const, efeitos }));
+  };
+
+  /** Depois de mexer em matérias ou assuntos: tira da fila o que não vale mais e devolve o que voltou a valer. */
+  const reconciliar = async (topicoIds: string[]) => {
+    const { studyPlanId, metas } = get();
+    if (!studyPlanId) return;
+    const { disciplinas } = useDisciplinasStore.getState();
+    set({ disciplinas });
+    const alvo = new Set(topicoIds);
+    const concluidos = new Set(disciplinas.flatMap(d => d.topicos.filter(t => t.concluido).map(t => t.id)));
+    const fora = (m: MetaDiaria) =>
+      metaDesligada(m, disciplinas) || (isMetaDeEstudo(m.modalidade) && concluidos.has(m.topico_id ?? ''));
+
+    const sair = metas.filter(m => m.status === 'pendente' && alvo.has(m.topico_id ?? '') && fora(m));
+    const voltar = (await getMetasDesligadas(studyPlanId, topicoIds)).filter(m => !fora(m));
+    const canceladas = await tirarDaFila(sair);
+    await updateStatusMetas(voltar.map(m => m.id), 'cancelada', { status: 'pendente', efeitos: null });
+    const devolvidas = voltar.map(m => ({ ...m, status: 'pendente' as const, efeitos: null }));
+    const jaNaTela = new Set(metas.map(m => m.id));
+    await aplicar([...trocar(metas, [...canceladas, ...devolvidas]), ...devolvidas.filter(m => !jaNaTela.has(m.id))]);
+  };
+
+  /** Grava as metas no dia escolhido e só depois ajusta o resto em volta delas. */
+  const prender = async (ids: string[], atividades: AtividadeCiclo[], data: string) => {
+    const { studyPlanId, metas, ciclo, proximas, pausas } = get();
+    if (!studyPlanId) return;
+    if (data < getSaoPauloDateISO() || emPausa(pausas, data)) throw new Error('Dia indisponível.');
+    const escolhidas = new Set(ids);
+    const presas = metas
+      .filter(m => escolhidas.has(m.id) && m.status === 'pendente')
+      .map(m => ({ ...m, data_planejada: data, presa: true }));
+    const novas = atividades.map((a, i) => ({ ...metaDoCiclo(a, studyPlanId, i), data_planejada: data, presa: true }));
+    // O ciclo só anda pelas etapas seguidas: as que ficaram no meio não perdem a vez
+    const primeiraDeFora = proximas.findIndex(a => !atividades.includes(a));
+    const seguidas = primeiraDeFora < 0 ? proximas : proximas.slice(0, primeiraDeFora);
+    const para = ciclo ? posicaoDepois(ciclo, seguidas) : 0;
+    await gravarPlanejamento(
+      studyPlanId, presas, novas, ciclo && seguidas.length ? { id: ciclo.id, de: ciclo.posicao, para } : null
+    );
+    set({ ciclo: ciclo && { ...ciclo, posicao: para } });
+    await aplicar([...trocar(metas, presas), ...novas]);
+  };
+
+  /** A configuração vai antes das metas: repetir a mudança de datas moveria tudo em dobro. */
+  const mudarPausas = async (pausas: Pausa[], movidas: MetaDiaria[], metas: MetaDiaria[]) => {
+    const { pausas: antes } = get();
+    await salvarConfig({ pausas });
+    try {
+      await regravarMetas(movidas);
+    } catch (error) {
+      await salvarConfig({ pausas: antes });
+      throw error;
+    }
+    await aplicar(trocar(metas, movidas));
+  };
+
+  const metaExtra = (disciplina: Disciplina, topico: Topico, dados: Omit<NovaAtividade, 'topicoId'>, presa: boolean): NovaMeta => ({
+    study_plan_id: get().studyPlanId!,
+    disciplina_id: disciplina.id,
+    topico_id: topico.id,
+    disciplina_nome: disciplina.nome,
+    titulo: topico.titulo,
+    modalidade: dados.modalidade,
+    minutos: dados.minutos,
+    data_original: dados.data,
+    data_planejada: dados.data,
+    ordem: 0,
+    status: 'pendente',
+    origem: 'extra',
+    chave_origem: null,
+    data_conclusao: null,
+    sessao_id: null,
+    efeitos: null,
+    ...(get().motorAtivo ? { presa, revisao_id: null } : {}),
+  });
 
   return {
     studyPlanId: null,
@@ -453,7 +577,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         // Durante a pausa, as semanas que passam continuam valendo
         const referencia = pausadoDesde(pausas) ?? hoje;
         const segunda = getSegundaISO(referencia);
-        const existentes = await getMetas(studyPlanId, segunda, hoje);
+        const existentes = await getMetas(studyPlanId, segunda);
         if (!atual()) return;
 
         const { novas, removerIds, concluirIds, orientacoes } = sincronizarComTrilha({
@@ -473,10 +597,14 @@ export const useMetasStore = create<MetasStore>((set, get) => {
             efeitos: { trilhaMarcada: true },
           });
           await createMetas(novas);
-          metas = await getMetas(studyPlanId, segunda, hoje);
+          metas = await getMetas(studyPlanId, segunda);
           if (!atual()) return;
         }
         metas = await concluirMetasRevisadas(metas);
+        if (!atual()) return;
+        // Atividade nova do mentor em uma etapa que a pessoa desligou. O que ela mesma acrescentou fica
+        const desligadas = metas.filter(m => m.status === 'pendente' && m.origem !== 'extra' && metaDesligada(m, disciplinas));
+        if (desligadas.length) metas = trocar(metas, await tirarDaFila(desligadas));
         if (!atual()) return;
 
         const cicloAtivo = ciclos.find(c => c.id === useCiclosStore.getState().cicloAtivoId) ?? ciclos[0];
@@ -491,7 +619,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
                   minutos: Math.max(1, Math.round(s.tempo_previsto / 60)),
                 })),
               };
-        set({ disciplinas, ciclo, motorAtivo: !!ciclo || metas.some(m => m.presa !== undefined) });
+        set({ disciplinas, ciclo, motorAtivo: !!ciclo || disciplinas.some(d => d.ativo !== undefined) || metas.some(m => m.presa !== undefined) });
         set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes, cadernos });
         await aplicar(metas);
       } catch (error) {
@@ -508,44 +636,164 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         await aplicar(get().metas);
       }),
 
-    pausar: () =>
+    pausar: (inicio, fim) =>
       executar('Não foi possível pausar o plano.', async () => {
-        const { pausas } = get();
-        if (pausadoDesde(pausas)) return;
-        await salvarConfig({ pausas: [...pausas, { inicio: getSaoPauloDateISO(), fim: null }] });
-        toast.success('Plano pausado.');
+        const { pausas, studyPlanId } = get();
+        const hoje = getSaoPauloDateISO();
+        if (!studyPlanId || pausas.some(p => !p.fim || p.fim > hoje)) return;
+        if (inicio < hoje || (fim ? fim <= inicio : inicio !== hoje)) throw new Error('Período inválido.');
+        // Sem dia de volta, nada anda agora: as metas mudam de dia ao retomar
+        const metas = fim ? await getMetas(studyPlanId, getSegundaISO(hoje)) : get().metas;
+        await mudarPausas([...pausas, { inicio, fim }], fim ? adiarPelaPausa(metas, inicio, fim) : [], metas);
+        toast.success(inicio === hoje ? 'Plano pausado.' : 'Pausa marcada.');
       }),
 
     retomar: () =>
       executar('Não foi possível retomar o plano. Tente de novo.', async () => {
         const { pausas, studyPlanId } = get();
-        const inicio = pausadoDesde(pausas);
-        if (!inicio || !studyPlanId) return;
         const hoje = getSaoPauloDateISO();
-        const metas = await getMetas(studyPlanId, getSegundaISO(inicio), hoje);
-        const adiadas = adiarPelaPausa(metas, inicio, hoje);
-
-        // A pausa acaba antes de mover as metas: repetir a mudança de datas adiaria tudo em dobro
-        await salvarConfig({
-          pausas: inicio === hoje ? pausas.filter(p => p.fim) : pausas.map(p => (p.fim ? p : { ...p, fim: hoje })),
-        });
-        try {
-          await regravarMetas(adiadas);
-        } catch (error) {
-          await salvarConfig({ pausas });
-          throw error;
-        }
-        const novas = new Map(adiadas.map(m => [m.id, m]));
-        await aplicar(metas.map(m => novas.get(m.id) ?? m));
-        toast.success('Plano retomado.');
+        const pausa = pausas.find(p => !p.fim) ?? pausas.find(p => p.fim! > hoje);
+        if (!pausa || !studyPlanId) return;
+        const volta = pausa.inicio > hoje ? pausa.inicio : hoje;
+        const metas = await getMetas(studyPlanId, getSegundaISO(pausa.inicio < hoje ? pausa.inicio : hoje));
+        const movidas = pausa.fim
+          ? deslocarMetas(metas, pausa.fim, -diasEntre(volta, pausa.fim))
+          : adiarPelaPausa(metas, pausa.inicio, hoje);
+        await mudarPausas(
+          volta === pausa.inicio ? pausas.filter(p => p !== pausa) : pausas.map(p => (p === pausa ? { ...p, fim: volta } : p)),
+          movidas,
+          metas
+        );
+        toast.success(pausa.inicio > hoje ? 'Pausa cancelada.' : 'Plano retomado.');
       }),
 
-    editarMeta: (id, updates) =>
-      executar('Não foi possível alterar a meta.', async () => {
-        const salva = await updateMeta(id, updates);
+    editarMeta: (id, { data, ...updates }) =>
+      executar('Não foi possível alterar a atividade.', async () => {
+        const salva = await updateMeta(id, { ...updates, ...(data ? { data_planejada: data, presa: true } : {}) });
         if (!salva) throw new Error('A meta não está mais pendente.');
-        await aplicar(get().metas.map(m => (m.id === id ? salva : m)));
+        await aplicar(trocar(get().metas, [salva]));
       }),
+
+    mover: (ids, atividades, data) =>
+      executar('Não foi possível mudar de dia. Tente de novo.', () => prender(ids, atividades, data)),
+
+    soltar: (id) =>
+      executar('Não foi possível soltar a atividade. Tente de novo.', async () => {
+        const salva = await updateMeta(id, { presa: false });
+        if (!salva) throw new Error('A meta não está mais pendente.');
+        await aplicar(trocar(get().metas, [salva]));
+      }),
+
+    acrescentar: ({ topicoId, ...dados }) =>
+      executar('Não foi possível acrescentar a atividade.', async () => {
+        const encontrado = useDisciplinasStore.getState().findTopicById(topicoId);
+        if (!encontrado || !get().studyPlanId) throw new Error('Escolha o assunto do edital.');
+        const criadas = await createMetas([metaExtra(encontrado.disciplina, encontrado.topico, dados, true)]);
+        await aplicar([...get().metas, ...criadas]);
+        toast.success('Atividade acrescentada.');
+      }),
+
+    tirar: (id) =>
+      executar('Não foi possível tirar a atividade. Tente de novo.', async () => {
+        const { metas } = get();
+        const meta = metas.find(m => m.id === id);
+        if (!meta || meta.status !== 'pendente') throw new Error('A meta não está mais pendente.');
+        if (meta.origem === 'trilha') {
+          // Fica guardada como cancelada: apagada, a trilha a criaria de novo na próxima abertura
+          const salva = await updateMeta(id, { status: 'cancelada', efeitos: { removida: true } });
+          if (!salva) throw new Error('A meta não está mais pendente.');
+          await aplicar(trocar(metas, [salva]));
+        } else {
+          await deleteMetasPendentes([id]);
+          await aplicar(metas.filter(m => m.id !== id));
+        }
+        toast.success('Atividade tirada do plano.');
+      }),
+
+    reorganizar: () =>
+      executar('Não foi possível reorganizar. Tente de novo.', async () => {
+        const { studyPlanId, minutosPorDia, limiteTeoria, pausas, motorAtivo } = get();
+        if (!studyPlanId) return;
+        const hoje = getSaoPauloDateISO();
+        // Lidas de novo porque a gravação precisa da linha inteira
+        const metas = await getMetas(studyPlanId, getSegundaISO(hoje));
+        const soltas = metas.map(m => (m.status === 'pendente' && m.presa ? { ...m, presa: false } : m));
+        const { metas: replanejadas } = replanejarMetas(soltas, minutosPorDia, hoje, limiteTeoria, pausas);
+        const novas = replanejadas.map(m =>
+          m.status === 'pendente' && m.data_original < hoje ? { ...m, data_original: m.data_planejada } : m
+        );
+        const mudaram = novas.filter((m, i) => m !== metas[i]);
+        await regravarMetas(motorAtivo ? mudaram : mudaram.map(({ presa, ...m }) => m));
+        await aplicar(novas);
+        toast.success('Atrasos reorganizados.');
+      }),
+
+    marcarEstudados: (topicoIds) =>
+      executar('Não foi possível marcar os assuntos. Tente de novo.', async () => {
+        await useDisciplinasStore.getState().marcarTopicos(topicoIds, true);
+        await reconciliar(topicoIds);
+      }),
+
+    reverAssuntos: (topicoIds, porNaFila) =>
+      executar('Não foi possível trazer os assuntos de volta. Tente de novo.', async () => {
+        await useDisciplinasStore.getState().marcarTopicos(topicoIds, false);
+        await reconciliar(topicoIds);
+        if (!porNaFila) return;
+        // Matéria fora do ciclo não tem vez para voltar: o assunto entra direto na fila
+        const { metas, ciclo } = get();
+        const hoje = getSaoPauloDateISO();
+        const naFila = new Set(metas.filter(m => m.status === 'pendente' && isMetaDeEstudo(m.modalidade)).map(m => m.topico_id));
+        const soltos = topicoIds.flatMap(id => {
+          const encontrado = useDisciplinasStore.getState().findTopicById(id);
+          if (!encontrado || naFila.has(id) || ciclo?.etapas.some(e => e.disciplinaId === encontrado.disciplina.id)) return [];
+          const [modalidade] = etapasLigadas(encontrado.disciplina, encontrado.topico);
+          if (!modalidade) return [];
+          return [metaExtra(encontrado.disciplina, encontrado.topico, { modalidade, minutos: minutosPadrao(modalidade), data: hoje }, false)];
+        });
+        if (soltos.length) await aplicar([...get().metas, ...(await createMetas(soltos))]);
+      }),
+
+    alterarMateria: (id, updates) =>
+      executar('Não foi possível alterar a matéria. Tente de novo.', async () => {
+        await useDisciplinasStore.getState().updateDisciplina(id, updates);
+        const materia = useDisciplinasStore.getState().disciplinas.find(d => d.id === id);
+        await reconciliar(materia?.topicos.map(t => t.id) ?? []);
+      }),
+
+    alterarAssunto: (disciplinaId, id, updates) =>
+      executar('Não foi possível alterar o assunto. Tente de novo.', async () => {
+        await useDisciplinasStore.getState().updateTopico(disciplinaId, id, updates);
+        await reconciliar([id]);
+      }),
+
+    recomecar: async () => {
+      const { studyPlanId } = get();
+      const ok = await executar('Não foi possível recomeçar. Tente de novo.', async () => {
+        const { metas, ciclo } = get();
+        if (!studyPlanId) throw new Error('Nenhum plano de estudo ativo.');
+        const hoje = getSaoPauloDateISO();
+        const disciplinas = useDisciplinasStore.getState();
+        // Uma falha no meio só deixa parte por fazer: repetir termina o serviço
+        const saem = metas.filter(m => m.status === 'pendente' && m.origem !== 'trilha');
+        await deleteMetasPendentes(saem.map(m => m.id));
+        const revisoes = saem.flatMap(m => (m.revisao_id ? [m.revisao_id] : []));
+        await Promise.all(revisoes.map(deleteRevisao));
+        useRevisoesStore.setState(state => ({ revisoes: state.revisoes.filter(r => !revisoes.includes(r.id)) }));
+        const voltam = metas.filter(
+          m => m.status === 'cancelada' && m.origem === 'trilha' && m.data_original >= hoje && !m.efeitos?.removida
+            && !metaDesligada(m, disciplinas.disciplinas)
+        );
+        await updateStatusMetas(voltam.map(m => m.id), 'cancelada', { status: 'pendente', efeitos: null });
+        const feitos = disciplinas.disciplinas.filter(d => !d.is_deck_only).flatMap(d => d.topicos.filter(t => t.concluido).map(t => t.id));
+        if (feitos.length) await disciplinas.marcarTopicos(feitos, false);
+        if (ciclo) await useCiclosStore.getState().updateCiclo(ciclo.id, { posicao: 0 });
+      });
+      if (ok && studyPlanId) {
+        await get().carregar(studyPlanId);
+        toast.success('Plano recomeçado.');
+      }
+      return ok;
+    },
 
     concluirMeta: (id, dados) => executar('Não foi possível concluir a meta.', () => concluir(id, dados)),
 
@@ -562,8 +810,8 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           throw new Error('A sessão não foi removida.');
         }
         await updateStatusMetas(canceladas, 'cancelada', { status: 'pendente' });
-        const tirarDaFila = [...(efeitos.metaExtraId ? [efeitos.metaExtraId] : []), ...(efeitos.reposicoes ?? [])];
-        await deleteMetasPendentes(tirarDaFila);
+        const aApagar = [...(efeitos.metaExtraId ? [efeitos.metaExtraId] : []), ...(efeitos.reposicoes ?? [])];
+        await deleteMetasPendentes(aApagar);
         if (efeitos.revisaoConcluida && meta.revisao_id) {
           await useRevisoesStore.getState().updateRevisao(meta.revisao_id, { status: 'pendente', data_conclusao: null as any });
         }
@@ -592,7 +840,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
 
         await aplicar(
           get()
-            .metas.filter(m => !(tirarDaFila.includes(m.id) && m.status === 'pendente'))
+            .metas.filter(m => !(aApagar.includes(m.id) && m.status === 'pendente'))
             .map(m => {
               if (m.id === id) return salva;
               return canceladas.includes(m.id) && m.status === 'cancelada' ? { ...m, status: 'pendente' as const } : m;
@@ -603,31 +851,11 @@ export const useMetasStore = create<MetasStore>((set, get) => {
 
     registrarEstudo: ({ modalidade, ...dados }) =>
       executar('Não foi possível registrar o estudo.', async () => {
-        const { studyPlanId, motorAtivo } = get();
+        const { studyPlanId } = get();
         const encontrado = useDisciplinasStore.getState().findTopicById(dados.topico.topicoId);
         if (!studyPlanId || !encontrado) throw new Error('Escolha o assunto do edital.');
         const hoje = getSaoPauloDateISO();
-        const [meta] = await createMetas([
-          {
-            study_plan_id: studyPlanId,
-            disciplina_id: encontrado.disciplina.id,
-            topico_id: encontrado.topico.id,
-            disciplina_nome: encontrado.disciplina.nome,
-            titulo: encontrado.topico.titulo,
-            modalidade,
-            minutos: dados.minutos,
-            data_original: hoje,
-            data_planejada: hoje,
-            ordem: 0,
-            status: 'pendente',
-            origem: 'extra',
-            chave_origem: null,
-            data_conclusao: null,
-            sessao_id: null,
-            efeitos: null,
-            ...(motorAtivo ? { presa: false, revisao_id: null } : {}),
-          },
-        ]);
+        const [meta] = await createMetas([metaExtra(encontrado.disciplina, encontrado.topico, { modalidade, minutos: dados.minutos, data: hoje }, false)]);
         set(state => ({ metas: [...state.metas, meta] }));
         try {
           await concluir(meta.id, dados);
@@ -640,24 +868,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
 
     adiantar: (ids, atividades) =>
       executar('Não foi possível adiantar. Tente de novo.', async () => {
-        const { studyPlanId, metas, ciclo, proximas } = get();
-        if (!studyPlanId) return;
-        const hoje = getSaoPauloDateISO();
-        const escolhidas = new Set(ids);
-        const presas = metas
-          .filter(m => escolhidas.has(m.id) && m.status === 'pendente')
-          .map(m => ({ ...m, data_planejada: hoje, presa: true }));
-        const novas = atividades.map((a, i) => ({ ...metaDoCiclo(a, studyPlanId, i), data_planejada: hoje, presa: true }));
-        // O ciclo só anda pelas etapas seguidas: as que ficaram no meio não perdem a vez
-        const primeiraDeFora = proximas.findIndex(a => !atividades.includes(a));
-        const seguidas = primeiraDeFora < 0 ? proximas : proximas.slice(0, primeiraDeFora);
-        const para = ciclo ? posicaoDepois(ciclo, seguidas) : 0;
-        await gravarPlanejamento(
-          studyPlanId, presas, novas, ciclo && seguidas.length ? { id: ciclo.id, de: ciclo.posicao, para } : null
-        );
-        const porId = new Map(presas.map(m => [m.id, m]));
-        set({ ciclo: ciclo && { ...ciclo, posicao: para } });
-        await aplicar([...metas.map(m => porId.get(m.id) ?? m), ...novas]);
+        await prender(ids, atividades, getSaoPauloDateISO());
         toast.success('Atividades trazidas para hoje.');
       }),
 

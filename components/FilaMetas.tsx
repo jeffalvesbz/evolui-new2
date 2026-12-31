@@ -104,7 +104,7 @@ const ItemMeta: React.FC<ItemMetaProps> = ({ meta, numero, hoje, aberta, onAbrir
         </div>
         <p className="mt-0.5 text-muted-foreground">
           {detalhes}
-          {!feita && meta.data_original < hoje && (
+          {!feita && !meta.presa && meta.data_original < hoje && (
             <span className="font-semibold text-destructive">, atrasada desde {formatarData(meta.data_original)}</span>
           )}
         </p>

@@ -328,6 +328,25 @@ export const createTopico = async (disciplinaId: string, topicoData: Omit<Topico
         proximaRevisao: proxima_revisao,
     } as Topico;
 };
+/** Marca ou desmarca vários assuntos de uma vez. */
+export const marcarTopicosApi = async (ids: string[], concluido: boolean): Promise<void> => {
+    // Em partes, para o endereço da chamada não passar do limite
+    for (let i = 0; i < ids.length; i += 100) {
+        const { error } = await (supabase as any).from('topicos').update({ concluido }).in('id', ids.slice(i, i + 100));
+        if (error) throw error;
+    }
+};
+
+/** Liga de novo todas as etapas de todas as matérias e assuntos. */
+export const religarEtapas = async (studyPlanId: string): Promise<void> => {
+    const padrao = { ativo: true, etapas: null };
+    const { data, error } = await (supabase as any).from('disciplinas').update(padrao).eq('study_plan_id', studyPlanId).select('id');
+    if (error) throw error;
+    if (!data.length) return;
+    const { error: erroTopicos } = await (supabase as any).from('topicos').update(padrao).in('disciplina_id', data.map((d: any) => d.id));
+    if (erroTopicos) throw erroTopicos;
+};
+
 export const updateTopicoApi = async (topicoId: string, updates: Partial<Topico>): Promise<Topico> => {
     const { nivelDificuldade, ultimaRevisao, proximaRevisao, ...restOfUpdates } = updates;
     const payload: { [key: string]: any } = { ...restOfUpdates };
@@ -802,7 +821,8 @@ export const updateCicloApi = async (id: string, updates: Partial<Omit<Ciclo, 'i
     }
 
     if (sessoes) {
-        await supabase.from('sessoes_ciclo').delete().eq('ciclo_id', id);
+        const { data: antigas, error: erroLeitura } = await supabase.from('sessoes_ciclo').select('id').eq('ciclo_id', id);
+        if (erroLeitura) throw erroLeitura;
 
         if (sessoes.length > 0) {
             const sessoesToInsert = sessoes.map(s => ({
@@ -812,7 +832,13 @@ export const updateCicloApi = async (id: string, updates: Partial<Omit<Ciclo, 'i
                 user_id: userId,
                 ciclo_id: id,
             }));
-            await supabase.from('sessoes_ciclo').insert(sessoesToInsert as any);
+            const { error: erroNovas } = await supabase.from('sessoes_ciclo').insert(sessoesToInsert as any);
+            if (erroNovas) throw erroNovas;
+        }
+        // As antigas só saem depois que as novas entraram: uma falha não deixa o ciclo vazio
+        if (antigas?.length) {
+            const { error: erroAntigas } = await supabase.from('sessoes_ciclo').delete().in('id', antigas.map((s: any) => s.id));
+            if (erroAntigas) throw erroAntigas;
         }
     }
 

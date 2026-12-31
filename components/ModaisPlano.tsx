@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { useDailyGoalStore } from '../stores/useDailyGoalStore';
 import { useMetasStore } from '../stores/useMetasStore';
-import { DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, ModalidadeMeta } from '../utils/metasDiarias';
+import { addDaysISO, getSaoPauloDateISO } from '../utils/dateUtils';
+import { DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, diasEntre } from '../utils/metasDiarias';
 import type { AtividadeCiclo } from '../utils/motorCiclo';
 import { formatarMinutos, opcoesTempoDia } from '../utils/planoCargo';
+import { porExtenso } from './plano/datas';
 import { Modal } from './ui/BaseModal';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { Select } from './ui/Select';
 
-const DIA_LABEL: Record<DiaSemana, string> = {
+export const DIA_LABEL: Record<DiaSemana, string> = {
   seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado', dom: 'Domingo',
 };
 
@@ -71,56 +73,58 @@ export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDi
 };
 
 export const PausarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const { pausar, ocupado } = useMetasStore();
-  return (
-    <>
-      <Modal.Header onClose={onClose}>
-        <h2 className="text-2xl font-bold">Pausar o plano?</h2>
-      </Modal.Header>
-      <Modal.Body className="space-y-3 text-[15px]">
-        <p>Nada atrasa enquanto o plano estiver pausado. Quando você retomar, as atividades vão para a frente pelos dias parados.</p>
-        <p className="text-muted-foreground">As revisões e a data da prova não mudam.</p>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button loading={ocupado} onClick={async () => { if (await pausar()) onClose(); }}>Pausar plano</Button>
-      </Modal.Footer>
-    </>
-  );
-};
-
-export const EditarModal: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta, onClose }) => {
-  const { editarMeta, ocupado } = useMetasStore();
-  const [modalidade, setModalidade] = useState<ModalidadeMeta>(meta.modalidade);
-  const [minutos, setMinutos] = useState(String(meta.minutos));
+  const { pausar, retomar, ocupado, pausas } = useMetasStore();
+  const hoje = getSaoPauloDateISO();
+  const [inicio, setInicio] = useState(hoje);
+  const [volta, setVolta] = useState('');
   const [erro, setErro] = useState('');
+  const marcada = pausas.find(p => !p.fim || p.fim > hoje);
 
-  const salvar = async (event: React.FormEvent) => {
+  if (marcada) {
+    const comecou = marcada.inicio <= hoje;
+    return (
+      <>
+        <Modal.Header onClose={onClose}><h2 className="text-2xl font-bold">{comecou ? 'Plano pausado' : 'Pausa marcada'}</h2></Modal.Header>
+        <Modal.Body className="text-[17px]">
+          <p>{marcada.fim ? `De ${porExtenso(marcada.inicio)}, com volta em ${porExtenso(marcada.fim)}.` : `Desde ${porExtenso(marcada.inicio)}.`}</p>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button type="button" variant="ghost" onClick={onClose}>Fechar</Button>
+          <Button loading={ocupado} onClick={async () => { if (await retomar()) onClose(); }}>{comecou ? 'Voltar hoje' : 'Cancelar pausa'}</Button>
+        </Modal.Footer>
+      </>
+    );
+  }
+
+  const confirmar = async (event: React.FormEvent) => {
     event.preventDefault();
-    const valor = Number(minutos);
-    if (!Number.isInteger(valor) || valor < 1 || valor > 1440) return setErro('Informe de 1 a 1440 minutos.');
-    if (await editarMeta(meta.id, { modalidade, minutos: valor })) onClose();
+    if (!inicio || inicio < hoje) return setErro('A pausa começa hoje ou depois.');
+    if (!volta && inicio > hoje) return setErro('Escolha o dia da volta.');
+    if (volta && volta <= inicio) return setErro('A volta precisa ser depois do começo.');
+    if (await pausar(inicio, volta || null)) onClose();
   };
-
+  const dias = volta > inicio ? diasEntre(inicio, volta) : 0;
   return (
-    <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
+    <form onSubmit={confirmar} onChange={() => setErro('')} noValidate className="flex min-h-0 flex-1 flex-col">
       <Modal.Header onClose={onClose}>
-        <h2 className="text-2xl font-bold break-words">{meta.titulo}</h2>
+        <h2 className="text-2xl font-bold">Pausar o plano</h2>
       </Modal.Header>
-      <Modal.Body className="space-y-4">
-        <Select
-          id="editar-modalidade"
-          label="Tipo"
-          value={modalidade}
-          onChange={e => setModalidade(e.target.value as ModalidadeMeta)}
-          options={Object.entries(MODALIDADE_LABEL).map(([value, label]) => ({ value, label }))}
-        />
-        <Input id="editar-minutos" label="Minutos" type="number" min={1} max={1440} inputMode="numeric" value={minutos} onChange={e => setMinutos(e.target.value)} />
-        {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+      <Modal.Body className="space-y-4 text-[17px]">
+        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+          <Input id="pausa-inicio" label="Começa em" type="date" min={hoje} value={inicio} onChange={e => setInicio(e.target.value)} />
+          <Input id="pausa-volta" label="Volto em" type="date" min={addDaysISO(inicio || hoje, 1)} value={volta} onChange={e => setVolta(e.target.value)} />
+        </div>
+        <p className="text-base text-muted-foreground">
+          {dias
+            ? `${dias === 1 ? '1 dia' : `${dias} dias`} sem atividades. O que estava marcado vai para a frente, sem atraso.`
+            : 'Não sabe quando volta? Deixe o segundo dia em branco e retome quando quiser.'}
+          {' '}As revisões avulsas e a data da prova não mudam.
+        </p>
+        {erro && <p role="alert" className="text-base text-destructive">{erro}</p>}
       </Modal.Body>
       <Modal.Footer>
         <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button type="submit" loading={ocupado}>Salvar</Button>
+        <Button type="submit" loading={ocupado}>Pausar plano</Button>
       </Modal.Footer>
     </form>
   );
@@ -138,7 +142,7 @@ export const AdiantarModal: React.FC<{ proximo: ProximoDia; onClose: () => void 
   const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set());
   const itens = [
     ...proximo.metas.map(m => ({ id: m.id, titulo: m.titulo, disciplina: m.disciplina_nome, tipo: MODALIDADE_LABEL[m.modalidade], minutos: m.minutos })),
-    ...proximo.atividades.map(a => ({ id: a.topicoId, titulo: a.titulo, disciplina: a.disciplinaNome, tipo: MODALIDADE_LABEL.teoria, minutos: a.minutos })),
+    ...proximo.atividades.map(a => ({ id: a.topicoId, titulo: a.titulo, disciplina: a.disciplinaNome, tipo: MODALIDADE_LABEL[a.modalidade], minutos: a.minutos })),
   ];
   const total = itens.reduce((t, i) => t + (escolhidas.has(i.id) ? i.minutos : 0), 0);
 

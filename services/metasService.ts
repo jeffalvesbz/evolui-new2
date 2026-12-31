@@ -12,15 +12,15 @@ const getUserId = async (): Promise<string> => {
     return data.session.user.id;
 };
 
-/** Pendentes de qualquer data, tudo da semana atual em diante e o que foi concluído hoje. */
-export const getMetas = async (studyPlanId: string, segunda: string, hoje: string): Promise<MetaDiaria[]> => {
+/** Pendentes de qualquer data e tudo que foi marcado ou concluído da semana atual em diante. */
+export const getMetas = async (studyPlanId: string, segunda: string): Promise<MetaDiaria[]> => {
     const pagina = 1000;
     const metas: MetaDiaria[] = [];
     for (let inicio = 0; ; inicio += pagina) {
         const { data, error } = await tabela()
             .select('*')
             .eq('study_plan_id', studyPlanId)
-            .or(`status.eq.pendente,data_original.gte.${segunda},data_conclusao.gte.${hoje}`)
+            .or(`status.eq.pendente,data_original.gte.${segunda},data_conclusao.gte.${segunda}`)
             .order('data_original')
             .order('ordem')
             .order('id')
@@ -36,6 +36,35 @@ export const getCadernos = async (studyPlanId: string): Promise<Cadernos> => {
     const { data, error } = await (supabase as any).rpc('cadernos_do_plano', { p_plano: studyPlanId });
     if (error) throw error;
     return data?.links ? data : SEM_CADERNOS;
+};
+
+/** Metas que saíram da fila quando a etapa ou o assunto foi desligado. */
+export const getMetasDesligadas = async (studyPlanId: string, topicoIds: string[]): Promise<MetaDiaria[]> => {
+    if (topicoIds.length === 0) return [];
+    const { data, error } = await tabela()
+        .select('*')
+        .eq('study_plan_id', studyPlanId)
+        .eq('status', 'cancelada')
+        .eq('efeitos->>desligada', 'true');
+    if (error) throw error;
+    const ids = new Set(topicoIds);
+    return data.filter((m: MetaDiaria) => m.topico_id && ids.has(m.topico_id));
+};
+
+/** Devolve o que a pessoa tirou da semana e solta o que ela prendeu em um dia. */
+export const desfazerMudancasNaSemana = async (studyPlanId: string): Promise<void> => {
+    const { error } = await tabela()
+        .update({ status: 'pendente', efeitos: null })
+        .eq('study_plan_id', studyPlanId)
+        .eq('status', 'cancelada')
+        .or('efeitos->>removida.eq.true,efeitos->>desligada.eq.true');
+    if (error) throw error;
+    const { error: erroPresas } = await tabela()
+        .update({ presa: false })
+        .eq('study_plan_id', studyPlanId)
+        .eq('status', 'pendente')
+        .eq('presa', true);
+    if (erroPresas) throw erroPresas;
 };
 
 /** Metas de questões e de revisão do plano inteiro, para o progresso por etapa. */

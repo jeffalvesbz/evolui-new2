@@ -86,10 +86,9 @@ const safeLazy = <T extends React.ComponentType<any>>(
 
 // Lazy load de componentes para code splitting
 const Dashboard = safeLazy(() => import('../components/Dashboard'));
-const CicloDeEstudos = safeLazy(() => import('../components/CicloDeEstudos'));
-const TrilhaSemanal = safeLazy(() => import('../components/TrilhaSemanal'));
 const HistoricoPage = safeLazy(() => import('../components/HistoricoPage'));
-const Edital = safeLazy(() => import('../components/Edital'));
+const Plano = safeLazy(() => import('../components/plano/Plano'));
+const CicloPlano = safeLazy(() => import('../components/plano/CicloPlano'));
 const FlashcardsPage = safeLazy(() => import('../components/FlashcardsPage'));
 const Simulados = safeLazy(() => import('../components/Simulados'));
 const RevisoesPage = safeLazy(() => import('../components/RevisoesPage'));
@@ -135,10 +134,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
             </Suspense>
           }
         />
-        <Route path="/planejamento" element={<TrilhaSemanal />} />
-        <Route path="/ciclos" element={<CicloDeEstudos />} />
+        <Route path="/planejamento" element={<Plano ver="semana" />} />
+        <Route path="/ciclos" element={<CicloPlano />} />
         <Route path="/historico" element={<HistoricoPage setActiveView={setActiveView} />} />
-        <Route path="/edital" element={<Edital />} />
+        <Route path="/edital" element={<Plano ver="edital" />} />
         <Route path="/flashcards" element={<FlashcardsPage />} />
         <Route path="/simulados" element={<Simulados />} />
         <Route path="/revisoes" element={<RevisoesPage />} />

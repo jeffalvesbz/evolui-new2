@@ -54,24 +54,24 @@ const tutorialSteps: TutorialStep[] = [
   {
     id: 'planejamento',
     target: '[data-tutorial="planejamento-content"]',
-    title: 'Planejamento Semanal',
-    description: 'Aqui você organiza seus estudos por semana. Arraste e solte tópicos para planejar quando estudar cada assunto. Use o calendário para visualizar sua semana e manter o foco.',
+    title: 'Seu plano',
+    description: 'Aqui está o que estudar em cada dia. Arraste uma atividade para mudar de dia. Em Ajustar plano você muda horas, ciclo, pausas e a data da prova.',
     position: 'bottom',
     view: 'planejamento'
   },
   {
     id: 'ciclos',
     target: '[data-tutorial="ciclos-content"]',
-    title: 'Ciclos de Estudos',
-    description: 'Crie ciclos de estudos para organizar tópicos em sequência. Os ciclos ajudam você a revisar matérias de forma sistemática e manter um ritmo constante de aprendizado.',
+    title: 'Seu ciclo',
+    description: 'O ciclo é a ordem em que as matérias se repetem. Ele preenche o tempo livre de cada dia e continua de onde parou.',
     position: 'bottom',
     view: 'ciclos'
   },
   {
     id: 'edital',
     target: '[data-tutorial="edital-content"]',
-    title: 'Gerenciar Edital',
-    description: 'Configure seu edital adicionando disciplinas e tópicos. Aqui você organiza todo o conteúdo que precisa estudar para o seu concurso. Use o painel de gerenciamento para adicionar tópicos em lote.',
+    title: 'Edital',
+    description: 'As matérias e os assuntos do seu concurso, com o que você já estudou.',
     position: 'bottom',
     view: 'edital'
   },

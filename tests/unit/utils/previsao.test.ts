@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Disciplina, SessaoEstudo } from '../../../types';
 import { addDaysISO } from '../../../utils/dateUtils';
 import { DIAS, type MetaDiaria, type MinutosPorDia } from '../../../utils/metasDiarias';
-import { preverTermino } from '../../../utils/previsao';
+import { preverTermino, simularTermino } from '../../../utils/previsao';
 
 // 2026-03-16 é uma segunda-feira
 const SEG = '2026-03-16';
@@ -102,5 +102,35 @@ describe('preverTermino', () => {
 
     it('plano todo concluído', () => {
         expect(prever({ disciplinas: [materia(0, 4)], prova: '2026-03-17' })).toMatchObject({ faltam: 0, minutosRestantes: 0, atrasado: false });
+    });
+});
+
+describe('simularTermino', () => {
+    const base = { sessoes: [], metas: [], prova: null, hoje: SEG };
+    const simular = (assuntos: number, alvo: string, minutosPorDia = horas()) =>
+        simularTermino({ ...base, disciplinas: [materia(assuntos)], minutosPorDia }, alvo);
+
+    it('não mexe em nada quando as horas já bastam', () => {
+        expect(simular(5, '2026-03-20')).toMatchObject({ jaBasta: true, termino: '2026-03-20', minutosPorDia: horas() });
+    });
+
+    it('soma meia hora por vez, primeiro só nos dias de estudo', () => {
+        // 7h30 em 5 dias
+        expect(simular(7, '2026-03-20')).toMatchObject({ jaBasta: false, impossivel: false, usaFolgas: false, termino: '2026-03-20', minutosPorDia: horas({ seg: 90, ter: 90, qua: 90, qui: 90, sex: 90 }) });
+    });
+
+    it('usa as folgas só quando os dias de estudo não bastam', () => {
+        const r = simular(70, '2026-03-22')!;
+        expect(r).toMatchObject({ usaFolgas: true, impossivel: false });
+        expect(r.minutosPorDia).toMatchObject({ seg: 720, sab: r.minutosPorDia.dom });
+    });
+
+    it('avisa a menor data possível quando nem 12h por dia bastam', () => {
+        expect(simular(100, '2026-03-20')).toMatchObject({ impossivel: true, termino: '2026-03-24' });
+    });
+
+    it('os dias de pausa não contam', () => {
+        const r = simularTermino({ ...base, disciplinas: [materia(3)], minutosPorDia: horas(), pausas: [{ inicio: '2026-03-17', fim: '2026-03-19' }] }, '2026-03-20');
+        expect(r).toMatchObject({ jaBasta: true, termino: '2026-03-20' });
     });
 });

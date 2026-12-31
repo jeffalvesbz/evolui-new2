@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import React, { useMemo, useState } from 'react';
 import { useEditalSync } from '../hooks/useEditalSync';
+import { usePlanoDoDia } from '../hooks/usePlanoDoDia';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useEstudosStore } from '../stores/useEstudosStore';
 import { useMetasStore } from '../stores/useMetasStore';
@@ -9,40 +8,23 @@ import { useModalStore } from '../stores/useModalStore';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { useUiStore } from '../stores/useUiStore';
-import { addDaysISO, getSaoPauloDateISO, parseLocalDateISO } from '../utils/dateUtils';
-import { compararMetas, diaOcupado, getDiaSemana, pausadoDesde, type MetaDiaria, type MinutosPorDia } from '../utils/metasDiarias';
+import { addDaysISO } from '../utils/dateUtils';
+import { compararMetas, diaOcupado, diasEntre, getDiaSemana, pausaDoDia, type MetaDiaria, type MinutosPorDia } from '../utils/metasDiarias';
 import { formatarMinutos } from '../utils/planoCargo';
-import { resumirSemana, type DiaDaSemana } from '../utils/semana';
+import { itemDaMeta, resumirSemana, type DiaDaSemana } from '../utils/semana';
 import FilaMetas from './FilaMetas';
 import { XIcon } from './icons';
 import { AvisosMentor, CartaoMentor } from './Mentoria';
-import { AdiantarModal, EditarModal, HorasModal, PausarModal, type ProximoDia } from './ModaisPlano';
+import { AdiantarModal, HorasModal, PausarModal, type ProximoDia } from './ModaisPlano';
+import { AtividadeModal } from './plano/AtividadeModal';
+import { porExtenso } from './plano/datas';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import PrevisaoTermino from './PrevisaoTermino';
 import { Modal } from './ui/BaseModal';
 import { Button } from './ui/Button';
 import { Skeleton } from './ui/Skeleton';
 
-const porExtenso = (iso: string, formato: string) => format(parseLocalDateISO(iso), formato, { locale: ptBR });
 const DIA_CURTO = { seg: 'seg', ter: 'ter', qua: 'qua', qui: 'qui', sex: 'sex', sab: 'sáb', dom: 'dom' };
-
-/** Carrega o plano e volta a carregar quando o dia vira com a aba aberta. */
-const usePlanoDoDia = (studyPlanId?: string) => {
-  const carregar = useMetasStore(state => state.carregar);
-  useEffect(() => {
-    if (!studyPlanId) return;
-    carregar(studyPlanId);
-    const verificarDia = () => {
-      if (!document.hidden && getSaoPauloDateISO() !== useMetasStore.getState().hoje) carregar(studyPlanId);
-    };
-    document.addEventListener('visibilitychange', verificarDia);
-    const intervalo = window.setInterval(verificarDia, 60_000);
-    return () => {
-      document.removeEventListener('visibilitychange', verificarDia);
-      window.clearInterval(intervalo);
-    };
-  }, [studyPlanId, carregar]);
-};
 
 const Titulo: React.FC<{ titulo: string; children?: React.ReactNode }> = ({ titulo, children }) => (
   <header>
@@ -90,7 +72,7 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
   const [abertaId, setAbertaId] = useState<string | null | undefined>(undefined);
 
   const doPlano = store.studyPlanId === editalId;
-  const pausado = doPlano ? pausadoDesde(store.pausas) : null;
+  const pausado = doPlano ? pausaDoDia(store.pausas, hoje) : null;
   const { metas, proximas } = store;
 
   const semana = useMemo(() => resumirSemana(metas, proximas, sessoes, hoje), [metas, proximas, sessoes, hoje]);
@@ -164,17 +146,19 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
       );
     }
     if (pausado) {
-      const dias = Math.round((Date.parse(hoje) - Date.parse(pausado)) / 86_400_000);
+      const dias = diasEntre(pausado.inicio, hoje);
       return (
         <>
           <Titulo titulo="Plano pausado">
             <p>
-              {dias > 0
-                ? `Desde ${porExtenso(pausado, "d 'de' MMMM")}. Nada atrasou. Ao retomar, tudo vai ${dias} ${dias === 1 ? 'dia' : 'dias'} para a frente.`
-                : 'Nada atrasa até você retomar.'}
+              {pausado.fim
+                ? `Você volta em ${porExtenso(pausado.fim)}. Até lá, nada atrasa.`
+                : dias > 0
+                  ? `Desde ${porExtenso(pausado.inicio)}. Nada atrasou. Ao retomar, tudo vai ${dias} ${dias === 1 ? 'dia' : 'dias'} para a frente.`
+                  : 'Nada atrasa até você retomar.'}
             </p>
           </Titulo>
-          <Button className="mt-6" loading={ocupado} onClick={store.retomar}>Retomar plano</Button>
+          <Button className="mt-6" loading={ocupado} onClick={store.retomar}>{pausado.fim ? 'Voltar hoje' : 'Retomar plano'}</Button>
         </>
       );
     }
@@ -261,8 +245,8 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
       <Modal isOpen={modal === 'adiantar' && !!proximo} onClose={fechar} size="md">
         {modal === 'adiantar' && proximo && <AdiantarModal proximo={proximo} onClose={fechar} />}
       </Modal>
-      <Modal isOpen={!!editando} onClose={() => setEditando(null)} size="sm">
-        {editando && <EditarModal key={editando.id} meta={editando} onClose={() => setEditando(null)} />}
+      <Modal isOpen={!!editando} onClose={() => setEditando(null)} size="md">
+        {editando && <AtividadeModal key={editando.id} item={itemDaMeta(editando)} onClose={() => setEditando(null)} />}
       </Modal>
     </div>
   );

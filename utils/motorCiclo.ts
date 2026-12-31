@@ -1,8 +1,8 @@
-import type { Disciplina, Topico } from '../types';
+import type { Disciplina, EtapaEstudo, Topico } from '../types';
 import { addDaysISO, parseLocalDateISO } from './dateUtils';
 import {
     criarAgenda, diaOcupado, isMetaDeEstudo, ocupacaoDaMeta,
-    type MetaDiaria, type MinutosPorDia, type NovaMeta,
+    type MetaDiaria, type MinutosPorDia, type ModalidadeMeta, type NovaMeta, type Pausa,
 } from './metasDiarias';
 import { sortTopicosPorNumero } from './sortTopicos';
 
@@ -22,8 +22,41 @@ export interface AtividadeCiclo {
     disciplinaNome: string;
     topicoId: string;
     titulo: string;
+    modalidade: EtapaEstudo;
     minutos: number;
 }
+
+/** Na ordem em que acontecem. */
+export const ETAPAS: EtapaEstudo[] = ['teoria', 'questao', 'revisao'];
+
+const ETAPA_DA_MODALIDADE: Record<ModalidadeMeta, EtapaEstudo> = {
+    teoria: 'teoria', lei_seca: 'teoria', questao: 'questao', redacao: 'questao', revisao: 'revisao',
+};
+
+/** Etapas que valem para o assunto (ou para a matéria, sem `topico`). Vazio = fora do plano. */
+export const etapasLigadas = (
+    disciplina: Pick<Disciplina, 'ativo' | 'etapas'>,
+    topico?: Pick<Topico, 'ativo' | 'etapas'>
+): EtapaEstudo[] => {
+    if (disciplina.ativo === false || topico?.ativo === false) return [];
+    const escolhidas = topico?.etapas ?? disciplina.etapas;
+    return escolhidas ? ETAPAS.filter(e => escolhidas.includes(e)) : ETAPAS;
+};
+
+/** O que gravar quando a pessoa liga ou desliga uma etapa. Igual à matéria (ou completo) volta a seguir o padrão. */
+export const alternarEtapa = (ligadas: EtapaEstudo[], etapa: EtapaEstudo, padrao: EtapaEstudo[] = ETAPAS) => {
+    const novas = ETAPAS.filter(e => (e === etapa ? !ligadas.includes(e) : ligadas.includes(e)));
+    if (novas.length === 0) return { ativo: false };
+    return { ativo: true, etapas: novas.join() === padrao.join() ? null : novas };
+};
+
+/** A etapa da meta foi desligada, na matéria ou no assunto. */
+export const metaDesligada = (meta: MetaDiaria, disciplinas: Disciplina[]): boolean => {
+    const disciplina = disciplinas.find(d => d.topicos?.some(t => t.id === meta.topico_id));
+    const topico = disciplina?.topicos.find(t => t.id === meta.topico_id);
+    if (!disciplina || !topico) return false;
+    return !etapasLigadas(disciplina, topico).includes(ETAPA_DA_MODALIDADE[meta.modalidade]);
+};
 
 /** Depois da teoria: exercícios em 1, 5 e 8 dias, revisões em 30 e 60. */
 export const DIAS_EXERCICIOS = [1, 5, 8];
@@ -40,6 +73,7 @@ const ordenarAssuntos = (topicos: Topico[]): Topico[] =>
  *
  * Recebe as metas já replanejadas: elas entram primeiro. Cada assunto pendente ocupa uma etapa só;
  * quem precisa de mais tempo cria uma meta extra ao concluir. Matéria sem assunto pendente é pulada.
+ * Com a teoria desligada, o ciclo começa o assunto pela próxima etapa ligada.
  */
 export function preencherComCiclo(params: {
     metas: MetaDiaria[];
@@ -50,9 +84,10 @@ export function preencherComCiclo(params: {
     hoje: string;
     /** Último dia a preencher. */
     ate: string;
+    pausas?: Pausa[];
 }): AtividadeCiclo[] {
-    const { metas, ciclo, disciplinas, minutosPorDia, limiteTeoria, hoje, ate } = params;
-    const agenda = criarAgenda(minutosPorDia, limiteTeoria);
+    const { metas, ciclo, disciplinas, minutosPorDia, limiteTeoria, hoje, ate, pausas } = params;
+    const agenda = criarAgenda(minutosPorDia, limiteTeoria, pausas);
     if (!ciclo?.etapas.length || agenda.maiorCapacidade === 0) return [];
 
     const naFila = new Set<string | null>();
@@ -60,14 +95,18 @@ export function preencherComCiclo(params: {
         if (meta.status === 'cancelada') continue;
         const ocupado = diaOcupado(meta);
         if (ocupado) agenda.ocupar(ocupacaoDaMeta(meta), ocupado);
-        if (meta.status === 'pendente' && isMetaDeEstudo(meta.modalidade)) naFila.add(meta.topico_id);
+        if (meta.status === 'pendente' && (isMetaDeEstudo(meta.modalidade) || meta.origem === 'ciclo')) naFila.add(meta.topico_id);
     }
     const pendentes = new Map(
         disciplinas
-            .filter(d => d.ativo !== false && !d.is_deck_only)
+            .filter(d => !d.is_deck_only)
             .map(d => [d.id, {
                 nome: d.nome,
-                assuntos: ordenarAssuntos(d.topicos ?? []).filter(t => !t.concluido && t.ativo !== false && !naFila.has(t.id)),
+                assuntos: ordenarAssuntos(d.topicos ?? []).filter(t => !t.concluido && !naFila.has(t.id))
+                    .flatMap(t => {
+                        const [modalidade] = etapasLigadas(d, t);
+                        return modalidade ? [{ id: t.id, titulo: t.titulo, modalidade }] : [];
+                    }),
             }])
     );
 
@@ -85,9 +124,9 @@ export function preencherComCiclo(params: {
             continue;
         }
         puladas = 0;
-        dia = agenda.encaixar({ minutos, modalidade: 'teoria', materia: disciplinaId }, dia);
+        dia = agenda.encaixar({ minutos, modalidade: topico.modalidade, materia: disciplinaId }, dia);
         if (dia > ate) break;
-        atividades.push({ data: dia, etapa, disciplinaId, disciplinaNome: materia.nome, topicoId: topico.id, titulo: topico.titulo, minutos });
+        atividades.push({ data: dia, etapa, disciplinaId, disciplinaNome: materia.nome, topicoId: topico.id, titulo: topico.titulo, modalidade: topico.modalidade, minutos });
     }
     return atividades;
 }
@@ -103,7 +142,7 @@ export const metaDoCiclo = (atividade: AtividadeCiclo, studyPlanId: string, indi
     topico_id: atividade.topicoId,
     disciplina_nome: atividade.disciplinaNome,
     titulo: atividade.titulo,
-    modalidade: 'teoria',
+    modalidade: atividade.modalidade,
     minutos: atividade.minutos,
     data_original: atividade.data,
     data_planejada: atividade.data,

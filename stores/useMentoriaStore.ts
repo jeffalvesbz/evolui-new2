@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { toast } from '../components/Sonner';
-import { getCiclos, getDisciplinas, getPlanningConfig, getStudyPlans, getTrilhasPorSemana } from '../services/geminiService';
+import { getCiclos, getDisciplinas, getPlanningConfig, getStudyPlans, getTrilhasPorSemana, religarEtapas } from '../services/geminiService';
 import {
   aplicarPlanoDoMentor, getMentoria, getPlanoDoMentor, marcarRecadosVistos, type Mentoria,
 } from '../services/mentoriaService';
-import { getMetas } from '../services/metasService';
+import { desfazerMudancasNaSemana, getMetas } from '../services/metasService';
 import type { StudyPlan } from '../types';
 import { calcularAtualizacao, type EntradaAtualizacao, type ResultadoAtualizacao } from '../utils/atualizacaoPlano';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
@@ -39,7 +39,7 @@ const montarProposta = async (planoId: string, modo: EntradaAtualizacao['modo'])
   const hoje = getSaoPauloDateISO();
   const [mentor, disciplinas, trilha, config, ciclos, planos, metas] = await Promise.all([
     getPlanoDoMentor(planoId), getDisciplinas(planoId), getTrilhasPorSemana(planoId), getPlanningConfig(planoId),
-    getCiclos(planoId), getStudyPlans() as Promise<StudyPlan[]>, getMetas(planoId, getSegundaISO(hoje), hoje),
+    getCiclos(planoId), getStudyPlans() as Promise<StudyPlan[]>, getMetas(planoId, getSegundaISO(hoje)),
   ]);
   const resultado = calcularAtualizacao({
     base: mentor.recebido,
@@ -133,6 +133,10 @@ export const useMentoriaStore = create<MentoriaStore>((set, get) => ({
       return false;
     }
     try {
+      if (modo === 'restaurar' && useMetasStore.getState().motorAtivo) {
+        await religarEtapas(planoId);
+        await desfazerMudancasNaSemana(planoId);
+      }
       await recarregarTelas(planoId);
       toast.success(modo === 'restaurar' ? 'Seu plano voltou ao do mentor.' : 'Plano atualizado.');
     } catch (error) {

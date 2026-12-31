@@ -17,6 +17,10 @@ export interface EfeitosConclusao {
     reposicoes?: string[];
     revisaoConcluida?: boolean;
     trilhaMarcada?: boolean;
+    /** O aluno tirou do plano na tela da semana; só volta com o plano do mentor. */
+    removida?: boolean;
+    /** Saiu da fila porque a etapa ou o assunto foi desligado; volta se for religado. */
+    desligada?: boolean;
 }
 
 export interface MetaDiaria {
@@ -88,9 +92,12 @@ export interface Ocupacao {
     materia: string;
 }
 
+/** Dia dentro de uma pausa com volta marcada. A pausa sem volta congela o plano inteiro. */
+export const emPausa = (pausas: Pausa[], dia: string): boolean => pausas.some(p => !!p.fim && dia >= p.inicio && dia < p.fim);
+
 /** Controla o que já ocupa cada dia e diz se mais uma atividade cabe. */
-export function criarAgenda(minutosPorDia: MinutosPorDia | null | undefined, limiteTeoria: number | null) {
-    const capacidade = (data: string) => minutosValidos(minutosPorDia?.[getDiaSemana(data)]);
+export function criarAgenda(minutosPorDia: MinutosPorDia | null | undefined, limiteTeoria: number | null, pausas: Pausa[] = []) {
+    const capacidade = (data: string) => (emPausa(pausas, data) ? 0 : minutosValidos(minutosPorDia?.[getDiaSemana(data)]));
     const maiorCapacidade = Math.max(...DIAS.map(dia => minutosValidos(minutosPorDia?.[dia])));
     const usados = new Map<string, number>();
     const materiasDeTeoria = new Map<string, Set<string>>();
@@ -155,18 +162,20 @@ export function replanejarMetas(
     metas: MetaDiaria[],
     minutosPorDia: MinutosPorDia | null | undefined,
     hoje: string,
-    limiteTeoria: number | null = null
+    limiteTeoria: number | null = null,
+    pausas: Pausa[] = []
 ): ResultadoReplanejamento {
-    const agenda = criarAgenda(minutosPorDia, limiteTeoria);
+    const agenda = criarAgenda(minutosPorDia, limiteTeoria, pausas);
+    const presa = (meta: MetaDiaria) => estaPresa(meta, hoje) && !emPausa(pausas, meta.data_planejada);
     if (agenda.maiorCapacidade === 0) return { metas, precisaHoras: true };
 
     for (const meta of metas) {
-        const fixa = meta.status === 'concluida' || (meta.status === 'pendente' && estaPresa(meta, hoje));
+        const fixa = meta.status === 'concluida' || (meta.status === 'pendente' && presa(meta));
         const dia = fixa && diaOcupado(meta);
         if (dia) agenda.ocupar(ocupacaoDaMeta(meta), dia);
     }
     const novaData = new Map<string, string>();
-    for (const meta of metas.filter(m => m.status === 'pendente' && !estaPresa(m, hoje)).sort(compararMetas)) {
+    for (const meta of metas.filter(m => m.status === 'pendente' && !presa(m)).sort(compararMetas)) {
         novaData.set(meta.id, agenda.encaixar(ocupacaoDaMeta(meta), meta.data_original > hoje ? meta.data_original : hoje));
     }
 
@@ -180,20 +189,33 @@ export function replanejarMetas(
     };
 }
 
-/** Dia em que a pausa atual começou, ou null se o plano está andando. */
+/** Dia em que a pausa sem volta marcada começou, ou null se não há uma. */
 export const pausadoDesde = (pausas: Pausa[]): string | null => pausas.find(p => !p.fim)?.inicio ?? null;
+
+/** Pausa em que o dia está, com ou sem volta marcada. */
+export const pausaDoDia = (pausas: Pausa[], dia: string): Pausa | null =>
+    pausas.find(p => dia >= p.inicio && (!p.fim || dia < p.fim)) ?? null;
+
+export const diasEntre = (de: string, ate: string): number => Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000);
+
+/** Só as pendentes marcadas de `desde` em diante, com o dia deslocado. */
+export function deslocarMetas(metas: MetaDiaria[], desde: string, dias: number): MetaDiaria[] {
+    if (dias === 0) return [];
+    return metas
+        .filter(m => m.status === 'pendente' && m.data_original >= desde)
+        .map(m => ({
+            ...m,
+            data_original: addDaysISO(m.data_original, dias),
+            ...(m.presa && m.data_planejada >= desde ? { data_planejada: addDaysISO(m.data_planejada, dias) } : {}),
+        }));
+}
 
 /**
  * Metas pendentes que precisam andar quando o plano volta: as marcadas para depois do início
  * da pausa vão para a frente pelo número de dias parados. As que já estavam atrasadas ficam.
  */
-export function adiarPelaPausa(metas: MetaDiaria[], inicio: string, hoje: string): MetaDiaria[] {
-    const dias = Math.round((Date.parse(hoje) - Date.parse(inicio)) / 86_400_000);
-    if (dias <= 0) return [];
-    return metas
-        .filter(m => m.status === 'pendente' && m.data_original >= inicio)
-        .map(m => ({ ...m, data_original: addDaysISO(m.data_original, dias) }));
-}
+export const adiarPelaPausa = (metas: MetaDiaria[], inicio: string, volta: string): MetaDiaria[] =>
+    deslocarMetas(metas, inicio, Math.max(0, diasEntre(inicio, volta)));
 
 const normalizar = (texto: string) =>
     texto
