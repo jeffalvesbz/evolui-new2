@@ -15,6 +15,7 @@ import { useUnifiedStreak } from '../utils/unifiedStreakCalculator';
 import FilaMetas from './FilaMetas';
 import { ArrowRightIcon, CalendarDaysIcon, FlameIcon, PlusIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
+import PrevisaoTermino from './PrevisaoTermino';
 import { Button } from './ui/Button';
 
 const METAS_DIARIAS = [60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600, 660, 720];
@@ -242,6 +243,8 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
               {streak ? `${streak} ${streak === 1 ? 'dia seguido' : 'dias seguidos'} de estudo` : 'Estude hoje para começar uma sequência'}
             </p>
           </section>
+
+          <PrevisaoTermino />
 
           <button
             type="button"

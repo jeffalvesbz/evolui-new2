@@ -29,11 +29,11 @@ const formatarMinutos = (minutos: number) => {
 };
 const formatarData = (iso: string) => iso.split('-').reverse().slice(0, 2).join('/');
 
-const HorasModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDia | null }> = ({ onClose, sugestao }) => {
   const { minutosPorDia, salvarMinutosPorDia, ocupado } = useMetasStore();
   const goalMinutes = useDailyGoalStore(state => state.goalMinutes);
   const [valores, setValores] = useState<Record<DiaSemana, string>>(
-    () => Object.fromEntries(DIAS.map(d => [d, String(minutosPorDia?.[d] ?? goalMinutes)])) as Record<DiaSemana, string>
+    () => Object.fromEntries(DIAS.map(d => [d, String(sugestao?.[d] ?? minutosPorDia?.[d] ?? goalMinutes)])) as Record<DiaSemana, string>
   );
   const [erro, setErro] = useState('');
 
@@ -52,7 +52,10 @@ const HorasModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <h2 className="text-lg font-bold text-foreground">Minutos por dia</h2>
       </Modal.Header>
       <Modal.Body className="space-y-4">
-        <p className="text-sm text-muted-foreground">Use 0 nos dias de folga. A fila é replanejada ao salvar.</p>
+        <p className="text-sm text-muted-foreground">
+          {sugestao && 'Já preenchemos com o tempo que termina o plano antes da prova. Mude o que quiser. '}
+          Use 0 nos dias de folga. A fila é replanejada ao salvar.
+        </p>
         <div className="grid grid-cols-2 gap-3">
           {DIAS.map(dia => (
             <Input
