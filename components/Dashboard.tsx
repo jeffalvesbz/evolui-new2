@@ -13,6 +13,7 @@ import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { getSaoPauloDateISO, parseLocalDateISO } from '../utils/dateUtils';
 import { useUnifiedStreak } from '../utils/unifiedStreakCalculator';
 import FilaMetas from './FilaMetas';
+import { AvisosMentor, CartaoMentor } from './Mentoria';
 import { ArrowRightIcon, CalendarDaysIcon, FlameIcon, PlusIcon } from './icons';
 import PremiumFeatureWrapper from './PremiumFeatureWrapper';
 import PrevisaoTermino from './PrevisaoTermino';
@@ -206,7 +207,10 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         {editalAtivo ? (
-          <FilaMetas />
+          <div className="min-w-0">
+            <AvisosMentor />
+            <FilaMetas />
+          </div>
         ) : (
           <section className="rounded-3xl bg-mata p-8 text-mata-foreground">
             <h2 className="mb-2 text-2xl font-semibold">Comece pelo seu edital</h2>
@@ -245,6 +249,8 @@ const Dashboard: React.FC<{ setActiveView: (view: string) => void }> = ({ setAct
           </section>
 
           <PrevisaoTermino />
+
+          <CartaoMentor />
 
           <button
             type="button"

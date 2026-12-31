@@ -96,7 +96,7 @@ const Conteudo: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   ]}
                 />
                 <p className="text-muted-foreground">
-                  Você recebe uma cópia do plano e pode mudar tudo nela. Seu mentor vai ver seu nome na lista de alunos.
+                  Você recebe uma cópia do plano e pode mudar tudo nela. Seu mentor vai ver seu nome e seu andamento: horas, metas e acertos.
                 </p>
               </>
             )}

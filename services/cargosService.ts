@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import type { PlanoEnviado } from '../utils/atualizacaoPlano';
 import { lerPlano, novaMateria, planoVazio, type PlanoCargo } from '../utils/planoCargo';
 
 export interface DadosCargo {
@@ -14,11 +15,16 @@ export interface Cargo extends DadosCargo {
     revisao: number;
     /** null = convite desligado */
     codigo_convite: string | null;
+    /** O que os alunos receberam por último; null = nunca enviado */
+    plano_publicado: PlanoEnviado | null;
+    versao: number;
+    publicado_em: string | null;
     updated_at: string;
 }
 
 /** O que a tela do cargo grava. */
-export type MudancasCargo = Partial<DadosCargo> & { plano?: PlanoCargo; codigo_convite?: string | null };
+export type MudancasCargo = Partial<DadosCargo> &
+    Partial<Pick<Cargo, 'plano' | 'codigo_convite' | 'plano_publicado' | 'versao' | 'publicado_em'>>;
 
 export interface EditalPronto {
     id: string;
@@ -32,7 +38,13 @@ export class CargoDesatualizadoError extends Error {}
 // types/supabase.ts não descreve estas tabelas.
 const db = supabase as any;
 
-const paraCargo = (linha: any): Cargo => ({ ...linha, plano: lerPlano(linha.plano) });
+const paraCargo = (linha: any): Cargo => ({
+    ...linha,
+    plano: lerPlano(linha.plano),
+    plano_publicado: linha.plano_publicado
+        ? { ...lerPlano(linha.plano_publicado), dataProva: linha.plano_publicado.dataProva ?? null }
+        : null,
+});
 
 export const listarCargos = async (): Promise<Cargo[]> => {
     const { data, error } = await db.from('cargos').select('*').order('nome');

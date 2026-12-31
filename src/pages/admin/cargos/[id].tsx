@@ -111,7 +111,7 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
       {aba === 'cadernos' && <AbaCadernos plano={cargo.plano} onMudar={mudarPlano} />}
       {aba === 'semanas' && <AbaSemanas plano={cargo.plano} onMudar={mudarPlano} />}
       {aba === 'ciclo' && <AbaCiclo plano={cargo.plano} onMudar={mudarPlano} />}
-      {aba === 'alunos' && <AbaAlunos cargo={cargo} onMudarCodigo={codigo_convite => mudar({ codigo_convite })} />}
+      {aba === 'alunos' && <AbaAlunos cargo={cargo} salvo={gravacao === 'salvo'} onMudar={mudar} />}
 
       {editando && (
         <CargoModal

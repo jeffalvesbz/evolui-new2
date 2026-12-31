@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { XIcon } from '../icons';
@@ -74,14 +74,12 @@ export const BaseModal: React.FC<BaseModalProps> = ({
     const modalRef = useRef<HTMLDivElement>(null);
     const previousActiveElement = useRef<Element | null>(null);
 
-    const handleKeyDown = useCallback(
-        (e: KeyboardEvent) => {
-            if (closeOnEsc && e.key === 'Escape') {
-                onClose();
-            }
-        },
-        [closeOnEsc, onClose]
-    );
+    // O listener do ESC não pode ser trocado enquanto a janela está aberta: outro atalho pode
+    // renderizar a tela no meio do mesmo keydown, e um listener recém-trocado perde a tecla.
+    const onCloseRef = useRef(onClose);
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     // Lock body scroll and manage focus when modal opens (runs only when isOpen changes)
     useEffect(() => {
@@ -111,15 +109,14 @@ export const BaseModal: React.FC<BaseModalProps> = ({
         };
     }, [isOpen]);
 
-    // Add ESC listener (this might re-run if onClose changes, but won't steal focus)
     useEffect(() => {
-        if (isOpen) {
-            document.addEventListener('keydown', handleKeyDown);
-            return () => {
-                document.removeEventListener('keydown', handleKeyDown);
-            };
-        }
-    }, [isOpen, handleKeyDown]);
+        if (!isOpen || !closeOnEsc) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onCloseRef.current();
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen, closeOnEsc]);
 
     // Handle overlay click
     const handleOverlayClick = (e: React.MouseEvent) => {

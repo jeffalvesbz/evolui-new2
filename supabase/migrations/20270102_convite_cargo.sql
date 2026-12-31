@@ -10,6 +10,13 @@ ALTER TABLE cargos ADD COLUMN IF NOT EXISTS codigo_convite TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_cargos_codigo_convite ON cargos(codigo_convite);
 COMMENT ON COLUMN cargos.codigo_convite IS 'Código que o aluno digita para entrar; NULL = convite desligado';
 
+-- O mentor mexe em "plano" à vontade; os alunos só recebem o que ele envia
+ALTER TABLE cargos ADD COLUMN IF NOT EXISTS plano_publicado JSONB;
+ALTER TABLE cargos ADD COLUMN IF NOT EXISTS versao INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE cargos ADD COLUMN IF NOT EXISTS publicado_em TIMESTAMPTZ;
+COMMENT ON COLUMN cargos.plano_publicado IS 'Plano como foi enviado aos alunos pela última vez, com dataProva; NULL = nunca enviado';
+COMMENT ON COLUMN cargos.versao IS 'Sobe a cada envio aos alunos';
+
 CREATE TABLE IF NOT EXISTS cargo_alunos (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     cargo_id UUID NOT NULL REFERENCES cargos(id) ON DELETE CASCADE,
@@ -19,9 +26,14 @@ CREATE TABLE IF NOT EXISTS cargo_alunos (
     inicio DATE NOT NULL,
     plano_recebido JSONB NOT NULL,
     ids JSONB NOT NULL DEFAULT '{}'::jsonb,
+    versao_recebida INTEGER NOT NULL DEFAULT 0,
+    recados_vistos_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT cargo_alunos_unico UNIQUE (cargo_id, user_id)
 );
+
+ALTER TABLE cargo_alunos ADD COLUMN IF NOT EXISTS versao_recebida INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE cargo_alunos ADD COLUMN IF NOT EXISTS recados_vistos_em TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 COMMENT ON TABLE cargo_alunos IS 'Alunos ligados a um cargo e a cópia do plano de cada um';
 COMMENT ON COLUMN cargo_alunos.inicio IS 'Segunda-feira da semana 1 do aluno';
@@ -51,9 +63,10 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-    SELECT c.nome, c.orgao, c.data_prova,
-           jsonb_array_length(COALESCE(c.plano -> 'materias', '[]')),
-           jsonb_array_length(COALESCE(c.plano -> 'semanas', '[]')),
+    SELECT c.nome, c.orgao,
+           CASE WHEN c.plano_publicado IS NULL THEN c.data_prova ELSE (c.plano_publicado ->> 'dataProva')::date END,
+           jsonb_array_length(COALESCE(COALESCE(c.plano_publicado, c.plano) -> 'materias', '[]')),
+           jsonb_array_length(COALESCE(COALESCE(c.plano_publicado, c.plano) -> 'semanas', '[]')),
            EXISTS (SELECT 1 FROM public.cargo_alunos a WHERE a.cargo_id = c.id AND a.user_id = auth.uid())
     FROM public.cargos c
     WHERE auth.uid() IS NOT NULL AND c.codigo_convite = p_codigo;
@@ -93,13 +106,17 @@ BEGIN
         RAISE EXCEPTION 'Convite inválido' USING ERRCODE = 'P0002';
     END IF;
 
+    -- Depois do primeiro envio, quem entra recebe a última versão enviada
+    v_cargo.plano := COALESCE(v_cargo.plano_publicado, v_cargo.plano || jsonb_build_object('dataProva', v_cargo.data_prova));
+    v_cargo.data_prova := (v_cargo.plano ->> 'dataProva')::date;
+
     IF NOT p_esta_semana THEN
         v_inicio := v_inicio + 7;
     END IF;
 
     -- A chave única segura dois cliques ao mesmo tempo
-    INSERT INTO public.cargo_alunos (cargo_id, user_id, inicio, plano_recebido)
-    VALUES (v_cargo.id, v_user, v_inicio, v_cargo.plano)
+    INSERT INTO public.cargo_alunos (cargo_id, user_id, inicio, plano_recebido, versao_recebida)
+    VALUES (v_cargo.id, v_user, v_inicio, v_cargo.plano, v_cargo.versao)
     ON CONFLICT (cargo_id, user_id) DO NOTHING
     RETURNING id INTO v_vinculo;
     IF v_vinculo IS NULL THEN
