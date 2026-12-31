@@ -189,7 +189,7 @@ const PaymentPageStripe: React.FC = () => {
                 >
                     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 border-2 border-primary/30 p-6 backdrop-blur-sm">
                         <div className="relative flex flex-col sm:flex-row items-center gap-4">
-                            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-primary to-secondary shadow-lg shadow-primary/30">
+                            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-primary shadow-lg shadow-primary/30">
                                 <StarIcon className="w-7 h-7 text-white" />
                             </div>
                             <div className="flex-1 text-center sm:text-left">
@@ -203,7 +203,7 @@ const PaymentPageStripe: React.FC = () => {
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => document.querySelector('[data-plan="Premium"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-semibold hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-primary/30"
+                                    className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-primary/30"
                                 >
                                     <ArrowRightIcon className="w-4 h-4" />
                                     Upgrade para Premium
@@ -247,7 +247,7 @@ const PaymentPageStripe: React.FC = () => {
                     transition={{ delay: 0.1 }}
                     className="text-4xl md:text-5xl font-bold text-foreground"
                 >
-                    Evolua com o <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Premium</span>
+                    Evolua com o <span className="text-primary">Premium</span>
                 </motion.h1>
 
                 <motion.p
@@ -292,7 +292,7 @@ const PaymentPageStripe: React.FC = () => {
                     </span>
                     <button
                         onClick={() => setBillingPeriod(billingPeriod === 'monthly' ? 'yearly' : 'monthly')}
-                        className={`relative h-9 w-16 rounded-full p-1 transition-all ${billingPeriod === 'yearly' ? 'bg-gradient-to-r from-primary to-secondary shadow-lg' : 'bg-zinc-700'
+                        className={`relative h-9 w-16 rounded-full p-1 transition-all ${billingPeriod === 'yearly' ? 'bg-primary shadow-lg' : 'bg-zinc-700'
                             }`}
                     >
                         <motion.div
@@ -326,7 +326,7 @@ const PaymentPageStripe: React.FC = () => {
                                 } hover:shadow-xl transition-all duration-300 ${buttonState.variant === 'current' ? 'ring-2 ring-emerald-500/50' : ''}`}
                         >
                             {plan.tag && (
-                                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-primary to-secondary text-white font-bold px-4 py-1 rounded-full text-xs shadow-lg">
+                                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground font-bold px-4 py-1 rounded-full text-xs shadow-lg">
                                     {plan.tag}
                                 </div>
                             )}
@@ -377,7 +377,7 @@ const PaymentPageStripe: React.FC = () => {
                                                 : buttonState.variant === 'downgrade'
                                                     ? 'bg-muted text-muted-foreground border-2 border-border cursor-not-allowed'
                                                     : plan.ctaStyle === 'solid'
-                                                        ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-lg hover:scale-105'
+                                                        ? 'bg-primary text-primary-foreground shadow-lg hover:scale-105'
                                                         : 'border-2 border-primary text-primary hover:bg-primary/10 hover:scale-105'
                                             }`}
                                     >
@@ -437,7 +437,7 @@ const PaymentPageStripe: React.FC = () => {
                 className="max-w-5xl mx-auto"
             >
                 <h3 className="text-2xl font-bold text-center mb-6">
-                    O que dizem nossos <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">estudantes</span>
+                    O que dizem nossos <span className="text-primary">estudantes</span>
                 </h3>
                 <div className="grid md:grid-cols-3 gap-4">
                     {[
@@ -516,13 +516,13 @@ const PaymentPageStripe: React.FC = () => {
                     className="max-w-3xl mx-auto text-center p-8 rounded-2xl bg-gradient-to-br from-primary/10 to-secondary/10 border-2 border-primary/30 backdrop-blur-sm"
                 >
                     <h3 className="text-3xl font-bold mb-3">
-                        Pronto para <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">transformar seus estudos</span>?
+                        Pronto para <span className="text-primary">transformar seus estudos</span>?
                     </h3>
                     <p className="text-muted-foreground mb-6">Comece agora e veja a diferença. Garantia de 7 dias ou seu dinheiro de volta!</p>
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">
                         <button
                             onClick={() => document.querySelector('[data-plan="Premium"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                            className="px-8 py-4 bg-gradient-to-r from-primary to-secondary text-white font-bold rounded-xl hover:opacity-90 shadow-lg transform hover:scale-105 transition-all"
+                            className="px-8 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 shadow-lg transform hover:scale-105 transition-all"
                         >
                             Começar Premium
                         </button>
@@ -546,7 +546,7 @@ const PaymentPageStripe: React.FC = () => {
                 <div className="md:hidden fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-lg border-t border-border z-50">
                     <button
                         onClick={() => document.querySelector('[data-plan="Premium"]')?.scrollIntoView({ behavior: 'smooth' })}
-                        className="w-full py-4 bg-gradient-to-r from-primary to-secondary text-white font-bold rounded-xl shadow-lg"
+                        className="w-full py-4 bg-primary text-primary-foreground font-bold rounded-xl shadow-lg"
                     >
                         {isPro ? 'Upgrade para Premium' : 'Começar Agora'}
                     </button>

@@ -216,7 +216,7 @@ const AdminSolicitacoesEditais: React.FC = () => {
             <div className="flex items-center gap-4 mb-4">
                 <button
                     onClick={() => navigate('/admin/editais')}
-                    className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                    className="p-2 hover:bg-foreground/5 rounded-full transition-colors"
                     title="Voltar para Editais"
                 >
                     <ArrowLeftIcon className="w-6 h-6" />

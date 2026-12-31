@@ -126,7 +126,7 @@ const QuizPage: React.FC = () => {
                                     Analisando seus materiais e criando questões personalizadas...
                                 </p>
                                 {generationProgress > 0 && (
-                                    <div className="max-w-xs mx-auto bg-white/10 rounded-full h-2 overflow-hidden">
+                                    <div className="max-w-xs mx-auto bg-foreground/5 rounded-full h-2 overflow-hidden">
                                         <motion.div
                                             className="h-full bg-primary"
                                             initial={{ width: 0 }}

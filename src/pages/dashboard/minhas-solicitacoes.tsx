@@ -91,7 +91,7 @@ const MinhasSolicitacoes: React.FC = () => {
                 <button
                     onClick={fetchSolicitacoes}
                     disabled={loading}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg transition-colors disabled:opacity-60"
+                    className="flex items-center gap-2 px-4 py-2 bg-muted hover:bg-muted/70 text-foreground rounded-lg transition-colors disabled:opacity-60"
                 >
                     <RefreshCwIcon className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     Atualizar

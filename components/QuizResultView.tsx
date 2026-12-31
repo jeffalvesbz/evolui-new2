@@ -88,7 +88,7 @@ export const QuizResultView: React.FC<QuizResultViewProps> = ({ onRestart, onExi
                         initial={{ width: 0 }}
                         animate={{ width: `${accuracy}%` }}
                         transition={{ delay: 0.5, duration: 1 }}
-                        className="h-full bg-gradient-to-r from-green-500 to-primary rounded-full"
+                        className="h-full bg-primary rounded-full"
                     />
                 </div>
             </motion.div>

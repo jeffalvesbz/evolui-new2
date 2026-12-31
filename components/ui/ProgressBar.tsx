@@ -7,7 +7,7 @@ const progressVariants = {
     warning: 'bg-amber-500',
     danger: 'bg-red-500',
     info: 'bg-blue-500',
-    gradient: 'bg-gradient-to-r from-primary to-secondary',
+    gradient: 'bg-primary',
 };
 
 // Tamanhos

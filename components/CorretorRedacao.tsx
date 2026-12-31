@@ -457,7 +457,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
         </div>
 
         {correcao.sinteseFinal && (
-            <div className="bg-gradient-to-br from-primary/5 via-muted/30 to-secondary/5 rounded-xl p-6 border border-primary/20 shadow-lg">
+            <div className="bg-card rounded-xl p-6 border border-primary/20 shadow-lg">
                 <h3 className="text-xl font-bold text-foreground mb-6 flex items-center gap-3">
                     <span className="text-3xl">💡</span>
                     <span>Síntese Final</span>
@@ -609,7 +609,7 @@ const AvaliacaoDetalhada: React.FC<{ correcao: CorrecaoCompleta; tema?: string; 
                 <p className="text-lg text-muted-foreground">de {correcao.notaMaxima} pontos</p>
                 <div className="w-full max-w-md mx-auto h-4 bg-muted rounded-full overflow-hidden">
                     <div
-                        className="h-full bg-gradient-to-r from-primary to-primary/80 transition-all duration-500"
+                        className="h-full bg-primary transition-all duration-500"
                         style={{ width: `${Math.min((correcao.notaFinal / correcao.notaMaxima) * 100, 100)}%` }}
                     />
                 </div>
@@ -843,7 +843,7 @@ const HistoricoProgresso: React.FC = () => {
 
             {/* Estatísticas por Banca */}
             {Object.keys(estatisticasPorBanca).length > 1 && (
-                <div className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 rounded-xl border-2 border-purple-500/20 p-6">
+                <div className="bg-card rounded-xl border border-border p-6">
                     <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
                         <span className="text-2xl">📊</span>
                         Desempenho por Banca
@@ -877,7 +877,7 @@ const HistoricoProgresso: React.FC = () => {
 
             {/* Melhores Avaliações */}
             {melhoresRedacoes.length > 0 && (
-                <div className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 rounded-xl border-2 border-green-500/20 p-6">
+                <div className="bg-card rounded-xl border border-border p-6">
                     <h3 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
                         <span className="text-2xl">🏆</span>
                         Melhores Avaliações
@@ -916,7 +916,7 @@ const HistoricoProgresso: React.FC = () => {
                                         </div>
                                         <div className="w-full h-2 bg-muted rounded-full overflow-hidden mt-2">
                                             <div
-                                                className="h-full bg-gradient-to-r from-green-500 to-emerald-500 transition-all"
+                                                className="h-full bg-success transition-all"
                                                 style={{ width: `${Math.min(percentual, 100)}%` }}
                                             />
                                         </div>
@@ -935,7 +935,7 @@ const HistoricoProgresso: React.FC = () => {
 
             {/* Análise Comparativa (Premium Only) */}
             {estatisticasComparativas && estatisticasComparativas.totalRedacoes >= 2 && bancaFiltro !== 'todas' && (
-                <div className="relative overflow-hidden bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl border-2 border-blue-500/20 p-6">
+                <div className="relative overflow-hidden bg-card rounded-xl border border-border p-6">
                     {!isPremium && (
                         <div className="absolute inset-0 z-10 bg-background/60 backdrop-blur-[2px] flex flex-col items-center justify-center text-center p-4">
                             <SparklesIcon className="w-8 h-8 text-amber-500 mb-2" />
@@ -1134,7 +1134,7 @@ const HistoricoProgresso: React.FC = () => {
                                     onClick={() => setSelectedCorrecao(isSelected ? null : redacao)}
                                 >
                                     {/* Cabeçalho do Card */}
-                                    <div className="p-5 bg-gradient-to-r from-card to-muted/30 border-b border-border">
+                                    <div className="p-5 bg-card border-b border-border">
                                         <div className="flex items-start justify-between gap-4 mb-3">
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -1509,7 +1509,7 @@ const CorretorRedacao: React.FC = () => {
                                             <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
                                             <div className="flex items-center gap-2">
                                                 {!isPremium && (
-                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-400 border border-purple-500/20">
+                                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-accent text-accent-foreground border border-transparent">
                                                         PREMIUM
                                                     </span>
                                                 )}

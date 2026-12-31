@@ -117,7 +117,7 @@ const RevisoesPage: React.FC = () => {
           {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
         </div>
         <div className={`p-3 rounded-xl ${color}`}>
-          <Icon className="w-6 h-6 text-white" />
+          <Icon className="w-5 h-5" />
         </div>
       </div>
     </motion.div>
@@ -176,25 +176,25 @@ const RevisoesPage: React.FC = () => {
           title="Pendentes Hoje"
           value={pendentesHoje.length}
           icon={ClockIcon}
-          color="bg-purple-500"
+          color="bg-primary/15 text-primary"
         />
         <MetricCard
           title="Atrasadas"
           value={atrasadas.length}
           icon={AlertCircleIcon}
-          color="bg-red-500"
+          color="bg-red-500/15 text-red-500"
         />
         <MetricCard
           title="Programadas"
           value={programadas.length}
           icon={CalendarDaysIcon}
-          color="bg-blue-500"
+          color="bg-blue-500/15 text-blue-500"
         />
         <MetricCard
           title="Concluídas"
           value={concluidas.length}
           icon={CheckCircle2Icon}
-          color="bg-green-500"
+          color="bg-success/15 text-success"
           subtitle={`Taxa: ${estatisticas.taxaConclusao}%`}
         />
       </div>
@@ -304,7 +304,7 @@ const RevisoesPage: React.FC = () => {
                 width: `${(concluidasHoje.length / (pendentesHoje.length + concluidasHoje.length || 1)) * 100}%`
               }}
               transition={{ duration: 0.5, ease: "easeOut" }}
-              className="h-full bg-gradient-to-r from-purple-500 to-blue-500 rounded-full"
+              className="h-full bg-primary rounded-full"
             />
           </div>
         </div>
@@ -323,7 +323,7 @@ const RevisoesPage: React.FC = () => {
 
       {/* Pendentes Hoje - Second Priority (always expanded) */}
       <section className="space-y-4">
-        <h3 className="text-xl font-semibold text-foreground">📅 Revisões de Hoje ({pendentesHoje.length})</h3>
+        <h3 className="text-xl font-semibold text-foreground">Revisões de Hoje ({pendentesHoje.length})</h3>
         {pendentesHoje.length > 0 ? (
           <AnimatePresence>
             {pendentesHoje.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
@@ -331,7 +331,7 @@ const RevisoesPage: React.FC = () => {
         ) : (
           <div className="text-center py-12 rounded-xl border-2 border-dashed border-border bg-card">
             <TargetIcon className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <p className="text-muted-foreground text-lg">Nenhuma revisão pendente para hoje 🎉</p>
+            <p className="text-muted-foreground text-lg">Nenhuma revisão pendente para hoje</p>
           </div>
         )}
       </section>
@@ -339,7 +339,7 @@ const RevisoesPage: React.FC = () => {
       <div className="mt-8 space-y-6">
         {programadasAmanha.length > 0 && (
           <details className="group">
-            <summary className="cursor-pointer text-yellow-400 hover:text-yellow-300 transition-colors flex items-center gap-2 text-lg font-medium">🗓️ Amanhã ({programadasAmanha.length})</summary>
+            <summary className="cursor-pointer text-foreground hover:text-primary transition-colors flex items-center gap-2 text-lg font-medium">Amanhã ({programadasAmanha.length})</summary>
             <div className="mt-4 space-y-4">
               <AnimatePresence>
                 {programadasAmanha.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
@@ -349,7 +349,7 @@ const RevisoesPage: React.FC = () => {
         )}
         {programadasProximaSemana.length > 0 && (
           <details className="group">
-            <summary className="cursor-pointer text-yellow-400 hover:text-yellow-300 transition-colors flex items-center gap-2 text-lg font-medium">📅 Próxima Semana ({programadasProximaSemana.length})</summary>
+            <summary className="cursor-pointer text-foreground hover:text-primary transition-colors flex items-center gap-2 text-lg font-medium">Próxima Semana ({programadasProximaSemana.length})</summary>
             <div className="mt-4 space-y-4">
               <AnimatePresence>
                 {programadasProximaSemana.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
@@ -359,7 +359,7 @@ const RevisoesPage: React.FC = () => {
         )}
         {programadasFuturas.length > 0 && (
           <details className="group">
-            <summary className="cursor-pointer text-yellow-400 hover:text-yellow-300 transition-colors flex items-center gap-2 text-lg font-medium">🔭 Futuras ({programadasFuturas.length})</summary>
+            <summary className="cursor-pointer text-foreground hover:text-primary transition-colors flex items-center gap-2 text-lg font-medium">Futuras ({programadasFuturas.length})</summary>
             <div className="mt-4 space-y-4">
               <AnimatePresence>
                 {programadasFuturas.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}
@@ -369,7 +369,7 @@ const RevisoesPage: React.FC = () => {
         )}
 
         <details className="group">
-          <summary className="cursor-pointer text-primary hover:text-primary/80 transition-colors flex items-center gap-2 text-lg font-medium">✅ Ver revisões concluídas ({concluidas.length})</summary>
+          <summary className="cursor-pointer text-primary hover:text-primary/80 transition-colors flex items-center gap-2 text-lg font-medium">Ver revisões concluídas ({concluidas.length})</summary>
           <div className="mt-4 space-y-4">
             <AnimatePresence>
               {concluidas.filter(r => revisoesFiltradas.includes(r)).map(r => <RevisaoCard key={r.id} revisao={r} onConcluir={concluirRevisao} onReagendar={reagendarRevisao} onRemover={removeRevisao} />)}

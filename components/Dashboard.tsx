@@ -1,14 +1,14 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { ResponsiveContainer, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, Bar, PieChart, Pie, Cell, Legend } from 'recharts';
+import { ResponsiveContainer, BarChart, XAxis, YAxis, CartesianGrid, Tooltip, Bar } from 'recharts';
 // FIX: Changed date-fns imports to named imports to resolve module export errors.
 import { startOfWeek, endOfWeek, isWithinInterval, eachDayOfInterval, format, isSameDay, startOfDay, isBefore } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { useIsMobile } from '../hooks/useIsMobile';
 import {
   ClockIcon as Clock3,
   TargetIcon as Target,
   FlameIcon as Flame,
-  SparklesIcon as Sparkles,
   BarChart3Icon as BarChart3,
   BookOpenIcon,
   PlayIcon as Play,
@@ -54,17 +54,10 @@ const CustomBarTooltip = ({ active, payload, label }: any) => {
 
   return (
     <div
-      className="recharts-custom-tooltip"
-      style={{
-        backgroundColor: 'rgba(15, 23, 42, 0.98)',
-        border: '1px solid rgba(255, 255, 255, 0.3)',
-        borderRadius: '0.75rem',
-        padding: '12px',
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2)',
-      }}
+      className="rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-lg"
     >
       <p style={{
-        color: '#ffffff',
+        color: 'var(--color-foreground)',
         margin: '0 0 8px 0',
         fontWeight: 600,
         fontSize: '0.875rem',
@@ -73,7 +66,7 @@ const CustomBarTooltip = ({ active, payload, label }: any) => {
       </p>
       {payload.map((entry: any, index: number) => (
         <p key={index} style={{
-          color: '#ffffff',
+          color: 'var(--color-foreground)',
           margin: '4px 0',
           fontSize: '0.875rem',
         }}>
@@ -90,17 +83,10 @@ const CustomPieTooltip = ({ active, payload }: any) => {
   const data = payload[0];
   return (
     <div
-      className="recharts-custom-tooltip"
-      style={{
-        backgroundColor: 'rgba(15, 23, 42, 0.98)',
-        border: '1px solid rgba(255, 255, 255, 0.3)',
-        borderRadius: '0.75rem',
-        padding: '12px',
-        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2)',
-      }}
+      className="rounded-lg border border-border bg-card px-3 py-2 text-foreground shadow-lg"
     >
       <p style={{
-        color: '#ffffff',
+        color: 'var(--color-foreground)',
         margin: '0 0 8px 0',
         fontWeight: 600,
         fontSize: '0.875rem',
@@ -108,7 +94,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
         {data.name}
       </p>
       <p style={{
-        color: '#ffffff',
+        color: 'var(--color-foreground)',
         margin: '0',
         fontSize: '0.875rem',
       }}>
@@ -123,27 +109,20 @@ const WeeklyStudyChart: React.FC<{ data: { name: string; 'Tempo (min)': number }
   return (
     <ResponsiveContainer width="100%" height={isMobile ? 200 : 250}>
       <BarChart data={data} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+        <CartesianGrid vertical={false} stroke="var(--color-border)" />
         <XAxis dataKey="name" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
         <YAxis stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}m`} />
         <Tooltip
-          cursor={{ fill: 'var(--color-highlight)' }}
+          cursor={{ fill: 'var(--color-muted)', opacity: 0.5 }}
           content={<CustomBarTooltip />}
         />
-        <Bar dataKey="Tempo (min)" fill="url(#colorUv)" radius={[6, 6, 0, 0]} />
-        <defs>
-          <linearGradient id="colorUv" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={1} />
-            <stop offset="100%" stopColor="var(--color-secondary)" stopOpacity={0.8} />
-          </linearGradient>
-        </defs>
+        <Bar dataKey="Tempo (min)" fill="var(--color-primary)" radius={[4, 4, 0, 0]} maxBarSize={36} />
       </BarChart>
     </ResponsiveContainer>
   );
 };
 
 const DisciplineFocusChart: React.FC<{ data: { name: string; value: number }[] }> = ({ data }) => {
-  const COLORS = ['#8B5CF6', '#06b6d4', '#10b981', '#f59e0b', '#ec4899', '#6366f1', '#ef4444'];
   const chartHeight = Math.max(200, data.length * 40 + 40);
   return (
     <ResponsiveContainer width="100%" height={chartHeight}>
@@ -151,9 +130,9 @@ const DisciplineFocusChart: React.FC<{ data: { name: string; value: number }[] }
         data={data}
         layout="vertical"
         margin={{ top: 5, right: 80, left: 10, bottom: 5 }}
-        barSize={20}
+        barSize={14}
       >
-        <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="var(--color-border)" opacity={0.5} />
+        <CartesianGrid horizontal={true} vertical={false} stroke="var(--color-border)" opacity={0.5} />
         <XAxis
           type="number"
           stroke="var(--color-muted-foreground)"
@@ -181,20 +160,17 @@ const DisciplineFocusChart: React.FC<{ data: { name: string; value: number }[] }
         <Tooltip
           cursor={{ fill: 'var(--color-accent)', opacity: 0.2 }}
           contentStyle={{
-            backgroundColor: 'rgba(15, 23, 42, 0.98)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
+            backgroundColor: 'var(--color-card)',
+            border: '1px solid var(--color-border)',
             borderRadius: '0.75rem',
             padding: '12px',
             boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
           }}
-          itemStyle={{ color: '#ffffff' }}
+          itemStyle={{ color: 'var(--color-foreground)' }}
+          labelStyle={{ color: 'var(--color-foreground)' }}
           formatter={(value: number) => [formatStudyDuration(value), 'Tempo']}
         />
-        <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-          {data.map((_entry, index) => (
-            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-          ))}
-        </Bar>
+        <Bar dataKey="value" fill="var(--color-primary)" radius={[0, 4, 4, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -442,7 +418,7 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
       });
       const tempoTotalMinutosDia = Math.round(sessoesDoDia.reduce((acc, s) => acc + s.tempo_estudado, 0) / 60);
       return {
-        name: format(dia, 'eee'),
+        name: format(dia, 'EEEEEE', { locale: ptBR }),
         'Tempo (min)': tempoTotalMinutosDia,
       };
     });
@@ -584,69 +560,50 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
 
   return (
     <div data-tutorial="dashboard-content" className="space-y-8">
-      {/* Seção Principal - Header e Controles */}
-      <section className="grid gap-4 sm:gap-6 grid-cols-1 lg:grid-cols-2">
-        <Card className="overflow-hidden">
-          <CardHeader className="bg-gradient-to-br from-primary/10 via-background/0 to-background/0 p-6">
-            <CardDescription className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary">
-              <Sparkles className="h-4 w-4" />
-              Painel inteligente
-            </CardDescription>
-            <CardTitle className="text-2xl mt-2 font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-muted-foreground">
-              Olá, {user?.name ? user.name.split(' ')[0] : 'bem-vindo de volta'}
-            </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1.5">
-              Centralize seus ciclos, acompanhe revisões e mantenha o ritmo com objetivos claros.
-            </p>
-          </CardHeader>
-          <CardContent className="p-6 space-y-4">
-            <div className="space-y-2.5">
-              <span className="text-xs font-semibold uppercase tracking-[0.28em] text-muted-foreground">
-                Edital ativo
-              </span>
-              <div className="flex items-center gap-3">
-                <EditalSelector className="flex-1" />
-                <Button
-                  onClick={openRegisterEditalModal}
-                  className="h-10 px-4 flex items-center gap-2 flex-shrink-0 bg-gradient-to-r from-primary to-secondary text-white font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity border-0"
-                  aria-label="Criar novo edital"
-                  data-tutorial="edital-manage-button"
-                >
-                  <PlusIcon className="h-4 w-4" />
-                  <span className="text-sm font-medium">Novo edital</span>
-                </Button>
-              </div>
-            </div>
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-              <button
-                onClick={abrirModalEstudoManual}
-                className="h-11 px-6 inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-emerald-400 to-violet-500 text-white text-sm font-bold shadow-lg shadow-emerald-500/30 hover:opacity-90 transition-opacity flex-1 min-w-[160px]"
-              >
-                <PlusIcon className="h-4 w-4 mr-2" />
-                Adicionar estudo
-              </button>
-              <Button
-                variant='outline'
-                onClick={() => setActiveView('planejamento')}
-                className="h-11 px-6 flex-1 min-w-[160px]"
-              >
-                <BookOpenIcon className="h-4 w-4 mr-2" />
-                Ver planejamento
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Cabeçalho: saudação e ações */}
+      <section className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">
+          Olá, {user?.name ? user.name.split(' ')[0] : 'bem-vindo de volta'}
+        </h1>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex items-center gap-2">
+            <EditalSelector className="flex-1 sm:w-56 sm:flex-none" />
+            <button
+              onClick={openRegisterEditalModal}
+              className="h-10 px-3 inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              aria-label="Criar novo edital"
+              data-tutorial="edital-manage-button"
+            >
+              <PlusIcon className="h-4 w-4" />
+              Novo edital
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setActiveView('planejamento')} className="flex-1 sm:flex-none">
+              <BookOpenIcon className="h-4 w-4 mr-2" />
+              Ver planejamento
+            </Button>
+            <Button variant="primary" onClick={abrirModalEstudoManual} className="flex-1 sm:flex-none">
+              <PlusIcon className="h-4 w-4 mr-2" />
+              Adicionar estudo
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+        <FilaMetas />
 
         {/* Resumo do Edital Ativo */}
         <Card className="">
           <CardHeader className="p-6 pb-4">
-            <CardDescription className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary">
+            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
               <CalendarClockIcon className="h-4 w-4" />
               Resumo do edital
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6 pt-0">
-            <div className="space-y-2.5 rounded-xl border border-border bg-card/50 p-4">
+            <div className="space-y-2.5">
               {editalAtivo?.nome && (
                 <div className="pb-2.5 mb-2 border-b border-border">
                   <h3 className="text-sm font-bold text-foreground leading-tight">
@@ -727,7 +684,7 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
                           />
                           <button
                             onClick={handleSaveExamDate}
-                            className="text-xs px-2 py-1 rounded bg-primary text-white hover:bg-primary/90 transition-colors"
+                            className="text-xs px-2 py-1 rounded bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                           >
                             Salvar
                           </button>
@@ -759,15 +716,14 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
             </div>
           </CardContent>
         </Card>
-      </section>
+      </div>
 
-      <FilaMetas />
 
       {/* Metas e Status */}
       <section>
         <Card className="">
           <CardHeader className="p-6">
-            <CardDescription className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary">
+            <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
               <Target className="h-4 w-4" />
               Metas e Status
             </CardDescription>
@@ -817,30 +773,30 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center hover:border-orange-500/50 hover:bg-orange-500/5 transition-all duration-300 group">
+                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center group-hover:bg-orange-500/20 transition-colors">
                       <Flame className="h-4 w-4 text-orange-500" />
                     </div>
-                    <p className="text-3xl font-bold text-orange-500">{streak}</p>
+                    <p className="text-2xl font-semibold tabular-nums text-orange-500">{streak}</p>
                   </div>
                   <p className="text-xs text-muted-foreground font-medium">Dias Seguidos</p>
                 </div>
-                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 group">
+                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                       <Target className="h-4 w-4 text-primary" />
                     </div>
-                    <p className="text-3xl font-bold text-foreground">{revisoesPendentes}</p>
+                    <p className="text-2xl font-semibold tabular-nums text-foreground">{revisoesPendentes}</p>
                   </div>
                   <p className="text-xs text-muted-foreground font-medium">Revisões</p>
                 </div>
-                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all duration-300 group">
+                <div className="rounded-xl border border-border bg-card/50 p-4 flex flex-col items-center justify-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500/20 transition-colors">
                       <Clock3 className="h-4 w-4 text-emerald-500" />
                     </div>
-                    <p className="text-3xl font-bold text-foreground">{sessoes.filter(s => s.data_estudo === new Date().toISOString().split('T')[0]).length}</p>
+                    <p className="text-2xl font-semibold tabular-nums text-foreground">{sessoes.filter(s => s.data_estudo === new Date().toISOString().split('T')[0]).length}</p>
                   </div>
                   <p className="text-xs text-muted-foreground font-medium">Sessões Hoje</p>
                 </div>
@@ -851,22 +807,19 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
       </section>
 
       <section>
-        <Card className="p-6 text-center min-h-[100px] flex flex-col justify-center relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-secondary/5 opacity-60 group-hover:opacity-100 transition-opacity" />
-          <div className="absolute top-3 left-4 text-primary/20 text-4xl font-serif">"</div>
-          <div className="absolute bottom-3 right-4 text-primary/20 text-4xl font-serif">"</div>
+        <Card className="px-6 py-5">
           {isMessageLoading ? (
             <div className="space-y-2 animate-pulse relative z-10">
-              <div className="h-4 bg-muted/50 rounded-full w-3/4 mx-auto"></div>
-              <div className="h-4 bg-muted/50 rounded-full w-1/2 mx-auto"></div>
+              <div className="h-4 bg-muted/50 rounded-full w-3/4"></div>
+              <div className="h-4 bg-muted/50 rounded-full w-1/2"></div>
             </div>
           ) : (
             <div className="relative z-10">
-              <p className="text-lg italic text-foreground/90 leading-relaxed">
+              <p className="text-base text-foreground leading-relaxed">
                 {motivationalMessage.frase}
               </p>
               {motivationalMessage.autor && (
-                <p className="text-sm text-primary mt-3 font-medium">— {motivationalMessage.autor}</p>
+                <p className="text-sm text-muted-foreground mt-1">— {motivationalMessage.autor}</p>
               )}
             </div>
           )}
@@ -883,51 +836,47 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card className="">
-            <CardContent className="p-6 min-h-[110px] flex items-center">
+            <CardContent className="!p-5">
               <div className="flex items-center justify-between w-full">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Tempo Total</p>
-                  <p className="text-3xl font-bold text-foreground">{estatisticasAdicionais.totalHoras}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.totalHoras}</p>
                 </div>
-                <Clock3 className="h-10 w-10 text-primary opacity-50" />
               </div >
             </CardContent >
           </Card >
           <Card className="">
-            <CardContent className="p-6 min-h-[110px] flex items-center">
+            <CardContent className="!p-5">
               <div className="flex items-center justify-between w-full">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Média por Sessão</p>
-                  <p className="text-3xl font-bold text-foreground">{estatisticasAdicionais.mediaSessao}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.mediaSessao}</p>
                 </div>
-                <BarChart3 className="h-10 w-10 text-secondary opacity-50" />
               </div>
             </CardContent>
           </Card>
           <Card className="">
-            <CardContent className="p-6 min-h-[110px] flex items-center">
+            <CardContent className="!p-5">
               <div className="flex items-center justify-between w-full">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Tópicos Estudados</p>
-                  <p className="text-3xl font-bold text-foreground">{estatisticasAdicionais.totalTopicosEstudados}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.totalTopicosEstudados}</p>
                 </div>
-                <BookOpenIcon className="h-10 w-10 text-primary opacity-50" />
               </div>
             </CardContent>
           </Card>
           <Card className="">
-            <CardContent className="p-6 min-h-[110px] flex items-center">
+            <CardContent className="!p-5">
               <div className="flex items-center justify-between w-full">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Tempo Ontem</p>
-                  <p className="text-3xl font-bold text-foreground">{estatisticasAdicionais.tempoOntem}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-foreground">{estatisticasAdicionais.tempoOntem}</p>
                   {estatisticasAdicionais.diferencaTempo !== 0 && (
                     <p className={`text-xs mt-1.5 ${estatisticasAdicionais.diferencaTempo > 0 ? 'text-emerald-500' : 'text-red-500'}`}>
                       {estatisticasAdicionais.diferencaTempo > 0 ? '+' : ''}{estatisticasAdicionais.percentualVariacao}%
                     </p>
                   )}
                 </div>
-                <ActivityIcon className="h-10 w-10 text-secondary opacity-50" />
               </div>
             </CardContent>
           </Card>
@@ -985,7 +934,7 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
       {/* Seção de Tópicos Mais Estudados e Estudos Recentes */}
       <section className="grid gap-6 lg:grid-cols-2">
         {/* Mais Estudados - Premium List Design */}
-        <Card className="h-full border border-border/60 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.05)] bg-card/80 backdrop-blur-sm">
+        <Card className="h-full ">
           <CardHeader className="pb-2 pt-5 px-6">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">
@@ -1051,7 +1000,7 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
         </Card>
 
         {/* Estudos Recentes - Premium Timeline Design */}
-        <Card className="h-full border border-border/60 shadow-[0_2px_10px_-2px_rgba(0,0,0,0.05)] bg-card/80 backdrop-blur-sm">
+        <Card className="h-full ">
           <CardHeader className="pb-2 pt-5 px-6">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-2">

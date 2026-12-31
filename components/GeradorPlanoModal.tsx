@@ -228,7 +228,7 @@ const GeradorPlanoModal: React.FC = () => {
                     <div className="p-3 bg-muted/30 rounded-lg min-h-[4rem] flex flex-wrap gap-2 border border-border">
                       {disciplinasSelecionadas.length === 0 && <p className="text-sm text-muted-foreground">Selecione as matérias abaixo.</p>}
                       {disciplinasSelecionadasObjetos.map(disciplina => (
-                        <span key={disciplina.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-tr from-primary to-secondary text-black text-sm font-bold">
+                        <span key={disciplina.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-bold">
                           {disciplina.nome}
                           <button type="button" onClick={() => handleRemoveDisciplina(disciplina.id)} className="p-0.5 rounded-full hover:bg-muted/50">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -334,7 +334,7 @@ const GeradorPlanoModal: React.FC = () => {
                                           key={level}
                                           type="button"
                                           onClick={() => field.onChange({ ...field.value, [d.id]: level })}
-                                          className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${field.value[d.id] === level ? 'bg-primary text-black' : 'bg-background/50 hover:bg-background'}`}
+                                          className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${field.value[d.id] === level ? 'bg-primary text-primary-foreground' : 'bg-background/50 hover:bg-background'}`}
                                         >
                                           {level.charAt(0).toUpperCase() + level.slice(1)}
                                         </button>

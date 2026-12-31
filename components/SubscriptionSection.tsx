@@ -31,7 +31,7 @@ const UsageBar: React.FC<UsageBarProps> = ({ label, current, max, unit = '', ico
             </div>
             <div className="h-2 bg-muted rounded-full overflow-hidden">
                 <div
-                    className={`h-full rounded-full transition-all duration-500 ${isAtLimit ? 'bg-red-500' : isNearLimit ? 'bg-amber-500' : 'bg-gradient-to-r from-primary to-secondary'
+                    className={`h-full rounded-full transition-all duration-500 ${isAtLimit ? 'bg-red-500' : isNearLimit ? 'bg-amber-500' : 'bg-primary'
                         }`}
                     style={{ width: isUnlimited ? '100%' : `${percentage}%` }}
                 />
@@ -218,7 +218,7 @@ const SubscriptionSection: React.FC = () => {
                 {(planType === 'free' || planType === 'pro') && (
                     <button
                         onClick={() => window.location.href = '/pagamento'}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-primary to-secondary text-black rounded-lg hover:opacity-90 transition-opacity font-semibold shadow-lg shadow-primary/20"
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity font-semibold shadow-lg shadow-primary/20"
                     >
                         <SparklesIcon className="w-5 h-5" />
                         {planType === 'free' ? 'Fazer Upgrade' : 'Upgrade para Premium'}

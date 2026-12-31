@@ -44,29 +44,12 @@ const DayColumn: React.FC<DayColumnProps> = ({
   // Verificar se está sendo arrastado sobre esta coluna (efeito ímã)
   const isDragOverThisColumn = dragOverDia === dia.id && activeId;
 
-  // Cores azuis para todos os dias
-  const getDayColor = (diaId: string) => {
-    const colors: Record<string, { light: string; dark: string }> = {
-      seg: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-      ter: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-      qua: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-      qui: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-      sex: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-      sab: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-      dom: { light: 'bg-slate-50', dark: 'dark:bg-blue-900/20' },
-    };
-    return colors[diaId] || colors.seg;
-  };
-
-  const dayColors = getDayColor(dia.id);
-
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col gap-4 rounded-xl p-6 shadow-subtle dark:shadow-subtle-dark transition-all duration-200 ${dayColors.light
-        } ${dayColors.dark} ${isDiaAtual
-          ? 'ring-2 ring-primary border-2 border-primary/60 bg-primary/10 dark:bg-primary/20 shadow-lg shadow-primary/30'
-          : ''
+      className={`flex flex-col gap-4 rounded-2xl border bg-card p-5 transition-colors duration-200 ${isDiaAtual
+          ? 'border-primary'
+          : 'border-border'
         } ${isDragOverThisColumn
           ? 'ring-2 ring-primary/50 shadow-lg shadow-primary/20 scale-[1.01]'
           : isOver && activeId
@@ -103,7 +86,7 @@ const DayColumn: React.FC<DayColumnProps> = ({
       </div>
 
       {stats.total > 0 && (
-        <div className="w-full h-1.5 bg-border/50 dark:bg-white/5 rounded-full mb-4 overflow-hidden">
+        <div className="w-full h-1.5 bg-muted rounded-full mb-4 overflow-hidden">
           <div
             className={`h-full transition-all duration-500 rounded-full ${normalizedStats.progresso === 100 ? 'bg-green-500' : 'bg-primary'
               }`}
@@ -137,9 +120,9 @@ const DayColumn: React.FC<DayColumnProps> = ({
                 return (
                   <li
                     key={topico.instanceId}
-                    className={`group rounded-lg bg-white/50 dark:bg-black/20 p-4 shadow-sm transition-all ${isDragOverThis
+                    className={`group rounded-lg transition-all ${isDragOverThis
                       ? 'ring-2 ring-primary/60 bg-primary/10'
-                      : 'hover:shadow-md dark:hover:bg-black/30'
+                      : 'hover:shadow-md dark:hover:bg-foreground/10'
                       }`}
                   >
                     {isDragOverThis && (

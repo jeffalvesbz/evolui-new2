@@ -533,7 +533,7 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
 
       {/* Header Section with Glassmorphism */}
       <div className="relative overflow-hidden rounded-2xl border border-border bg-card/50 shadow-sm backdrop-blur-xl">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5" />
+        <div className="absolute inset-0 " />
         <div className="relative p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary mb-2">
@@ -550,7 +550,7 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
 
           <div className="flex items-center gap-3">
             <Card className="bg-background/50 backdrop-blur border-border shadow-sm">
-              <CardContent className="p-4 flex items-center gap-4">
+              <CardContent className="!p-4 flex items-center gap-4">
                 <div className="p-2 rounded-full bg-emerald-500/10 text-emerald-500">
                   <Clock className="w-5 h-5" />
                 </div>
@@ -564,7 +564,7 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
             </Card>
 
             <Card className="bg-background/50 backdrop-blur border-border shadow-sm">
-              <CardContent className="p-4 flex items-center gap-4">
+              <CardContent className="!p-4 flex items-center gap-4">
                 <div className="p-2 rounded-full bg-blue-500/10 text-blue-500">
                   <Target className="w-5 h-5" />
                 </div>
@@ -632,7 +632,7 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
           <AnaliseSemanal historico={historico} />
           <ConquistasCarousel historico={historico} />
 
-          <Card className="border-border shadow-sm bg-gradient-to-br from-primary/5 to-transparent">
+          <Card className="border-border shadow-sm ">
             <CardContent className="pt-6">
               <div className="flex flex-col gap-4">
                 <div className="flex items-center gap-3">

@@ -40,26 +40,23 @@ const NavItem: React.FC<{ icon: React.ReactNode; label: string; isActive: boolea
     <div className="relative group">
       <button
         onClick={onClick}
-        className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'space-x-3.5 px-4'} py-3.5 rounded-xl transition-colors duration-200 ease-out relative text-sm font-medium ${isActive
-          ? 'bg-white/10 text-white border border-white/5'
-          : 'text-muted-foreground hover:bg-white/5 hover:text-white border border-transparent'
+        className={`w-full flex items-center ${isCollapsed ? 'justify-center px-2' : 'space-x-3 px-3'} py-2.5 rounded-lg transition-colors duration-200 ease-out relative text-sm font-medium ${isActive
+          ? 'bg-accent text-accent-foreground border border-transparent'
+          : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground border border-transparent'
           }`}
         aria-label={label}
       >
-        {isActive && (
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 bg-primary rounded-r-full shadow-[0_0_8px_rgba(139,92,246,0.4)]"></div>
-        )}
-        <div className={`w-5 h-5 flex-shrink-0 transition-colors duration-200 ${isActive ? 'text-primary' : 'group-hover:text-white'}`}>{icon}</div>
+        <div className={`w-5 h-5 flex-shrink-0 transition-colors duration-200 ${isActive ? 'text-accent-foreground' : 'group-hover:text-foreground'}`}>{icon}</div>
         {!isCollapsed && (
           <>
-            <span className={`flex-1 text-left transition-colors duration-200 ${isActive ? 'text-white' : ''}`}>{label}</span>
+            <span className={`flex-1 text-left transition-colors duration-200 ${isActive ? 'text-accent-foreground' : ''}`}>{label}</span>
             {showBadge && (
-              <div className="p-1 rounded-md bg-white/5 text-muted-foreground transition-colors duration-200 border border-white/5" title={premiumOnly ? 'Exclusivo Premium' : 'Exclusivo Pro'}>
+              <div className="p-1 rounded-md bg-foreground/5 text-muted-foreground transition-colors duration-200 border border-border" title={premiumOnly ? 'Exclusivo Premium' : 'Exclusivo Pro'}>
                 <LockIcon className="w-3 h-3" />
               </div>
             )}
             {showLock && (
-              <div className="bg-white/5 p-1.5 rounded-full backdrop-blur-sm transition-all duration-200" title="Recurso Premium">
+              <div className="bg-foreground/5 p-1.5 rounded-full backdrop-blur-sm transition-all duration-200" title="Recurso Premium">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -70,7 +67,7 @@ const NavItem: React.FC<{ icon: React.ReactNode; label: string; isActive: boolea
         )}
       </button>
       {isCollapsed && (
-        <div className="absolute left-full ml-3 px-3 py-1.5 bg-card/95 backdrop-blur-sm border border-white/10 rounded-lg text-xs font-medium whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:translate-x-1 transition-all duration-200 z-50 pointer-events-none shadow-lg">
+        <div className="absolute left-full ml-3 px-3 py-1.5 bg-card/95 backdrop-blur-sm border border-border rounded-lg text-xs font-medium whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible group-hover:translate-x-1 transition-all duration-200 z-50 pointer-events-none shadow-lg">
           {label}
           <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-card/95"></div>
         </div>
@@ -122,24 +119,22 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
         )}
       </AnimatePresence>
 
-      <aside data-tutorial="sidebar" className={`${isCollapsed ? 'w-20' : 'w-72'} bg-[#0B0F19]/95 backdrop-blur-xl border-r border-white/5 flex-shrink-0 flex flex-col fixed top-0 left-0 h-full z-40 transition-all duration-300 ease-in-out lg:sticky lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'} shadow-2xl lg:shadow-none`}>
-        <div className={`flex items-center ${isCollapsed ? 'flex-col gap-3' : 'gap-4'} p-6 h-[88px] border-b border-white/5 flex-shrink-0 relative sticky top-0 z-10 bg-[#0B0F19]/95 backdrop-blur-xl shadow-[0_4px_30px_rgba(0,0,0,0.4)]`}>
+      <aside data-tutorial="sidebar" className={`${isCollapsed ? 'w-20' : 'w-64'} bg-card border-r border-border flex-shrink-0 flex flex-col fixed top-0 left-0 h-full z-40 transition-all duration-300 ease-in-out lg:sticky lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'} shadow-2xl lg:shadow-none`}>
+        <div className={`flex items-center ${isCollapsed ? 'flex-col gap-3' : 'gap-3'} px-4 py-3 h-[73px] border-b border-border flex-shrink-0 relative sticky top-0 z-10 bg-card`}>
           {!isCollapsed && (
             <>
               <button
                 onClick={onToggleCollapse}
-                className="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-white transition-all duration-200 group flex-shrink-0"
+                className="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg bg-foreground/5 hover:bg-foreground/5 text-muted-foreground hover:text-foreground transition-all duration-200 group flex-shrink-0"
                 aria-label="Recolher sidebar"
               >
                 <MenuIcon className="w-5 h-5" />
               </button>
               <div className="relative group flex-shrink-0">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-xl blur-sm opacity-20 group-hover:opacity-40 transition duration-300"></div>
-                <div className="relative bg-gradient-to-br from-primary to-primary-dark text-white w-10 h-10 flex items-center justify-center rounded-xl font-bold text-xl shadow-md border border-white/10">E</div>
+                <div className="relative bg-primary text-primary-foreground w-8 h-8 flex items-center justify-center rounded-lg font-semibold text-base">E</div>
               </div>
               <div>
-                <h1 className="text-lg font-bold text-white tracking-wide font-display">ELEVA</h1>
-                <p className="text-[10px] text-primary font-medium tracking-widest uppercase">Plataforma de Estudos</p>
+                <h1 className="text-base font-semibold text-foreground">Eleva</h1>
               </div>
             </>
           )}
@@ -147,20 +142,19 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
             <>
               <button
                 onClick={onToggleCollapse}
-                className="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-white transition-all duration-200 group flex-shrink-0"
+                className="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg bg-foreground/5 hover:bg-foreground/5 text-muted-foreground hover:text-foreground transition-all duration-200 group flex-shrink-0"
                 aria-label="Expandir sidebar"
               >
                 <MenuIcon className="w-5 h-5" />
               </button>
               <div className="relative group flex-shrink-0">
-                <div className="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-xl blur-sm opacity-20 group-hover:opacity-40 transition duration-300"></div>
-                <div className="relative bg-gradient-to-br from-primary to-primary-dark text-white w-10 h-10 flex items-center justify-center rounded-xl font-bold text-xl shadow-md border border-white/10">E</div>
+                <div className="relative bg-primary text-primary-foreground w-8 h-8 flex items-center justify-center rounded-lg font-semibold text-base">E</div>
               </div>
             </>
           )}
         </div>
 
-        <nav className={`flex-1 ${isCollapsed ? 'px-2' : 'px-4'} py-6 space-y-1.5 overflow-x-hidden overflow-y-auto relative before:absolute before:top-0 before:left-0 before:right-0 before:h-6 before:bg-gradient-to-b before:from-[#0B0F19] before:to-transparent before:z-[1] before:pointer-events-none`}>
+        <nav className={`flex-1 ${isCollapsed ? 'px-2' : 'px-3'} py-4 space-y-0.5 overflow-x-hidden overflow-y-auto relative`}>
           {navItems.map(item => (
             <NavItem
               key={item.id}
@@ -179,7 +173,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
         </nav>
 
         {user && (
-          <div className={`${isCollapsed ? 'p-2' : 'p-4'} border-t border-white/5 space-y-4 bg-black/20`}>
+          <div className={`${isCollapsed ? 'p-2' : 'p-4'} border-t border-border space-y-4 bg-foreground/5`}>
             {/* Upgrade Button */}
             {!isCollapsed && planType !== 'premium' && (
               <button
@@ -187,10 +181,10 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
                   setActiveView('pagamento');
                   onClose();
                 }}
-                className="w-full p-3.5 bg-[#1e293b] hover:bg-[#253245] border border-amber-500/20 hover:border-amber-500/40 text-amber-500 hover:text-amber-400 rounded-xl font-semibold text-sm transition-all duration-200 shadow-sm flex items-center justify-center gap-2 group relative overflow-hidden"
+                className="w-full p-3.5 border border-border bg-accent text-accent-foreground hover:border-primary rounded-xl font-semibold text-sm transition-all duration-200 shadow-sm flex items-center justify-center gap-2 group relative overflow-hidden"
               >
                 <TrophyIcon className="w-4 h-4 transition-transform" />
-                <span className="font-display tracking-wide">FAZER UPGRADE</span>
+                <span>Fazer upgrade</span>
               </button>
             )}
 
@@ -204,7 +198,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
                   href="https://wa.me/5511999999999"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 p-3 bg-white/5 rounded-xl hover:bg-green-500/10 transition-colors border border-white/5 hover:border-green-500/20 group"
+                  className="w-full flex items-center justify-center gap-2 p-3 bg-foreground/5 rounded-xl hover:bg-green-500/10 transition-colors border border-border hover:border-green-500/20 group"
                   title="Suporte via WhatsApp"
                 >
                   <MessageCircleIcon className="w-4 h-4 text-muted-foreground group-hover:text-green-400 transition-colors" />
@@ -217,14 +211,14 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
                       setActiveView('configuracoes');
                       onClose();
                     }}
-                    className="flex-1 flex items-center justify-between p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors border border-white/5 group"
+                    className="flex-1 flex items-center justify-between p-3 bg-foreground/5 rounded-xl hover:bg-foreground/5 transition-colors border border-border group"
                     title="Configurações"
                   >
-                    <span className="font-medium text-sm text-muted-foreground group-hover:text-white transition-colors">Configurações</span>
-                    <SettingsIcon className="w-4 h-4 text-muted-foreground group-hover:text-white transition-colors" />
+                    <span className="font-medium text-sm text-muted-foreground group-hover:text-foreground transition-colors">Configurações</span>
+                    <SettingsIcon className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                   </button>
 
-                  <button onClick={logout} className="p-3 bg-white/5 text-muted-foreground rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors border border-white/5 hover:border-red-500/20 flex-shrink-0 group" title="Sair">
+                  <button onClick={logout} className="p-3 bg-foreground/5 text-muted-foreground rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors border border-border hover:border-red-500/20 flex-shrink-0 group" title="Sair">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-0.5 transition-transform">
                       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                       <polyline points="16 17 21 12 16 7"></polyline>
@@ -240,7 +234,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
                   href="https://wa.me/5511999999999"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full p-3 bg-white/5 rounded-xl hover:bg-green-500/10 transition-colors border border-white/5 hover:border-green-500/20 group flex items-center justify-center"
+                  className="w-full p-3 bg-foreground/5 rounded-xl hover:bg-green-500/10 transition-colors border border-border hover:border-green-500/20 group flex items-center justify-center"
                   title="Suporte via WhatsApp"
                 >
                   <MessageCircleIcon className="w-5 h-5 text-muted-foreground group-hover:text-green-400 transition-colors" />
@@ -251,13 +245,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
                     setActiveView('configuracoes');
                     onClose();
                   }}
-                  className="w-full p-3 bg-white/5 rounded-xl hover:bg-white/10 transition-colors border border-white/5 group flex items-center justify-center"
+                  className="w-full p-3 bg-foreground/5 rounded-xl hover:bg-foreground/5 transition-colors border border-border group flex items-center justify-center"
                   title="Configurações"
                 >
-                  <SettingsIcon className="w-5 h-5 text-muted-foreground group-hover:text-white transition-colors" />
+                  <SettingsIcon className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
                 </button>
 
-                <button onClick={logout} className="p-3 bg-white/5 text-muted-foreground rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors border border-white/5 hover:border-red-500/20 flex items-center justify-center w-full group" title="Sair">
+                <button onClick={logout} className="p-3 bg-foreground/5 text-muted-foreground rounded-xl hover:bg-red-500/10 hover:text-red-400 transition-colors border border-border hover:border-red-500/20 flex items-center justify-center w-full group" title="Sair">
                   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-0.5 transition-transform">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                     <polyline points="16 17 21 12 16 7"></polyline>

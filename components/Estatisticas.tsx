@@ -55,7 +55,7 @@ const MetricCard: React.FC<{ icon: React.ElementType; title: string; value: stri
     const colors = metricColorMap[color] ?? { iconBg: 'bg-primary/10', gradientFrom: 'from-primary/5' };
     return (
     <Card className="border-border shadow-md overflow-hidden relative group">
-        <div className={`absolute inset-0 bg-gradient-to-br ${colors.gradientFrom} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+        <div className={`absolute inset-0 opacity-0 transition-opacity duration-300`} />
         <CardHeader className="flex flex-row items-center justify-between pb-2 relative z-10">
             <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
             <div className={`p-2 rounded-md ${colors.iconBg}`}>

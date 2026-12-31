@@ -61,10 +61,10 @@ const UserMenu: React.FC<UserMenuProps> = ({ user, logout, setActiveView, onClos
                 onClick={() => setIsOpen(!isOpen)}
                 className={`w-full p-3 flex items-center gap-3 rounded-xl transition-all duration-200 border ${isOpen
                     ? 'bg-muted/40 border-primary/20 shadow-lg shadow-primary/5'
-                    : 'bg-muted/10 border-transparent hover:bg-muted/20 hover:border-white/5'
+                    : 'bg-muted/10 border-transparent hover:bg-muted/20 hover:border-border'
                     }`}
             >
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center border border-white/10 shrink-0">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center border border-border shrink-0">
                     {user.avatar_url ? (
                         <img src={user.avatar_url} alt={user.name} className="w-full h-full rounded-full object-cover" />
                     ) : (
@@ -87,7 +87,7 @@ const UserMenu: React.FC<UserMenuProps> = ({ user, logout, setActiveView, onClos
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute bottom-full left-0 w-full mb-2 bg-[#1A1A1A] border border-white/10 rounded-xl shadow-2xl overflow-hidden z-50 backdrop-blur-xl"
+                        className="absolute bottom-full left-0 w-full mb-2 bg-[#1A1A1A] border border-border rounded-xl shadow-2xl overflow-hidden z-50 backdrop-blur-xl"
                     >
                         <div className="p-2 space-y-1">
                             {!isPremium && (
@@ -102,11 +102,11 @@ const UserMenu: React.FC<UserMenuProps> = ({ user, logout, setActiveView, onClos
                                 </button>
                             )}
 
-                            <div className="h-px bg-white/5 my-1 mx-2" />
+                            <div className="h-px bg-foreground/5 my-1 mx-2" />
 
                             <button
                                 onClick={() => handleNavigate('configuracoes')}
-                                className="w-full p-2.5 hover:bg-white/5 text-muted-foreground hover:text-foreground rounded-lg text-sm transition-colors flex items-center gap-3"
+                                className="w-full p-2.5 hover:bg-foreground/5 text-muted-foreground hover:text-foreground rounded-lg text-sm transition-colors flex items-center gap-3"
                             >
                                 <SettingsIcon className="w-4 h-4" />
                                 <span>Configurações</span>

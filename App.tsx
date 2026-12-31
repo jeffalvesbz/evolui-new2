@@ -181,24 +181,23 @@ const Header: React.FC<{ theme: Theme; toggleTheme: () => void; activeView: stri
 
   return (
     <>
-      <header data-tutorial="header" className="sticky top-0 z-30 hidden lg:flex items-center justify-between h-[73px] px-6 border-b border-white/10 bg-card/50 backdrop-blur-lg flex-shrink-0">
+      <header data-tutorial="header" className="sticky top-0 z-30 hidden lg:flex items-center justify-between h-[73px] px-6 border-b border-border bg-card flex-shrink-0">
         <Breadcrumb activeView={activeView} setActiveView={setActiveView} />
         <div className="flex items-center gap-2">
-          <button onClick={openEstudoModal} className="h-9 px-4 flex items-center gap-2 rounded-lg bg-gradient-to-tr from-primary to-secondary text-black text-sm font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-opacity">
+          <button onClick={openEstudoModal} className="h-9 px-4 flex items-center gap-2 rounded-lg border border-border text-foreground text-sm font-medium hover:bg-muted transition-colors">
             <PlusCircleIcon className="w-4 h-4" />
             Registrar estudo
           </button>
 
           <button
             onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-            className="relative h-9 w-9 flex items-center justify-center rounded-lg bg-black/20 text-muted-foreground hover:bg-black/30 transition-colors"
+            className="relative h-9 w-9 flex items-center justify-center rounded-lg bg-foreground/5 text-muted-foreground hover:bg-foreground/10 transition-colors"
             aria-label="Notificações"
           >
             <BellIcon className="w-5 h-5" />
             {hasNotifications && (
               <>
                 <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-card"></span>
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
               </>
             )}
           </button>
@@ -210,7 +209,7 @@ const Header: React.FC<{ theme: Theme; toggleTheme: () => void; activeView: stri
               <div className="text-right">
                 <p className="text-sm font-medium text-foreground">{user.name.split(' ')[0]}</p>
               </div>
-              <div className="w-10 h-10 bg-gradient-to-br from-primary to-secondary text-black flex items-center justify-center rounded-full font-bold text-lg">
+              <div className="w-9 h-9 bg-accent text-accent-foreground flex items-center justify-center rounded-full font-semibold text-sm">
                 {user.name.charAt(0)}
               </div>
             </div>
@@ -432,9 +431,9 @@ const App: React.FC = () => {
           />
 
           <div className="flex-1 flex flex-col min-w-0 relative">
-            <div className="absolute left-0 right-0 top-0 min-h-[40px] px-4 py-2 bg-gradient-to-r from-primary to-secondary flex items-center justify-center text-xs sm:text-sm font-bold text-black shadow-lg z-20">
+            <div className="absolute left-0 right-0 top-0 min-h-[40px] px-4 py-2 bg-accent flex items-center justify-center text-xs sm:text-sm font-medium text-accent-foreground z-20">
               <span className="text-center truncate max-w-full">
-                Plano de Estudo Ativo: {editalAtivo?.nome || 'Nenhum plano selecionado'} ({editalAtivo?.data_alvo.split('-')[0] || ''})
+                {editalAtivo ? `Plano ativo: ${editalAtivo.nome}` : 'Nenhum plano de estudo selecionado'}
               </span>
             </div>
             <div className="flex-1 flex flex-col pt-[40px] min-h-0">

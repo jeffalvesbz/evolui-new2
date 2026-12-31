@@ -1,52 +1,41 @@
+// As cores vêm das variáveis de src/index.css. O color-mix faz funcionar as
+// variações com transparência (bg-primary/10, border-border/60 etc.).
+const cor = (nome) =>
+  `color-mix(in srgb, var(--color-${nome}) calc(<alpha-value> * 100%), transparent)`;
+
+const nomes = [
+  'primary', 'primary-foreground', 'primary-dark', 'secondary', 'secondary-foreground',
+  'background', 'foreground', 'card', 'card-foreground', 'muted', 'muted-foreground',
+  'accent', 'accent-foreground', 'border', 'input', 'success', 'destructive',
+];
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  darkMode: "class",
+  darkMode: 'class',
   content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-    "./components/**/*.{js,ts,jsx,tsx}",
-    "./routes/**/*.{js,ts,jsx,tsx}",
-    "./App.tsx",
+    './index.html',
+    './App.tsx',
+    './{components,contexts,hooks,lib,routes,src,utils}/**/*.{ts,tsx}',
   ],
   theme: {
+    // Sem sombras coloridas: classes como shadow-primary/30 não geram brilho
+    boxShadowColor: {},
     extend: {
-      colors: {
-        "primary": "#8B5CF6", // Violet 500
-        "primary-dark": "#7C3AED", // Violet 600
-        "primary-glow": "rgba(139, 92, 246, 0.5)",
-        "secondary": "#06b6d4", // Cyan 500
-        "background-light": "#f8fafc",
-        "background-dark": "#0B0F19", // Deep Navy
-        "success": "#10b981",
-        "accent": "#8B5CF6",
-        "vibrant-blue": "#06b6d4",
-        "text-light": "#f1f5f9",
-        "text-dark": "#1e293b",
-        "module-bg-light": "#ffffff",
-        "module-bg-dark": "rgba(255, 255, 255, 0.03)",
-        "border-light": "#e5e7eb",
-        "border-dark": "rgba(255, 255, 255, 0.08)",
-        "text-muted-light": "#64748b",
-        "text-muted-dark": "#94a3b8",
-      },
+      colors: Object.fromEntries(nomes.map((nome) => [nome, cor(nome)])),
       fontFamily: {
-        "display": ["Outfit", "sans-serif"],
-        "body": ["Inter", "sans-serif"],
-      },
-      borderRadius: {
-        "DEFAULT": "0.5rem",
-        "lg": "0.75rem",
-        "xl": "1rem",
-        "2xl": "1.5rem",
-        "full": "9999px"
+        sans: ['"Geist Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Geist Variable"', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono Variable"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 3px 0 rgba(0, 0, 0, 0.04)',
-        'subtle-dark': '0 2px 4px 0 rgba(0, 0, 0, 0.2), 0 4px 8px 0 rgba(0, 0, 0, 0.1)',
-        'glow': '0 0 15px rgba(139, 92, 246, 0.15)',
-        'neon': '0 0 8px rgba(139, 92, 246, 0.2), 0 0 16px rgba(139, 92, 246, 0.15)',
-      }
+        sm: '0 1px 2px rgb(0 0 0 / 0.05)',
+        DEFAULT: '0 1px 2px rgb(0 0 0 / 0.06)',
+        md: '0 2px 6px rgb(0 0 0 / 0.07)',
+        lg: '0 4px 14px rgb(0 0 0 / 0.08)',
+        xl: '0 10px 28px rgb(0 0 0 / 0.12)',
+        '2xl': '0 20px 48px rgb(0 0 0 / 0.2)',
+      },
     },
   },
-  plugins: [require('@tailwindcss/forms'), require('@tailwindcss/container-queries')],
+  plugins: [],
 };

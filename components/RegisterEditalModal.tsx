@@ -34,7 +34,7 @@ const RegisterEditalModal: React.FC = () => {
         >
             <Modal.Header onClose={closeRegisterEditalModal}>
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.28em] text-primary">Editais</p>
+                    <p className="text-xs font-semibold text-primary">Editais</p>
                     <h2 className="text-2xl font-bold mt-1">O que você deseja fazer?</h2>
                     <p className="text-sm text-muted-foreground mt-1">
                         Crie um novo edital, use um padrão ou gerencie seus editais existentes.

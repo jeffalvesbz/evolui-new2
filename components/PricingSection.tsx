@@ -23,12 +23,12 @@ const PlanCard = ({
         viewport={{ once: true }}
         transition={{ duration: 0.5, delay }}
         className={`relative p-8 rounded-2xl border flex flex-col h-full ${recommended
-                ? 'bg-white/5 border-primary/50 shadow-2xl shadow-primary/10'
-                : 'bg-black/20 border-white/10 hover:border-white/20'
+                ? 'bg-foreground/5 border-primary/50 shadow-2xl shadow-primary/10'
+                : 'bg-foreground/5 border-border hover:border-border'
             } transition-all duration-300`}
     >
         {recommended && (
-            <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-primary to-secondary text-black text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-lg">
+            <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-lg">
                 <SparklesIcon className="w-3 h-3" />
                 MAIS POPULAR
             </div>
@@ -60,8 +60,8 @@ const PlanCard = ({
         <button
             onClick={onSelect}
             className={`w-full py-3 rounded-xl font-bold transition-all duration-300 ${recommended
-                    ? 'bg-primary hover:bg-primary-dark text-white hover:scale-105 shadow-lg shadow-primary/20'
-                    : 'bg-white/5 hover:bg-white/10 text-white border border-white/10'
+                    ? 'bg-primary hover:bg-primary-dark text-primary-foreground hover:scale-105 shadow-lg shadow-primary/20'
+                    : 'bg-foreground/5 hover:bg-foreground/5 text-white border border-border'
                 }`}
         >
             {recommended ? 'Começar Agora' : 'Escolher Plano'}

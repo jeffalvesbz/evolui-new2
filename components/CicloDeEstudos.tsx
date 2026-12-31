@@ -195,7 +195,7 @@ const SortableSessaoItemComponent: React.FC<{
                         onClick={onIniciar}
                         aria-label={`Iniciar sessão de ${disciplinaNome}`}
                         className={`h-8 px-3 flex items-center gap-1.5 rounded-lg text-xs font-bold shadow-sm hover:opacity-90 transition-opacity ${isNext
-                            ? 'bg-primary text-black'
+                            ? 'bg-primary text-primary-foreground'
                             : isParcial
                                 ? 'bg-orange-400 text-white'
                                 : 'bg-muted/50 text-muted-foreground hover:bg-muted'
@@ -211,7 +211,7 @@ const SortableSessaoItemComponent: React.FC<{
                         aria-label={isConcluido ? `Sessão de ${disciplinaNome} já concluída` : `Concluir sessão de ${disciplinaNome}`}
                         className={`h-8 px-3 flex items-center gap-1.5 rounded-lg text-xs font-bold shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 ${isConcluido
                             ? 'bg-green-500 text-white'
-                            : 'bg-secondary text-black'
+                            : 'bg-secondary text-secondary-foreground'
                             }`}
                     >
                         {isSaving ? (
@@ -842,7 +842,7 @@ const CicloDeEstudos: React.FC = () => {
 
             {/* CTA Fixo da Próxima Sessão */}
             {cicloAtivo && proximaSessao && (
-                <div className="bg-gradient-to-r from-primary/20 to-primary/10 border border-primary/30 rounded-xl p-4 shadow-lg">
+                <div className="bg-accent border border-transparent rounded-xl p-4 shadow-lg">
                     <div className="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0">
                         <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
@@ -866,7 +866,7 @@ const CicloDeEstudos: React.FC = () => {
                                 <button
                                     onClick={() => handleIniciarEstudoCiclo(proximaSessao)}
                                     aria-label={`Iniciar sessão de ${disciplinasMap.get(proximaSessao.disciplina_id)}`}
-                                    className="h-12 px-6 flex items-center justify-center gap-2 rounded-lg bg-primary text-black text-sm font-bold shadow-lg hover:opacity-90 transition-opacity w-full sm:w-auto"
+                                    className="h-12 px-6 flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold shadow-lg hover:opacity-90 transition-opacity w-full sm:w-auto"
                                 >
                                     <PlayIcon className="w-4 h-4" />
                                     Iniciar Agora
@@ -876,7 +876,7 @@ const CicloDeEstudos: React.FC = () => {
                                     onClick={handleConcluirSessao}
                                     disabled={isSaving}
                                     aria-label={`Concluir sessão de ${disciplinasMap.get(proximaSessao.disciplina_id)}`}
-                                    className="h-12 px-6 flex items-center justify-center gap-2 rounded-lg bg-secondary text-black text-sm font-bold shadow-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+                                    className="h-12 px-6 flex items-center justify-center gap-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-bold shadow-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
                                 >
                                     {isSaving ? (
                                         <>
@@ -1017,7 +1017,7 @@ const CicloDeEstudos: React.FC = () => {
                                     <div
                                         className={`h-full rounded-full transition-[width] duration-700 ease-out ${progressoPercentual === 100
                                             ? 'bg-green-500'
-                                            : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'
+                                            : 'bg-primary'
                                             }`}
                                         style={{ width: `${progressoPercentual}%` }}
                                     />
@@ -1284,7 +1284,7 @@ const CicloDeEstudos: React.FC = () => {
                                             <div className="flex items-center justify-between">
                                                 <div className="flex items-center gap-3">
                                                     <span className={`text-sm font-bold w-8 h-8 flex items-center justify-center rounded-full ${isProxima
-                                                        ? 'bg-primary text-black'
+                                                        ? 'bg-primary text-primary-foreground'
                                                         : 'bg-muted/50 text-muted-foreground'
                                                         }`}>
                                                         {index + 1}

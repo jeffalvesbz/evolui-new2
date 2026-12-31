@@ -146,7 +146,7 @@ const LinhaMeta: React.FC<{ meta: MetaDiaria; hoje: string; destaque: boolean; o
   return (
     <li
       className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${
-        destaque ? 'border-primary bg-accent' : 'border-border bg-card'
+        destaque ? 'border-primary' : 'border-border bg-card'
       }`}
     >
       <div className="min-w-0 flex-1">
@@ -229,7 +229,7 @@ const Fila: React.FC<{ studyPlanId: string }> = ({ studyPlanId }) => {
     <Card>
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <CardDescription className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary">
+          <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
             <TargetIcon className="h-4 w-4" />
             Metas do dia
           </CardDescription>

@@ -97,7 +97,7 @@ export const TopicPerformance: React.FC<TopicPerformanceProps> = ({ sessoes, dis
 
                             <div className="relative h-2.5 w-full bg-emerald-100/40 dark:bg-emerald-950/40 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-full transition-all duration-500 group-hover:shadow-[0_0_10px_rgba(16,185,129,0.3)]"
+                                    className="h-full bg-success rounded-full transition-all duration-500"
                                     style={{ width: `${topic.accuracy}%` }}
                                 />
                             </div>
@@ -136,7 +136,7 @@ export const TopicPerformance: React.FC<TopicPerformanceProps> = ({ sessoes, dis
 
                             <div className="relative h-2.5 w-full bg-amber-100/40 dark:bg-amber-950/40 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-500 group-hover:shadow-[0_0_10px_rgba(245,158,11,0.3)]"
+                                    className="h-full bg-amber-500 rounded-full transition-all duration-500"
                                     style={{ width: `${topic.accuracy}%` }}
                                 />
                             </div>

@@ -74,7 +74,7 @@ const TestimonialCard = ({ name, role, text, avatar }: { name: string, role: str
         </div>
         <p className="text-muted-foreground mb-6 leading-relaxed italic">"{text}"</p>
         <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-black font-bold">
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold">
                 {avatar}
             </div>
             <div>
@@ -159,7 +159,7 @@ export const LandingPage: React.FC = () => {
             <nav className="fixed top-0 inset-x-0 z-50 h-20 border-b border-white/5 bg-[#0A0A0B]/80 backdrop-blur-md">
                 <div className="max-w-7xl mx-auto px-6 h-full flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20">
+                        <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
                             <LandmarkIcon className="w-6 h-6 text-black" />
                         </div>
                         <span className="font-display font-bold text-2xl tracking-tight">Eleva</span>
@@ -190,7 +190,7 @@ export const LandingPage: React.FC = () => {
                         >
                             <motion.h1 variants={fadeInUp} className="text-5xl sm:text-6xl md:text-7xl font-display font-bold leading-[1.1] tracking-tight">
                                 Pare de estudar <br />
-                                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">sem método.</span>
+                                <span className="text-primary">sem método.</span>
                             </motion.h1>
 
                             <motion.p variants={fadeInUp} className="text-xl sm:text-2xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
@@ -354,7 +354,7 @@ export const LandingPage: React.FC = () => {
                         <div className="flex flex-col items-center gap-4">
                             <button
                                 onClick={handleSignupClick}
-                                className="w-full sm:w-auto px-12 py-5 bg-primary hover:bg-primary-dark text-white text-xl font-bold rounded-xl shadow-xl shadow-primary/20 hover:scale-105 transition-all duration-300 active:scale-95"
+                                className="w-full sm:w-auto px-12 py-5 bg-primary hover:bg-primary-dark text-primary-foreground text-xl font-bold rounded-xl shadow-xl shadow-primary/20 hover:scale-105 transition-all duration-300 active:scale-95"
                             >
                                 👉 Criar conta gratuita
                             </button>
@@ -459,7 +459,7 @@ export const LandingPage: React.FC = () => {
                     <div className="max-w-6xl mx-auto">
                         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                             <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg shadow-primary/20">
+                                <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
                                     <LandmarkIcon className="w-4 h-4 text-black" />
                                 </div>
                                 <span className="font-display font-bold text-lg">Eleva</span>

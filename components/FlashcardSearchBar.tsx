@@ -55,7 +55,7 @@ export const FlashcardSearchBar: React.FC<FlashcardSearchBarProps> = ({
                 {hasActiveFilters && (
                     <button
                         onClick={clearFilters}
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1 hover:bg-white/10 rounded-full transition-colors"
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1 hover:bg-foreground/5 rounded-full transition-colors"
                         title="Limpar filtros"
                     >
                         <XIcon className="w-4 h-4 text-muted-foreground" />

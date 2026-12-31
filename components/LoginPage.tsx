@@ -119,7 +119,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login' 
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: 'spring' }}
-              className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl mb-4 shadow-lg"
+              className="inline-flex items-center justify-center w-16 h-16 bg-primary rounded-2xl mb-4 shadow-lg"
             >
               <LandmarkIcon className="w-8 h-8 text-black" />
             </motion.div>
@@ -284,7 +284,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login' 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 px-4 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-primary to-secondary text-black text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20"
+                  className="w-full h-11 px-4 flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-primary/20"
                 >
                   {loading ? (
                     <>

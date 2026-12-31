@@ -80,7 +80,7 @@ const Etapa1: React.FC<{ formMethods: any }> = ({ formMethods }) => {
                 <div className="p-3 bg-muted/30 rounded-lg min-h-[4rem] flex flex-wrap gap-2 border border-border">
                     {selectedMaterias.length === 0 && <p className="text-sm text-muted-foreground">Selecione as matérias abaixo.</p>}
                     {selectedMaterias.map(materia => (
-                        <span key={materia.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-tr from-primary to-secondary text-black text-sm font-bold">
+                        <span key={materia.id} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary text-primary-foreground text-sm font-bold">
                             {materia.nome}
                             <button type="button" onClick={() => handleRemoveMateria(materia.id)} className="p-0.5 rounded-full hover:bg-muted/50"><XIcon className="w-3.5 h-3.5" /></button>
                         </span>
@@ -192,7 +192,7 @@ const Etapa3: React.FC<{ formMethods: any }> = ({ formMethods }) => {
             <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-2">
                 {fields.map((field, index) => {
                     return (
-                        <div key={field.id} className="flex items-center gap-3 p-2 rounded-lg bg-black/20 border border-border">
+                        <div key={field.id} className="flex items-center gap-3 p-2 rounded-lg bg-foreground/5 border border-border">
                             <span className="font-bold text-muted-foreground w-6">{index + 1}.</span>
                             <span className="font-semibold text-foreground flex-1">{disciplinasMap.get(sessoesGeradas[index].disciplina_id)}</span>
                             <Controller
@@ -348,7 +348,7 @@ const CriarCicloModal: React.FC = () => {
                     {etapas.map((item, index) => (
                         <React.Fragment key={index}>
                             <div className="flex flex-col items-center">
-                                <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${etapa > index + 1 ? 'bg-secondary border-secondary text-black' : etapa === index + 1 ? 'border-primary text-primary scale-110' : 'border-border text-muted-foreground'}`}>
+                                <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all ${etapa > index + 1 ? 'bg-secondary border-secondary text-secondary-foreground' : etapa === index + 1 ? 'border-primary text-primary scale-110' : 'border-border text-muted-foreground'}`}>
                                     {etapa > index + 1 ? <CheckCircle2Icon className="w-5 h-5" /> : <item.icon className="w-5 h-5" />}
                                 </div>
                                 <span className={`mt-2 text-xs font-bold ${etapa === index + 1 ? 'text-primary' : 'text-muted-foreground'}`}>{item.title}</span>
@@ -374,7 +374,7 @@ const CriarCicloModal: React.FC = () => {
                         Próximo <ChevronRightIcon className="w-4 h-4" />
                     </button>
                 ) : (
-                    <button type="button" onClick={handleSubmit(onSubmit)} className="h-10 px-6 flex items-center gap-2 rounded-lg bg-secondary text-black text-sm font-bold hover:bg-secondary/90">
+                    <button type="button" onClick={handleSubmit(onSubmit)} className="h-10 px-6 flex items-center gap-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-bold hover:bg-secondary/90">
                         <CheckCircle2Icon className="w-4 h-4" /> Concluir e Salvar Ciclo
                     </button>
                 )}

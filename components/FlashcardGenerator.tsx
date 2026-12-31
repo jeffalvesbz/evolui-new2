@@ -57,28 +57,28 @@ const MultiSelect: React.FC<{
         <div className="relative w-full" ref={containerRef}>
             <div
                 onClick={() => !disabled && setIsOpen(!isOpen)}
-                className={`w-full bg-slate-900 border rounded-md px-3 py-2 text-sm flex items-center justify-between cursor-pointer transition-colors ${disabled ? 'opacity-50 cursor-not-allowed bg-slate-900/50' : 'border-slate-700 hover:border-violet-500'} ${isOpen ? 'ring-2 ring-violet-600 border-transparent' : ''}`}
+                className={`w-full bg-input border rounded-md px-3 py-2 text-sm flex items-center justify-between cursor-pointer transition-colors ${disabled ? 'opacity-50 cursor-not-allowed bg-input/50' : 'border-border hover:border-primary'} ${isOpen ? 'ring-2 ring-primary border-transparent' : ''}`}
             >
                 <div className="truncate flex-1">
                     {selectedIds.length === 0 ? (
-                        <span className="text-slate-400">{placeholder}</span>
+                        <span className="text-muted-foreground">{placeholder}</span>
                     ) : selectedIds.length === 1 ? (
-                        <span className="text-slate-100">{options.find(o => o.id === selectedIds[0])?.label}</span>
+                        <span className="text-foreground">{options.find(o => o.id === selectedIds[0])?.label}</span>
                     ) : (
-                        <span className="text-slate-100">{selectedIds.length} tópicos selecionados</span>
+                        <span className="text-foreground">{selectedIds.length} tópicos selecionados</span>
                     )}
                 </div>
-                <ChevronDownIcon className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDownIcon className={`w-4 h-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </div>
 
             {isOpen && !disabled && (
-                <div className="absolute z-50 w-full mt-1 bg-slate-900 border border-slate-700 rounded-md shadow-xl max-h-60 overflow-y-auto">
+                <div className="absolute z-50 w-full mt-1 bg-input border border-border rounded-md shadow-xl max-h-60 overflow-y-auto">
                     {options.length > 0 && (
                         <div
                             onClick={handleSelectAll}
-                            className="px-3 py-2 text-xs font-semibold text-violet-400 cursor-pointer hover:bg-slate-800 border-b border-slate-800 sticky top-0 bg-slate-900 z-10 flex items-center gap-2"
+                            className="px-3 py-2 text-xs font-semibold text-primary cursor-pointer hover:bg-muted border-b border-border sticky top-0 bg-input z-10 flex items-center gap-2"
                         >
-                            <div className={`w-3 h-3 border rounded border-violet-500 flex items-center justify-center ${selectedIds.length === options.length ? 'bg-violet-500' : ''}`}>
+                            <div className={`w-3 h-3 border rounded border-primary flex items-center justify-center ${selectedIds.length === options.length ? 'bg-primary' : ''}`}>
                                 {selectedIds.length === options.length && <CheckIcon className="w-2.5 h-2.5 text-white" />}
                             </div>
                             {selectedIds.length === options.length ? 'Desmarcar Todos' : 'Selecionar Todos'}
@@ -90,19 +90,19 @@ const MultiSelect: React.FC<{
                             <div
                                 key={option.id}
                                 onClick={() => toggleOption(option.id)}
-                                className="px-3 py-2 hover:bg-slate-800 cursor-pointer flex items-center gap-2 text-sm transition-colors border-b border-slate-800/50 last:border-0"
+                                className="px-3 py-2 hover:bg-muted cursor-pointer flex items-center gap-2 text-sm transition-colors border-b border-border last:border-0"
                             >
-                                <div className={`w-4 h-4 border rounded flex items-center justify-center transition-colors flex-shrink-0 ${isSelected ? 'bg-violet-600 border-violet-600' : 'border-slate-600'}`}>
+                                <div className={`w-4 h-4 border rounded flex items-center justify-center transition-colors flex-shrink-0 ${isSelected ? 'bg-primary border-primary' : 'border-border'}`}>
                                     {isSelected && <CheckIcon className="w-3 h-3 text-white" />}
                                 </div>
-                                <span className={isSelected ? 'text-slate-100 font-medium' : 'text-slate-400'}>
+                                <span className={isSelected ? 'text-foreground font-medium' : 'text-muted-foreground'}>
                                     {option.label}
                                 </span>
                             </div>
                         );
                     })}
                     {options.length === 0 && (
-                        <div className="px-3 py-4 text-center text-sm text-slate-500">
+                        <div className="px-3 py-4 text-center text-sm text-muted-foreground">
                             Nenhum tópico disponível
                         </div>
                     )}
@@ -568,11 +568,11 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                                 setSelectedSourceTopicIds([]); // Limpa tópicos ao mudar disciplina
                                 setTargetTopicoId('');
                             }}
-                            className="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-sm text-slate-100 focus:ring-2 focus:ring-violet-600 outline-none"
+                            className="w-full bg-input border border-border rounded-md p-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none"
                         >
-                            <option value="" className="bg-slate-900 text-slate-400">Selecione...</option>
+                            <option value="" className="bg-input text-muted-foreground">Selecione...</option>
                             {disciplinas.map(d => (
-                                <option key={d.id} value={d.id} className="bg-slate-900 text-slate-100">{d.nome}</option>
+                                <option key={d.id} value={d.id} className="bg-input text-foreground">{d.nome}</option>
                             ))}
                         </select>
                     </div>
@@ -614,22 +614,22 @@ export function FlashcardGenerator({ disciplinaId: initialDisciplinaId, topicoId
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-foreground mb-1">Quantidade</label>
-                            <select value={quantity} onChange={e => setQuantity(Number(e.target.value))} className="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-slate-100 focus:ring-2 focus:ring-violet-600 outline-none">
-                                <option value={3} className="bg-slate-900">3 cards</option>
-                                <option value={5} className="bg-slate-900">5 cards</option>
-                                <option value={10} className="bg-slate-900">10 cards</option>
-                                <option value={15} className="bg-slate-900">15 cards</option>
-                                <option value={20} className="bg-slate-900">20 cards</option>
-                                <option value={30} className="bg-slate-900">30 cards</option>
-                                <option value={50} className="bg-slate-900">50 cards</option>
+                            <select value={quantity} onChange={e => setQuantity(Number(e.target.value))} className="w-full bg-input border border-border rounded-md p-2 text-foreground focus:ring-2 focus:ring-primary outline-none">
+                                <option value={3} className="bg-input">3 cards</option>
+                                <option value={5} className="bg-input">5 cards</option>
+                                <option value={10} className="bg-input">10 cards</option>
+                                <option value={15} className="bg-input">15 cards</option>
+                                <option value={20} className="bg-input">20 cards</option>
+                                <option value={30} className="bg-input">30 cards</option>
+                                <option value={50} className="bg-input">50 cards</option>
                             </select>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-foreground mb-1">Dificuldade</label>
-                            <select value={difficulty} onChange={e => setDifficulty(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-md p-2 text-slate-100 focus:ring-2 focus:ring-violet-600 outline-none">
-                                <option value="fácil" className="bg-slate-900">Fácil</option>
-                                <option value="médio" className="bg-slate-900">Médio</option>
-                                <option value="difícil" className="bg-slate-900">Difícil</option>
+                            <select value={difficulty} onChange={e => setDifficulty(e.target.value)} className="w-full bg-input border border-border rounded-md p-2 text-foreground focus:ring-2 focus:ring-primary outline-none">
+                                <option value="fácil" className="bg-input">Fácil</option>
+                                <option value="médio" className="bg-input">Médio</option>
+                                <option value="difícil" className="bg-input">Difícil</option>
                             </select>
                         </div>
                     </div>

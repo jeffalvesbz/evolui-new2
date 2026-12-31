@@ -87,16 +87,10 @@ const PremiumFeatureWrapper: React.FC<PremiumFeatureWrapperProps> = ({
                 pointer-events-none
                 transition-all duration-500 ease-out
                 ${/* Light mode: overlay branco translúcido */ ''}
-                bg-gradient-to-b from-white/40 via-white/25 to-transparent
+                bg-gradient-to-b from-card/70 via-card/40 to-transparent
                 ${/* Dark mode: gradiente muito mais sutil */ ''}
-                dark:from-slate-900/30 dark:via-slate-900/15 dark:to-transparent
+                
             `}>
-                {/* Círculos decorativos sutis - muito mais discretos */}
-                <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-50 dark:opacity-30">
-                    <div className={`absolute top-1/4 left-1/4 w-24 h-24 rounded-full blur-3xl ${isPremium ? 'bg-purple-400/10' : 'bg-blue-400/10'}`} />
-                    <div className={`absolute bottom-1/3 right-1/4 w-20 h-20 rounded-full blur-3xl ${isPremium ? 'bg-pink-400/8' : 'bg-cyan-400/8'}`} />
-                </div>
-
                 {/* Container de Texto - Posicionado acima do centro */}
                 <motion.div
                     initial={{ opacity: 0, y: 8 }}
@@ -105,7 +99,7 @@ const PremiumFeatureWrapper: React.FC<PremiumFeatureWrapperProps> = ({
                     className="relative text-center space-y-3 max-w-[260px] px-4 pointer-events-auto"
                 >
                     {/* Texto Principal */}
-                    <p className="text-sm sm:text-base font-semibold leading-snug text-slate-800 dark:text-white/95 drop-shadow-sm">
+                    <p className="text-sm sm:text-base font-semibold leading-snug text-foreground">
                         {feature}
                     </p>
 
@@ -113,11 +107,11 @@ const PremiumFeatureWrapper: React.FC<PremiumFeatureWrapperProps> = ({
                     <motion.button
                         onClick={handleUpgrade}
                         className={`
-                            relative px-5 py-2 rounded-lg font-semibold text-white text-xs sm:text-sm
+                            relative px-5 py-2 rounded-lg font-semibold text-primary-foreground text-xs sm:text-sm
                             transition-all duration-300 overflow-hidden
                             ${isPremium
-                                ? 'bg-gradient-to-r from-purple-500 to-pink-500 shadow-md shadow-purple-500/20 group-hover:shadow-lg group-hover:shadow-purple-500/40'
-                                : 'bg-gradient-to-r from-blue-500 to-cyan-500 shadow-md shadow-blue-500/20 group-hover:shadow-lg group-hover:shadow-blue-500/40'
+                                ? 'bg-primary'
+                                : 'bg-primary'
                             }
                             group-hover:scale-[1.03]
                             active:scale-[0.98]

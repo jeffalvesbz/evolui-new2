@@ -37,8 +37,8 @@ const formatStudyDuration = (minutes: number) => {
 };
 
 const QuickActionCard: React.FC<{ children: React.ReactNode, title: string, icon: React.ReactNode }> = ({ children, title, icon }) => (
-    <div className="bg-card/40 backdrop-blur-xl border border-white/10 rounded-xl">
-        <header className="p-4 border-b border-white/10 flex items-center gap-3">
+    <div className="bg-card/40 backdrop-blur-xl border border-border rounded-xl">
+        <header className="p-4 border-b border-border flex items-center gap-3">
             {icon}
             <h3 className="font-bold text-sm text-foreground">{title}</h3>
         </header>
@@ -204,8 +204,8 @@ const AdicionarRapido: React.FC = () => {
 
 const QuickActionsSidebar: React.FC<QuickActionsSidebarProps> = ({ setActiveView }) => {
     return (
-        <aside className="w-72 bg-card/40 backdrop-blur-xl border-l border-white/10 flex-shrink-0 hidden lg:flex flex-col">
-            <div className="flex items-center space-x-3 p-5 h-[73px] border-b border-white/10 flex-shrink-0">
+        <aside className="w-72 bg-card/40 backdrop-blur-xl border-l border-border flex-shrink-0 hidden lg:flex flex-col">
+            <div className="flex items-center space-x-3 p-5 h-[73px] border-b border-border flex-shrink-0">
                 <h2 className="text-base font-bold text-foreground tracking-wider">Ações Rápidas</h2>
             </div>
             <div className="flex-1 px-4 py-4 space-y-4 overflow-y-auto">

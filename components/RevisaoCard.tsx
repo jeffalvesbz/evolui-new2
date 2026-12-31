@@ -166,7 +166,7 @@ const RevisaoCard: React.FC<RevisaoCardProps> = ({ revisao, onConcluir, onReagen
                             <button
                                 onClick={() => setIsConcluirMenuOpen(!isConcluirMenuOpen)}
                                 onBlur={() => setTimeout(() => setIsConcluirMenuOpen(false), 200)}
-                                className="h-8 px-4 text-xs font-bold rounded-md bg-secondary text-black hover:bg-secondary/90 flex items-center gap-1.5"
+                                className="h-8 px-4 text-xs font-bold rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 flex items-center gap-1.5"
                             >
                                 <CheckCircle2Icon className="w-3.5 h-3.5" /> Concluir <ChevronDownIcon className="w-3 h-3" />
                             </button>

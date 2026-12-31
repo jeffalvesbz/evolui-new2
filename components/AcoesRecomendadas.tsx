@@ -34,7 +34,7 @@ const ActionCard: React.FC<ActionCardProps> = ({ icon, title, description, butto
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3 }}
-    className="bg-card border border-border p-5 rounded-xl flex flex-col justify-between hover:border-primary/50 transition-all duration-300 shadow-lg"
+    className="bg-card border border-border p-5 rounded-2xl flex flex-col justify-between"
   >
     <div>
       <div className="flex items-center gap-3 mb-2">
@@ -45,7 +45,7 @@ const ActionCard: React.FC<ActionCardProps> = ({ icon, title, description, butto
     </div>
     <button
       onClick={onAction}
-      className="mt-4 w-full h-9 flex items-center justify-center gap-2 rounded-lg text-sm font-semibold bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+      className="mt-4 w-full h-9 flex items-center justify-center gap-2 rounded-lg text-sm font-semibold border border-border text-foreground hover:bg-muted transition-colors"
     >
       {buttonIcon || <PlayIcon className="w-4 h-4" />}
       {buttonText}

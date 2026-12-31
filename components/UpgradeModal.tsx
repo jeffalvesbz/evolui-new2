@@ -127,7 +127,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                     <button
                         onClick={() => setBillingPeriod('monthly')}
                         className={`px-4 py-2 rounded-lg font-medium transition-colors ${billingPeriod === 'monthly'
-                            ? 'bg-primary text-white'
+                            ? 'bg-primary text-primary-foreground'
                             : 'bg-muted text-muted-foreground hover:bg-muted/80'
                             }`}
                     >
@@ -136,7 +136,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                     <button
                         onClick={() => setBillingPeriod('yearly')}
                         className={`px-4 py-2 rounded-lg font-medium transition-colors relative ${billingPeriod === 'yearly'
-                            ? 'bg-primary text-white'
+                            ? 'bg-primary text-primary-foreground'
                             : 'bg-muted text-muted-foreground hover:bg-muted/80'
                             }`}
                     >
@@ -158,7 +158,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                 <button
                     onClick={handleUpgrade}
                     disabled={loading}
-                    className="flex-1 bg-gradient-to-r from-primary to-secondary text-white py-4 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="flex-1 bg-primary text-primary-foreground py-4 rounded-xl font-bold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                     {loading ? (
                         <>

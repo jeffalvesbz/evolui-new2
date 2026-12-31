@@ -112,11 +112,11 @@ const DeckCard: React.FC<{
     return (
         <div
             onClick={onSelect}
-            className="bg-card/60 backdrop-blur-xl border border-white/10 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-primary/50 transition-all hover:scale-105 relative group"
+            className="bg-card/60 backdrop-blur-xl border border-border rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-primary/50 transition-all hover:scale-105 relative group"
         >
             <div>
                 <div className="flex justify-between items-start mb-3">
-                    <div className={`p-2 rounded-lg bg-white/10 w-min ${color}`}>{icon}</div>
+                    <div className={`p-2 rounded-lg bg-foreground/5 w-min ${color}`}>{icon}</div>
                     {showDeleteButton && (
                         <div className="relative">
                             <button
@@ -124,7 +124,7 @@ const DeckCard: React.FC<{
                                     e.stopPropagation();
                                     setShowMenu(!showMenu);
                                 }}
-                                className={`p-1 hover:bg-white/10 rounded transition-all duration-200 ${showMenu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                                className={`p-1 hover:bg-foreground/5 rounded transition-all duration-200 ${showMenu ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
                             >
                                 <EllipsisIcon className="w-5 h-5 text-muted-foreground" />
                             </button>
@@ -422,7 +422,7 @@ const DefaultDecksSection: React.FC<{
                                         className="group bg-card border border-border rounded-xl p-5 flex flex-col justify-between hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/5 transition-all duration-300 relative overflow-hidden"
                                     >
                                         {/* Top colored line indicator */}
-                                        <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-purple-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                        <div className="absolute top-0 left-0 w-full h-0.5 bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
 
                                         <div className="mb-6">
                                             <div className="flex justify-between items-start mb-3">
@@ -466,7 +466,7 @@ const DefaultDecksSection: React.FC<{
                             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center pb-20 bg-gradient-to-b from-transparent via-background/60 to-background/80">
                                 <div className="bg-card/95 backdrop-blur-md border border-border/50 p-8 rounded-2xl shadow-2xl flex flex-col items-center max-w-sm text-center mx-4 relative overflow-hidden">
                                     {/* Gradiente decorativo sutil */}
-                                    <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-transparent to-pink-500/5 pointer-events-none" />
+                                    <div className="absolute inset-0 bg-gradient-to-br from-transparent to-transparent pointer-events-none" />
 
                                     {/* Ícone de cadeado discreto */}
                                     <div className="w-12 h-12 bg-purple-500/10 dark:bg-purple-500/20 rounded-full flex items-center justify-center mb-4 border border-purple-500/20">
@@ -480,7 +480,7 @@ const DefaultDecksSection: React.FC<{
 
                                     <button
                                         onClick={() => navigate('/pagamento')}
-                                        className="w-full py-2.5 px-6 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold rounded-lg hover:shadow-lg hover:shadow-purple-500/30 transition-all shadow-md flex items-center justify-center gap-2 text-sm"
+                                        className="w-full py-2.5 px-6 bg-primary text-primary-foreground font-semibold rounded-lg hover:shadow-lg hover:shadow-purple-500/30 transition-all shadow-md flex items-center justify-center gap-2 text-sm"
                                     >
                                         <SparklesIcon className="w-4 h-4" />
                                         Ver análise completa
@@ -755,9 +755,9 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                     <div className="flex items-center gap-3">
                         <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Flashcards</h1>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${planType === 'premium'
-                            ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-400'
+                            ? 'bg-accent text-accent-foreground'
                             : planType === 'pro'
-                                ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-blue-400'
+                                ? 'bg-accent text-accent-foreground'
                                 : 'bg-muted text-muted-foreground'
                             }`}>
                             {planType.toUpperCase()}
@@ -774,14 +774,14 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                 <div className="flex gap-2">
                     <button
                         onClick={() => setShowImportExport(true)}
-                        className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                        className="px-4 py-2 border border-border text-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                     >
                         <UploadIcon className="w-4 h-4" />
                         Importar
                     </button>
                     <button
                         onClick={onOpenDefaultDecks}
-                        className="px-4 py-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium shadow-lg shadow-purple-900/20"
+                        className="px-4 py-2 border border-border text-foreground hover:bg-muted rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                     >
                         <GiftIcon className="w-4 h-4" />
                         Flashcards Prontos
@@ -789,16 +789,16 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                     <div className="flex bg-primary rounded-lg p-0.5">
                         <button
                             onClick={() => openCriarFlashcardModal({ mode: 'manual' })}
-                            className="px-3 py-1.5 hover:bg-white/10 text-primary-foreground rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
+                            className="px-3 py-1.5 hover:bg-foreground/5 text-primary-foreground rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
                             title="Criar Manualmente"
                         >
                             <PlusIcon className="w-4 h-4" />
                             Manual
                         </button>
-                        <div className="w-px bg-white/20 my-1"></div>
+                        <div className="w-px bg-foreground/10 my-1"></div>
                         <button
                             onClick={() => openCriarFlashcardModal({ mode: 'ai' })}
-                            className="px-3 py-1.5 hover:bg-white/10 text-primary-foreground rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
+                            className="px-3 py-1.5 hover:bg-foreground/5 text-primary-foreground rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
                             title="Criar com Inteligência Artificial"
                         >
                             <SparklesIcon className="w-4 h-4" />
@@ -1135,7 +1135,7 @@ const StudyView: React.FC = () => {
                 <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="text-xs sm:text-sm font-bold text-muted-foreground">{currentCardNumber}/{totalCards}</span>
                     <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setIsMenuOpen(false); } }} tabIndex={-1}>
-                        <button onClick={() => setIsMenuOpen(prev => !prev)} className="p-1.5 sm:p-2 rounded-full hover:bg-white/10">
+                        <button onClick={() => setIsMenuOpen(prev => !prev)} className="p-1.5 sm:p-2 rounded-full hover:bg-foreground/5">
                             <EllipsisIcon className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                         </button>
                         {isMenuOpen && (

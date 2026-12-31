@@ -63,13 +63,13 @@ export const PeakHoursChart: React.FC<PeakHoursChartProps> = ({ sessoes }) => {
                         tickFormatter={(value) => `${value}m`}
                     />
                     <Tooltip
-                        cursor={{ fill: 'var(--color-highlight)' }}
+                        cursor={{ fill: 'var(--color-muted)' }}
                         contentStyle={{
                             backgroundColor: 'var(--color-card)',
                             borderColor: 'var(--color-border)',
                             borderRadius: '12px',
                             color: 'var(--color-foreground)',
-                            boxShadow: 'var(--color-shadow)'
+                            boxShadow: '0 4px 14px rgb(0 0 0 / 0.15)'
                         }}
                         itemStyle={{ color: 'var(--color-foreground)' }}
                         formatter={(value: number) => [`${value} minutos`, 'Tempo Estudado']}

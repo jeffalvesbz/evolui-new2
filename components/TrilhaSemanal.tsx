@@ -680,16 +680,16 @@ const TrilhaSemanal: React.FC = () => {
             blurAmount="lg"
         >
             <div data-tutorial="planejamento-content" className="flex flex-col h-full overflow-hidden bg-background">
-                <div className="flex flex-1 justify-center p-4 sm:p-6 lg:p-8 overflow-hidden">
+                <div className="flex flex-1 justify-center overflow-hidden">
                     <div className="flex w-full max-w-screen-2xl flex-col gap-6 h-full overflow-hidden">
                         {/* Título e Botão IA */}
                         <div className="px-2 flex-shrink-0 flex items-center justify-between gap-4">
-                            <h1 className="text-3xl font-black leading-tight tracking-tight text-foreground md:text-4xl">
+                            <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">
                                 Trilha de Estudos Semanal
                             </h1>
                             <button
                                 onClick={handleOpenAiPlanning}
-                                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold text-sm transition-all shadow-md hover:shadow-lg"
+                                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 font-semibold text-sm transition-all shadow-md hover:shadow-lg"
                                 title="Gerar planejamento semanal com IA"
                             >
                                 <SparklesIcon className="w-4 h-4" />
@@ -699,10 +699,10 @@ const TrilhaSemanal: React.FC = () => {
 
                         {/* Navegação de semanas com tabs */}
                         <div className="px-2 flex-shrink-0">
-                            <div className="flex border-b border-border-light dark:border-border-dark">
+                            <div className="flex border-b border-border">
                                 <button
                                     onClick={() => navegarSemana('anterior')}
-                                    className="flex items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-text-muted-light dark:text-text-muted-dark hover:border-slate-400 hover:text-text-dark dark:hover:border-slate-500 dark:hover:text-slate-200 transition-colors"
+                                    className="flex items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-muted-foreground hover:border-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     <ChevronLeftIcon className="w-4 h-4" />
                                     <span>Semana Anterior</span>
@@ -710,15 +710,15 @@ const TrilhaSemanal: React.FC = () => {
                                 <button
                                     onClick={irParaSemanaAtual}
                                     className={`flex items-center justify-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition-colors ${isSemanaAtual
-                                        ? 'border-vibrant-blue text-vibrant-blue'
-                                        : 'border-transparent text-text-muted-light dark:text-text-muted-dark hover:border-slate-400 hover:text-text-dark dark:hover:border-slate-500 dark:hover:text-slate-200'
+                                        ? 'border-primary text-foreground'
+                                        : 'border-transparent text-muted-foreground hover:border-muted-foreground hover:text-foreground'
                                         }`}
                                 >
                                     <span>Semana Atual</span>
                                 </button>
                                 <button
                                     onClick={() => navegarSemana('proxima')}
-                                    className="flex items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-text-muted-light dark:text-text-muted-dark hover:border-slate-400 hover:text-text-dark dark:hover:border-slate-500 dark:hover:text-slate-200 transition-colors"
+                                    className="flex items-center justify-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-muted-foreground hover:border-muted-foreground hover:text-foreground transition-colors"
                                 >
                                     <span>Próxima Semana</span>
                                     <ChevronRightIcon className="w-4 h-4" />
@@ -730,10 +730,10 @@ const TrilhaSemanal: React.FC = () => {
                         <div className="px-2 flex-shrink-0">
                             <div className="flex flex-col md:flex-row items-center gap-6 rounded-xl bg-module-bg-light dark:bg-module-bg-dark p-6 shadow-subtle dark:shadow-subtle-dark">
                                 <div className="flex-shrink-0">
-                                    <h2 className="text-lg font-bold leading-tight tracking-tight text-text-dark dark:text-text-light mb-1">
+                                    <h2 className="text-lg font-bold leading-tight tracking-tight text-foreground mb-1">
                                         Progresso da Semana
                                     </h2>
-                                    <p className="text-sm font-medium text-text-muted-light dark:text-text-muted-dark">
+                                    <p className="text-sm font-medium text-muted-foreground">
                                         {estatisticas.concluidos} de {estatisticas.total} tópicos completos
                                     </p>
                                 </div>
@@ -742,25 +742,25 @@ const TrilhaSemanal: React.FC = () => {
                                     <div className="flex items-center justify-between">
                                         <div className="flex gap-4">
                                             <div className="flex items-center gap-1.5">
-                                                <div className="w-2 h-2 rounded-full bg-slate-400"></div>
-                                                <span className="text-xs font-semibold text-text-muted-light dark:text-text-muted-dark uppercase tracking-wider">Total: {estatisticas.total}</span>
+                                                <div className="w-2 h-2 rounded-full bg-muted-foreground"></div>
+                                                <span className="text-xs font-semibold text-muted-foreground">Total: {estatisticas.total}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5">
                                                 <div className="w-2 h-2 rounded-full bg-success"></div>
-                                                <span className="text-xs font-semibold text-text-muted-light dark:text-text-muted-dark uppercase tracking-wider">Concluídos: {estatisticas.concluidos}</span>
+                                                <span className="text-xs font-semibold text-muted-foreground">Concluídos: {estatisticas.concluidos}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5">
-                                                <div className="w-2 h-2 rounded-full bg-accent"></div>
-                                                <span className="text-xs font-semibold text-text-muted-light dark:text-text-muted-dark uppercase tracking-wider">Pendentes: {estatisticas.pendentes}</span>
+                                                <div className="w-2 h-2 rounded-full bg-primary"></div>
+                                                <span className="text-xs font-semibold text-muted-foreground">Pendentes: {estatisticas.pendentes}</span>
                                             </div>
                                         </div>
-                                        <p className="text-xl font-black text-text-dark dark:text-text-light">
+                                        <p className="text-xl font-semibold text-foreground">
                                             {estatisticas.progresso}%
                                         </p>
                                     </div>
-                                    <div className="h-3 rounded-full bg-slate-200 dark:bg-slate-700/50 overflow-hidden">
+                                    <div className="h-2 rounded-full bg-muted overflow-hidden">
                                         <div
-                                            className="h-full rounded-full bg-gradient-to-r from-blue-500 to-accent transition-all duration-700 ease-out shadow-[0_0_10px_rgba(var(--accent-rgb),0.5)]"
+                                            className="h-full rounded-full bg-primary transition-all duration-700 ease-out"
                                             style={{ width: `${estatisticas.progresso}%` }}
                                         />
                                     </div>
@@ -970,7 +970,7 @@ const TrilhaSemanal: React.FC = () => {
                                     <button
                                         onClick={handleGenerateAiParams}
                                         disabled={loadingEstudos}
-                                        className="px-6 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-purple-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm shadow-lg shadow-purple-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         {loadingEstudos ? (
                                             <>

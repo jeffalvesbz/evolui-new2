@@ -49,7 +49,7 @@ const FirstStepsChecklist: React.FC<FirstStepsChecklistProps> = ({ setActiveView
     >
       <Card className="border-primary/30 overflow-hidden bg-gradient-to-br from-primary/10 via-background/0 to-background/0">
         <CardHeader>
-          <CardDescription className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary">
+          <CardDescription className="flex items-center gap-2 text-xs font-semibold text-primary">
             <SparklesIcon className="h-4 w-4" />
             Primeiros Passos
           </CardDescription>

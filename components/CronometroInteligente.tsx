@@ -149,7 +149,7 @@ const CronometroInteligente: React.FC = () => {
                 initial={{ y: 100, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 100, opacity: 0 }}
-                className="fixed bottom-6 right-6 z-50 flex items-center gap-3 h-14 px-4 rounded-full bg-secondary text-black shadow-lg shadow-secondary/40"
+                className="fixed bottom-6 right-6 z-50 flex items-center gap-3 h-14 px-4 rounded-full bg-secondary text-secondary-foreground shadow-lg shadow-secondary/40"
             >
                 <button onClick={sessaoAtual.status === 'running' ? pausarSessao : retomarSessao} className="p-2 -ml-2">
                     {sessaoAtual.status === 'running' ? <PauseIcon className="w-5 h-5" /> : <PlayIcon className="w-5 h-5" />}
@@ -181,7 +181,7 @@ const CronometroInteligente: React.FC = () => {
                     animate={{ scale: 1, y: 0, opacity: 1 }}
                     exit={{ scale: 0.95, y: 20, opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="bg-card rounded-2xl border border-white/10 shadow-2xl w-full max-w-2xl text-center relative"
+                    className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-2xl text-center relative"
                 >
                     <button onClick={toggleTimerMinimized} className="absolute top-3 left-3 p-2 rounded-full hover:bg-muted transition-colors z-10" title="Minimizar painel">
                         <MinimizeIcon className="w-5 h-5 text-muted-foreground" />
@@ -238,7 +238,7 @@ const CronometroInteligente: React.FC = () => {
                         )}
                         <button
                             onClick={sessaoAtual.status === 'running' ? pausarSessao : retomarSessao}
-                            className={`h-12 w-48 rounded-lg font-semibold text-lg transition-colors ${sessaoAtual.status === 'running' ? 'bg-muted text-foreground hover:bg-muted/80' : 'bg-secondary text-black hover:bg-secondary/90'}`}
+                            className={`h-12 w-48 rounded-lg font-semibold text-lg transition-colors ${sessaoAtual.status === 'running' ? 'bg-muted text-foreground hover:bg-muted/80' : 'bg-secondary text-secondary-foreground hover:bg-secondary/90'}`}
                         >
                             {sessaoAtual.status === 'running' ? 'PAUSAR' : 'RETOMAR'}
                         </button>

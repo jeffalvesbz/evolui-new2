@@ -156,7 +156,7 @@ const NotificationsPanel: React.FC<NotificationsPanelProps> = ({ isOpen, onClose
     <>
       {/* Overlay */}
       <div
-        className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
+        className="fixed inset-0 z-40 bg-foreground/5 backdrop-blur-sm"
         onClick={onClose}
       />
 

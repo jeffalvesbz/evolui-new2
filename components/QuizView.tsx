@@ -138,7 +138,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ onExit, onComplete }) => {
                                             ? 'border-red-500 bg-red-500/20'
                                             : isSelected
                                                 ? 'border-primary bg-primary/20'
-                                                : 'border-border hover:border-primary/50 hover:bg-white/5'
+                                                : 'border-border hover:border-primary/50 hover:bg-foreground/5'
                                         } ${showResult ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                                 >
                                     <div className="flex items-center justify-between">

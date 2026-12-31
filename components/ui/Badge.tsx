@@ -5,12 +5,12 @@ const badgeVariants = {
     default: 'bg-muted text-muted-foreground border-border',
     primary: 'bg-primary/10 text-primary border-primary/30',
     secondary: 'bg-secondary/10 text-secondary border-secondary/30',
-    success: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-    warning: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-    danger: 'bg-red-500/10 text-red-400 border-red-500/30',
-    info: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-    premium: 'bg-gradient-to-r from-amber-500/20 to-yellow-500/20 text-amber-300 border-amber-500/30',
-    pro: 'bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-300 border-purple-500/30',
+    success: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30',
+    warning: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30',
+    danger: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30',
+    info: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30',
+    premium: 'bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-500/30',
+    pro: 'bg-accent text-accent-foreground border-transparent',
 };
 
 // Tamanhos do badge

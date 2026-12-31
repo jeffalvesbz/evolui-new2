@@ -139,7 +139,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
             >
                 <Modal.Header onClose={closeDefaultEditalModal}>
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20">
+                        <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-purple-500/20">
                             <BookOpenIcon className="w-5 h-5 text-white" />
                         </div>
                         <div>
@@ -173,7 +173,7 @@ const ActivateDefaultEditalModal: React.FC = () => {
                     </div>
                     <button
                         onClick={() => setIsSolicitarModalOpen(true)}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl font-semibold transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 active:scale-[0.99]"
+                        className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground hover:opacity-90 rounded-xl font-semibold transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 active:scale-[0.99]"
                     >
                         <FileTextIcon className="w-4 h-4" />
                         Solicitar Inclusão de Edital
@@ -272,7 +272,7 @@ const EditalCard: React.FC<EditalCardProps> = ({ edital, onActivate, isActivatin
     <div className="group relative bg-card border border-border rounded-2xl p-5 hover:border-purple-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/5 hover:-translate-y-0.5">
         <div className="flex items-start gap-4">
             {/* Icon */}
-            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 text-purple-400 flex items-center justify-center group-hover:from-purple-500 group-hover:to-pink-500 group-hover:text-white transition-all duration-300 group-hover:shadow-lg group-hover:shadow-purple-500/30">
+            <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-accent text-accent-foreground flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300 group-hover:shadow-lg group-hover:shadow-purple-500/30">
                 <BookOpenIcon className="w-6 h-6" />
             </div>
 
@@ -316,7 +316,7 @@ const EditalCard: React.FC<EditalCardProps> = ({ edital, onActivate, isActivatin
                     <button
                         onClick={onActivate}
                         disabled={isActivating}
-                        className="flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white px-5 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.98] shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 disabled:opacity-60 disabled:cursor-not-allowed group/btn"
+                        className="flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:opacity-90 px-5 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.98] shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 disabled:opacity-60 disabled:cursor-not-allowed group/btn"
                     >
                         {isActivating ? (
                             <>

@@ -2,6 +2,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import './src/index.css';
 import App from './App';
 
 // Detectar fluxo de recuperação ANTES de qualquer coisa (React, Router, Supabase)

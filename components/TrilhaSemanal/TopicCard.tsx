@@ -80,36 +80,36 @@ const TopicCard: React.FC<TopicCardProps> = ({
     switch (type) {
       case 'lei_seca':
         return {
-          borderColor: isCompleted ? 'border-muted' : 'border-green-500',
-          bgColor: 'bg-card',
+          borderColor: 'border-border',
+          bgColor: 'bg-background',
           icon: <LandmarkIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-green-500'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       case 'questao':
         return {
-          borderColor: isCompleted ? 'border-muted' : 'border-blue-500',
-          bgColor: 'bg-card',
+          borderColor: 'border-border',
+          bgColor: 'bg-background',
           icon: <ClipboardListIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-blue-500'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       case 'redacao':
         return {
-          borderColor: isCompleted ? 'border-muted' : 'border-pink-500',
-          bgColor: 'bg-card',
+          borderColor: 'border-border',
+          bgColor: 'bg-background',
           icon: <PencilRulerIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-pink-500'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       case 'revisao':
         return {
-          borderColor: isCompleted ? 'border-muted' : 'border-orange-500',
-          bgColor: 'bg-card',
+          borderColor: 'border-border',
+          bgColor: 'bg-background',
           icon: <RepeatIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-orange-500'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
       default: // teoria
         return {
-          borderColor: isCompleted ? 'border-muted' : 'border-purple-500',
-          bgColor: 'bg-card',
+          borderColor: 'border-border',
+          bgColor: 'bg-background',
           icon: <BookOpenIcon className={`w-4 h-4 ${isCompleted ? 'text-muted-foreground' : 'text-purple-500'}`} />,
           labelColor: isCompleted ? 'text-muted-foreground' : 'text-foreground'
         };
@@ -126,7 +126,7 @@ const TopicCard: React.FC<TopicCardProps> = ({
         >
           <div
             ref={cardRef}
-            className={`group relative flex flex-col transition-all duration-200 border-l-4 rounded-lg p-3 shadow-sm hover:shadow-md
+            className={`group relative flex flex-col transition-all duration-200 border rounded-xl p-3 hover:border-muted-foreground
                 ${isDragging ? 'opacity-40 scale-95' : ''} 
                 ${isDragOver ? 'ring-2 ring-primary/60 bg-primary/10' : ''}
                 ${activityStyles.borderColor} ${activityStyles.bgColor}

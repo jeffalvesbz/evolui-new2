@@ -17,20 +17,20 @@ const EmptyDashboardState: React.FC<EmptyDashboardStateProps> = ({ onCreateEdita
       className="w-full"
     >
       <Card className="border-primary/30 overflow-hidden">
-        <CardHeader className="bg-gradient-to-br from-primary/20 via-background/0 to-secondary/10 p-8 sm:p-12 text-center">
+        <CardHeader className="p-8 sm:p-12 text-center">
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="mx-auto mb-6 w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30"
+            className="mx-auto mb-6 w-20 h-20 bg-primary rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30"
           >
-            <LandmarkIcon className="w-10 h-10 text-black" />
+            <LandmarkIcon className="w-10 h-10 text-primary-foreground" />
           </motion.div>
-          <CardDescription className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-primary mb-4">
+          <CardDescription className="flex items-center justify-center gap-2 text-xs font-semibold text-primary mb-4">
             <SparklesIcon className="h-4 w-4" />
             Bem-vindo ao Eleva
           </CardDescription>
-          <CardTitle className="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-foreground via-primary to-secondary mb-4">
+          <CardTitle className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
             Comece sua jornada de estudos
           </CardTitle>
           <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -45,7 +45,7 @@ const EmptyDashboardState: React.FC<EmptyDashboardStateProps> = ({ onCreateEdita
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
               onClick={onCreateEdital}
-              className="w-full sm:w-auto mx-auto flex items-center justify-center gap-3 h-14 px-8 rounded-xl bg-gradient-to-r from-primary to-secondary text-black text-base font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-all hover:scale-105"
+              className="w-full sm:w-auto mx-auto flex items-center justify-center gap-3 h-14 px-8 rounded-xl bg-primary text-primary-foreground text-base font-bold shadow-lg shadow-primary/30 hover:opacity-90 transition-all hover:scale-105"
             >
               <TargetIcon className="w-5 h-5" />
               Criar meu primeiro plano de estudos
