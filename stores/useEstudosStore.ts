@@ -25,11 +25,13 @@ export interface SessaoAtual {
   isConclusaoRapida?: boolean;
   cicloSessaoId?: string | null;
   origemTrilha?: boolean;
+  metaId?: string | null; // Meta do dia que iniciou o cronômetro
 }
 
 interface SessaoOptions {
   cicloSessaoId?: string | null;
   origemTrilha?: boolean;
+  metaId?: string | null;
 }
 
 export type TrilhaSemanalData = {
@@ -77,9 +79,10 @@ interface EstudosStore {
   updatePomodoroSettings: (settings: Partial<PomodoroSettings>) => void;
   skipBreak: () => void;
 
-  addSessao: (sessao: Omit<SessaoEstudo, 'id' | 'studyPlanId'>) => Promise<void>;
+  addSessao: (sessao: Omit<SessaoEstudo, 'id' | 'studyPlanId'>) => Promise<SessaoEstudo>;
   updateSessao: (id: string, updates: Partial<Omit<SessaoEstudo, 'id'>>) => Promise<void>;
-  removeSessao: (id: string) => Promise<void>;
+  /** Retorna false se a exclusão falhar (o erro já é mostrado em toast). */
+  removeSessao: (id: string) => Promise<boolean>;
   moveTopicoNaTrilha: (topicoId: string, fromDia: string, toDia: string, fromIndex: number, toIndex: number) => void;
   setTrilhaCompleta: (novaTrilha: TrilhaSemanalData) => void;
   trilhasPorSemana: Record<string, TrilhaSemanalData>;
@@ -236,6 +239,7 @@ export const useEstudosStore = create<EstudosStore>()(
             isConclusaoRapida: false,
             cicloSessaoId: options?.cicloSessaoId ?? null,
             origemTrilha: options?.origemTrilha ?? false,
+            metaId: options?.metaId ?? null,
           },
           timerInterval: interval,
           lastTickTimestamp: Date.now(),
@@ -321,7 +325,9 @@ export const useEstudosStore = create<EstudosStore>()(
 
       encerrarSessaoParaSalvar: () => {
         get().pausarSessao();
-        useUiStore.getState().openSaveModal();
+        const metaId = get().sessaoAtual?.metaId;
+        if (metaId) useUiStore.getState().openMetaModal(metaId);
+        else useUiStore.getState().openSaveModal();
       },
 
       salvarSessao: async (detalhes, tempoEmSegundos) => {
@@ -484,6 +490,7 @@ export const useEstudosStore = create<EstudosStore>()(
           });
           // Atualizar histórico imediatamente após adicionar sessão
           useHistoricoStore.getState().fetchHistorico(studyPlanId);
+          return novaSessao;
         } catch (error: any) {
           console.error("Failed to add session:", error);
           // Mostrar mensagem de erro mais específica
@@ -523,9 +530,11 @@ export const useEstudosStore = create<EstudosStore>()(
           if (studyPlanId) {
             useHistoricoStore.getState().fetchHistorico(studyPlanId);
           }
+          return true;
         } catch (error) {
           console.error("Failed to delete session:", error);
           toast.error("Falha ao remover sessão de estudo.");
+          return false;
         }
       },
       moveTopicoNaTrilha: (topicoId, fromDia, toDia, fromIndex, toIndex) => {

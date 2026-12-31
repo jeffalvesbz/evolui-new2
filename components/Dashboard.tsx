@@ -39,6 +39,7 @@ import { useModalStore } from '../stores/useModalStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import AcoesRecomendadas from './AcoesRecomendadas';
+import FilaMetas from './FilaMetas';
 import { mensagensDiarias } from '../data/motivacoes';
 import { gerarMensagemMotivacionalIA } from '../services/geminiService';
 import { useUnifiedStreak } from '../utils/unifiedStreakCalculator';
@@ -759,6 +760,8 @@ const Dashboard: React.FC<DashboardProps> = ({ setActiveView }) => {
           </CardContent>
         </Card>
       </section>
+
+      <FilaMetas />
 
       {/* Metas e Status */}
       <section>

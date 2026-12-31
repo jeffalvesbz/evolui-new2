@@ -70,6 +70,7 @@ const EditalManagementModal = safeLazy(() => import('./components/EditalManageme
 const ActivateDefaultEditalModal = safeLazy(() => import('./components/ActivateDefaultEditalModal'));
 const RegisterEditalModal = safeLazy(() => import('./components/RegisterEditalModal'));
 const SalvarSessaoModal = safeLazy(() => import('./components/SalvarSessaoModal'));
+const ConcluirMetaModal = safeLazy(() => import('./components/ConcluirMetaModal'));
 const AdicionarTopicoModal = safeLazy(() => import('./components/AdicionarTopicoModal'));
 const CriarCicloModal = safeLazy(() => import('./components/CriarCicloModal'));
 const GeradorPlanoModal = safeLazy(() => import('./components/GeradorPlanoModal'));
@@ -409,6 +410,7 @@ const App: React.FC = () => {
 
           <Suspense fallback={null}>
             <SalvarSessaoModal />
+            <ConcluirMetaModal />
             <EditalManagementModal />
             <ActivateDefaultEditalModal />
             <RegisterEditalModal />

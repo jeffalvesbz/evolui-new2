@@ -1,0 +1,173 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useDisciplinasStore } from '../stores/useDisciplinasStore';
+import { SessaoAtual, useEstudosStore } from '../stores/useEstudosStore';
+import { useMetasStore } from '../stores/useMetasStore';
+import { useUiStore } from '../stores/useUiStore';
+import { MetaDiaria, MODALIDADE_LABEL, isMetaDeEstudo } from '../utils/metasDiarias';
+import { sortTopicosPorNumero } from '../utils/sortTopicos';
+import { Modal } from './ui/BaseModal';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
+import { Select } from './ui/Select';
+
+const segundosDaSessao = (sessao: SessaoAtual) => {
+  if (sessao.mode === 'cronometro') return sessao.elapsedSeconds;
+  return sessao.workSecondsAccumulated + (sessao.pomodoroStage === 'work' ? sessao.elapsedSeconds : 0);
+};
+
+const inteiro = (valor: string) => (/^\d+$/.test(valor.trim()) ? Number(valor) : NaN);
+
+const Formulario: React.FC<{ meta: MetaDiaria; onClose: () => void }> = ({ meta, onClose }) => {
+  const { concluirMeta, ocupado } = useMetasStore();
+  const disciplinas = useDisciplinasStore(state => state.disciplinas);
+  const [minutos, setMinutos] = useState(() => {
+    const sessao = useEstudosStore.getState().sessaoAtual;
+    return String(sessao?.metaId === meta.id ? Math.max(1, Math.round(segundosDaSessao(sessao) / 60)) : meta.minutos);
+  });
+  const [certas, setCertas] = useState('0');
+  const [erradas, setErradas] = useState('0');
+  const [decisao, setDecisao] = useState<'terminei' | 'mais_tempo' | null>(null);
+  const [minutosExtra, setMinutosExtra] = useState(String(meta.minutos));
+  const [disciplinaId, setDisciplinaId] = useState(meta.disciplina_id ?? '');
+  const [topicoId, setTopicoId] = useState('');
+  const [erro, setErro] = useState('');
+
+  const topicos = useMemo(() => {
+    const disciplina = disciplinas.find(d => d.id === disciplinaId);
+    return sortTopicosPorNumero(disciplina?.topicos ?? []) as Array<{ id: string; titulo: string }>;
+  }, [disciplinas, disciplinaId]);
+  const estudo = isMetaDeEstudo(meta.modalidade);
+
+  const enviar = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const tempo = inteiro(minutos);
+    const nCertas = inteiro(certas || '0');
+    const nErradas = inteiro(erradas || '0');
+    const extra = inteiro(minutosExtra);
+    if (!(tempo >= 1 && tempo <= 1440)) return setErro('Informe o tempo entre 1 e 1440 minutos.');
+    if (Number.isNaN(nCertas) || Number.isNaN(nErradas)) return setErro('Informe as questões em números inteiros.');
+    if (!meta.topico_id && !topicoId) return setErro('Escolha o assunto do edital.');
+    if (estudo && !decisao) return setErro('Escolha se terminou o assunto ou se quer mais tempo.');
+    if (decisao === 'mais_tempo' && !(extra >= 1 && extra <= 1440)) {
+      return setErro('Informe a duração da meta extra entre 1 e 1440 minutos.');
+    }
+    setErro('');
+    const ok = await concluirMeta(meta.id, {
+      minutos: tempo,
+      questoesCertas: nCertas,
+      questoesErradas: nErradas,
+      decisao: decisao ?? undefined,
+      minutosExtra: decisao === 'mais_tempo' ? extra : undefined,
+      topico: meta.topico_id ? undefined : { disciplinaId, topicoId },
+    });
+    if (ok) onClose();
+  };
+
+  const opcao = (valor: 'terminei' | 'mais_tempo', titulo: string, descricao: string) => (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+        decisao === valor ? 'border-primary bg-accent' : 'border-border hover:border-primary'
+      }`}
+    >
+      <input
+        type="radio"
+        name="decisao"
+        className="mt-1 accent-primary"
+        checked={decisao === valor}
+        onChange={() => { setDecisao(valor); setErro(''); }}
+      />
+      <span>
+        <span className="block text-sm font-semibold text-foreground">{titulo}</span>
+        <span className="block text-xs text-muted-foreground">{descricao}</span>
+      </span>
+    </label>
+  );
+
+  return (
+    <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
+      <Modal.Header onClose={onClose}>
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">
+            {[meta.disciplina_nome, MODALIDADE_LABEL[meta.modalidade]].filter(Boolean).join(' · ')}
+          </p>
+          <h2 className="text-lg font-bold text-foreground break-words">{meta.titulo}</h2>
+        </div>
+      </Modal.Header>
+      <Modal.Body className="space-y-5">
+        {!meta.topico_id && (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Esta meta não corresponde a um assunto do edital. Escolha em qual registrar o estudo.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select
+                id="meta-disciplina"
+                label="Disciplina"
+                placeholder="Selecione"
+                value={disciplinaId}
+                onChange={e => { setDisciplinaId(e.target.value); setTopicoId(''); }}
+                options={disciplinas.map(d => ({ value: d.id, label: d.nome }))}
+              />
+              <Select
+                id="meta-topico"
+                label="Assunto"
+                placeholder="Selecione"
+                value={topicoId}
+                disabled={!disciplinaId}
+                onChange={e => setTopicoId(e.target.value)}
+                options={topicos.map(t => ({ value: t.id, label: t.titulo }))}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 items-end gap-3">
+          <Input id="meta-minutos" label="Tempo (min)" type="number" min={1} max={1440} inputMode="numeric" value={minutos} onChange={e => setMinutos(e.target.value)} />
+          <Input id="meta-certas" label="Certas" type="number" min={0} inputMode="numeric" value={certas} onChange={e => setCertas(e.target.value)} />
+          <Input id="meta-erradas" label="Erradas" type="number" min={0} inputMode="numeric" value={erradas} onChange={e => setErradas(e.target.value)} />
+        </div>
+
+        {estudo && (
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-medium text-muted-foreground">Como ficou este assunto?</legend>
+            {opcao('terminei', 'Terminei o assunto', 'Cancela os estudos pendentes dele e agenda revisões. Exercícios e revisões continuam.')}
+            {opcao('mais_tempo', 'Quero mais tempo', 'Cria uma meta extra no próximo espaço livre.')}
+            {decisao === 'mais_tempo' && (
+              <Input id="meta-extra" label="Duração da meta extra (min)" type="number" min={1} max={1440} inputMode="numeric" value={minutosExtra} onChange={e => setMinutosExtra(e.target.value)} />
+            )}
+          </fieldset>
+        )}
+
+        {erro && <p role="alert" className="text-sm text-red-400">{erro}</p>}
+      </Modal.Body>
+      <Modal.Footer>
+        <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+        <Button type="submit" loading={ocupado}>Concluir meta</Button>
+      </Modal.Footer>
+    </form>
+  );
+};
+
+/** Montado no App porque o cronômetro pode ser encerrado em qualquer tela. */
+const ConcluirMetaModal: React.FC = () => {
+  const { metaEmConclusaoId, closeMetaModal, openSaveModal } = useUiStore();
+  const { metas, loading } = useMetasStore();
+  const meta = metas.find(m => m.id === metaEmConclusaoId && m.status === 'pendente');
+  const naoEncontrada = !!metaEmConclusaoId && !meta && !loading;
+
+  // Sem a meta em memória (ex.: outro edital ativo), o tempo do cronômetro ainda pode ser salvo
+  useEffect(() => {
+    if (!naoEncontrada) return;
+    const doCronometro = useEstudosStore.getState().sessaoAtual?.metaId === metaEmConclusaoId;
+    closeMetaModal();
+    if (doCronometro) openSaveModal();
+  }, [naoEncontrada, metaEmConclusaoId, closeMetaModal, openSaveModal]);
+
+  return (
+    <Modal isOpen={!!meta} onClose={closeMetaModal} size="md" className="!bg-background">
+      {meta && <Formulario key={meta.id} meta={meta} onClose={closeMetaModal} />}
+    </Modal>
+  );
+};
+
+export default ConcluirMetaModal;
