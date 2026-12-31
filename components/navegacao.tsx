@@ -1,7 +1,7 @@
 import type React from 'react';
 import {
   BarChart3Icon, BookCopyIcon, CalendarClockIcon, ClipboardListIcon, FileTextIcon, HistoryIcon, LandmarkIcon,
-  LayersIcon, LayoutGridIcon, PencilRulerIcon, RepeatIcon, TrophyIcon, type IconProps,
+  LayersIcon, LayoutGridIcon, PencilRulerIcon, RepeatIcon, TrophyIcon, UsersIcon, type IconProps,
 } from './icons';
 
 export interface ItemNavegacao {
@@ -10,8 +10,13 @@ export interface ItemNavegacao {
   icon: React.FC<IconProps>;
 }
 
+export interface GrupoNavegacao {
+  titulo: string | null;
+  itens: ItemNavegacao[];
+}
+
 /** Menu do app, agrupado pelo que a pessoa quer fazer. */
-export const GRUPOS_NAVEGACAO: { titulo: string | null; itens: ItemNavegacao[] }[] = [
+export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
   { titulo: null, itens: [{ id: 'dashboard', label: 'Hoje', icon: LayoutGridIcon }] },
   {
     titulo: 'Planejar',
@@ -45,3 +50,13 @@ export const GRUPOS_NAVEGACAO: { titulo: string | null; itens: ItemNavegacao[] }
     ],
   },
 ];
+
+/** Só aparece para administradores. */
+export const GRUPO_ADMIN: GrupoNavegacao = {
+  titulo: 'Administrar',
+  itens: [
+    { id: 'admin-cargos', label: 'Cargos', icon: UsersIcon },
+    { id: 'admin-editais', label: 'Editais prontos', icon: LandmarkIcon },
+    { id: 'admin-flashcards', label: 'Flashcards prontos', icon: LayersIcon },
+  ],
+};

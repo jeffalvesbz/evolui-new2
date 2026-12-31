@@ -1,0 +1,82 @@
+import React, { useState } from 'react';
+import { DIAS_SEMANA } from '../../../../components/TrilhaSemanal/types';
+import { BaseModal, ModalBody, ModalFooter, ModalHeader } from '../../../../components/ui/BaseModal';
+import { Button } from '../../../../components/ui/Button';
+import { Input } from '../../../../components/ui/Input';
+import { Select } from '../../../../components/ui/Select';
+import { MODALIDADE_LABEL, type DiaSemana, type ModalidadeMeta } from '../../../../utils/metasDiarias';
+import type { AtividadePlano, MateriaPlano } from '../../../../utils/planoCargo';
+
+interface AtividadeModalProps {
+  materias: MateriaPlano[];
+  dia: DiaSemana;
+  atividade?: AtividadePlano;
+  onClose: () => void;
+  onSalvar: (dia: DiaSemana, dados: Omit<AtividadePlano, 'id'> & { id?: string }) => void;
+}
+
+const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInicial, atividade, onClose, onSalvar }) => {
+  const [dia, setDia] = useState(diaInicial);
+  const [materiaId, setMateriaId] = useState(atividade?.materiaId ?? materias[0].id);
+  const [assuntoId, setAssuntoId] = useState(atividade?.assuntoId ?? '');
+  const [modalidade, setModalidade] = useState<ModalidadeMeta>(atividade?.modalidade ?? 'teoria');
+  const [minutos, setMinutos] = useState(String(atividade?.minutos ?? 60));
+
+  const materia = materias.find(m => m.id === materiaId);
+  const total = Number(minutos);
+  const valido = Number.isInteger(total) && total >= 1 && total <= 1440;
+
+  const enviar = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valido) return;
+    onSalvar(dia, { id: atividade?.id, materiaId, assuntoId: assuntoId || null, modalidade, minutos: total });
+  };
+
+  return (
+    <BaseModal isOpen onClose={onClose} size="lg">
+      <ModalHeader onClose={onClose}>
+        <h2 className="text-xl font-bold">{atividade ? 'Editar atividade' : 'Nova atividade'}</h2>
+      </ModalHeader>
+      <form onSubmit={enviar} className="flex min-h-0 flex-1 flex-col">
+        <ModalBody className="space-y-4">
+          <Select
+            label="Matéria"
+            value={materiaId}
+            onChange={e => {
+              setMateriaId(e.target.value);
+              setAssuntoId('');
+            }}
+            options={materias.map(m => ({ value: m.id, label: m.nome }))}
+          />
+          <Select
+            label="Assunto"
+            value={assuntoId}
+            onChange={e => setAssuntoId(e.target.value)}
+            options={[{ value: '', label: 'Matéria inteira' }, ...(materia?.assuntos ?? []).map(a => ({ value: a.id, label: a.nome }))]}
+          />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Select
+              label="Tipo"
+              value={modalidade}
+              onChange={e => setModalidade(e.target.value as ModalidadeMeta)}
+              options={Object.entries(MODALIDADE_LABEL).map(([value, label]) => ({ value, label }))}
+            />
+            <Input label="Minutos" type="number" inputMode="numeric" min={1} max={1440} value={minutos} onChange={e => setMinutos(e.target.value)} />
+            <Select
+              label="Dia"
+              value={dia}
+              onChange={e => setDia(e.target.value as DiaSemana)}
+              options={DIAS_SEMANA.map(d => ({ value: d.id, label: d.nome }))}
+            />
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" disabled={!valido}>{atividade ? 'Salvar' : 'Adicionar'}</Button>
+        </ModalFooter>
+      </form>
+    </BaseModal>
+  );
+};
+
+export default AtividadeModal;

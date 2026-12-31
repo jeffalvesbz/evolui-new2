@@ -23,6 +23,9 @@ const routeToViewMap: Record<string, string> = {
   '/configuracoes': 'configuracoes',
   '/pagamento': 'pagamento',
   '/quiz': 'quiz',
+  '/admin/cargos': 'admin-cargos',
+  '/admin/editais': 'admin-editais',
+  '/admin/flashcards': 'admin-flashcards',
 };
 
 const viewToRouteMap: Record<string, string> = {
@@ -40,11 +43,16 @@ const viewToRouteMap: Record<string, string> = {
   'configuracoes': '/configuracoes',
   'pagamento': '/pagamento',
   'quiz': '/quiz',
+  'admin-cargos': '/admin/cargos',
+  'admin-editais': '/admin/editais',
+  'admin-flashcards': '/admin/flashcards',
 };
 
 // Função para converter pathname em view
 export const getViewFromPath = (pathname: string): string => {
-  return routeToViewMap[pathname] || 'dashboard';
+  // /admin/cargos/123 continua na seção /admin/cargos
+  const caminho = pathname.startsWith('/admin/') ? pathname.split('/').slice(0, 3).join('/') : pathname;
+  return routeToViewMap[caminho] || 'dashboard';
 };
 
 // Função para converter view em rota
@@ -95,6 +103,8 @@ const Configuracoes = safeLazy(() => import('../components/Configuracoes'));
 const PaymentPage = safeLazy(() => import('../components/PaymentPageStripe'));
 
 // Admin Pages
+const AdminCargos = safeLazy(() => import('../src/pages/admin/cargos/index'));
+const AdminCargo = safeLazy(() => import('../src/pages/admin/cargos/[id]'));
 const AdminEditaisList = safeLazy(() => import('../src/pages/admin/editais/index'));
 const AdminEditalNovo = safeLazy(() => import('../src/pages/admin/editais/novo'));
 const AdminEditalDetalhes = safeLazy(() => import('../src/pages/admin/editais/[id]'));
@@ -143,6 +153,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         <Route path="/configuracoes" element={<Configuracoes theme={theme} toggleTheme={toggleTheme} />} />
 
         {/* Admin Routes - Protegidas */}
+        <Route path="/admin/cargos" element={<ProtectedAdminRoute><AdminCargos /></ProtectedAdminRoute>} />
+        <Route path="/admin/cargos/:id" element={<ProtectedAdminRoute><AdminCargo /></ProtectedAdminRoute>} />
         <Route path="/admin/editais" element={<ProtectedAdminRoute><AdminEditaisList /></ProtectedAdminRoute>} />
         <Route path="/admin/editais/novo" element={<ProtectedAdminRoute><AdminEditalNovo /></ProtectedAdminRoute>} />
         <Route path="/admin/editais/solicitacoes" element={<ProtectedAdminRoute><AdminSolicitacoesEditais /></ProtectedAdminRoute>} />

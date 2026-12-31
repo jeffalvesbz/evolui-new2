@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
+import { useIsAdmin } from '../hooks/useIsAdmin';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { CrownIcon, LockIcon, LogOutIcon, MenuIcon, MessageCircleIcon, SettingsIcon, XIcon, type IconProps } from './icons';
 import { Marca } from './Marca';
-import { GRUPOS_NAVEGACAO } from './navegacao';
+import { GRUPO_ADMIN, GRUPOS_NAVEGACAO } from './navegacao';
 
 interface SidebarProps {
   activeView: string;
@@ -43,6 +44,8 @@ const ItemMenu: React.FC<{
 const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, onClose, isCollapsed, onToggleCollapse }) => {
   const { user, logout } = useAuthStore();
   const { canAccessPlanning, canAccessOCR, planType } = useSubscriptionStore();
+  const isAdmin = useIsAdmin();
+  const grupos = isAdmin ? [...GRUPOS_NAVEGACAO, GRUPO_ADMIN] : GRUPOS_NAVEGACAO;
   const bloqueados: Record<string, boolean> = { planejamento: !canAccessPlanning(), corretor: !canAccessOCR() };
 
   useEffect(() => {
@@ -87,7 +90,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, on
         </div>
 
         <nav aria-label="Principal" className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
-          {GRUPOS_NAVEGACAO.map(grupo => (
+          {grupos.map(grupo => (
             <div key={grupo.titulo ?? 'inicio'} className="space-y-0.5">
               {grupo.titulo &&
                 (isCollapsed ? (
