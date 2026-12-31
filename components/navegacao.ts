@@ -1,85 +1,62 @@
 import type { FC } from 'react';
-import {
-  BarChart3Icon, BookCopyIcon, CalendarDaysIcon, CheckIcon, ClockIcon, FileTextIcon, HistoryIcon, HomeIcon, LandmarkIcon, LayersIcon, MessageCircleIcon,
-  BookOpenIcon, EditIcon, LinkIcon, PlusIcon, ProgressIcon, RefreshCwIcon, RepeatIcon, SlidersIcon, TimerIcon, UsersIcon, type IconProps,
-} from './icons';
+import { BookOpenIcon, CheckIcon, FileTextIcon, HomeIcon, LandmarkIcon, ProgressIcon, RefreshCwIcon, UsersIcon, type IconProps } from './icons';
 
-export interface ItemMenu {
-  /** Tela que o item abre. */
+export interface Aba {
+  /** Tela que a aba abre. */
   id: string;
   label: string;
-  Icone: FC<IconProps>;
 }
 
-export interface GrupoMenu {
+/** Um item do menu. As telas dele aparecem como abas no topo da página. */
+export interface Secao {
   label: string;
-  itens: ItemMenu[];
+  Icone: FC<IconProps>;
+  abas: Aba[];
 }
 
-export const GRUPOS: GrupoMenu[] = [
+const SECOES: Secao[] = [
+  { label: 'Início', Icone: HomeIcon, abas: [{ id: 'dashboard', label: 'Início' }] },
   {
     label: 'Estudar',
-    itens: [
-      { id: 'dashboard', label: 'Início', Icone: HomeIcon },
-      { id: 'atividades', label: 'Atividades de hoje', Icone: CheckIcon },
-      { id: 'planejamento', label: 'Minha semana', Icone: CalendarDaysIcon },
-    ],
+    Icone: CheckIcon,
+    abas: [{ id: 'atividades', label: 'Hoje' }, { id: 'planejamento', label: 'Minha semana' }],
   },
   {
     label: 'Questões',
-    itens: [
-      { id: 'lancar', label: 'Lançar questões', Icone: PlusIcon },
-      { id: 'erros', label: 'Caderno de erros', Icone: BookCopyIcon },
-      { id: 'simulados', label: 'Simulados', Icone: FileTextIcon },
-      { id: 'analise', label: 'Análise de questões', Icone: BarChart3Icon },
-    ],
+    Icone: FileTextIcon,
+    abas: [{ id: 'lancar', label: 'Lançar questões' }, { id: 'erros', label: 'Caderno de erros' }, { id: 'simulados', label: 'Simulados' }, { id: 'analise', label: 'Análise' }],
   },
   {
     label: 'Revisar',
-    itens: [
-      { id: 'revisoes', label: 'Revisões', Icone: RefreshCwIcon },
-      { id: 'flashcards', label: 'Flashcards', Icone: LayersIcon },
-    ],
+    Icone: RefreshCwIcon,
+    abas: [{ id: 'revisoes', label: 'Revisões' }, { id: 'flashcards', label: 'Flashcards' }],
   },
   {
     label: 'Desempenho',
-    itens: [
-      { id: 'estatisticas', label: 'Progresso do plano', Icone: ProgressIcon },
-      { id: 'horas', label: 'Horas de estudo', Icone: ClockIcon },
-      { id: 'historico', label: 'Histórico', Icone: HistoryIcon },
-    ],
+    Icone: ProgressIcon,
+    abas: [{ id: 'estatisticas', label: 'Progresso' }, { id: 'horas', label: 'Horas' }, { id: 'historico', label: 'Histórico' }],
   },
   {
     label: 'Meu plano',
-    itens: [
-      { id: 'edital', label: 'Edital', Icone: LandmarkIcon },
-      { id: 'ciclos', label: 'Ciclo de matérias', Icone: RepeatIcon },
-      { id: 'materias', label: 'Matérias', Icone: BookOpenIcon },
-      { id: 'horarios', label: 'Horários', Icone: TimerIcon },
-      { id: 'ajustar', label: 'Ajustar plano', Icone: SlidersIcon },
-    ],
+    Icone: LandmarkIcon,
+    abas: [{ id: 'edital', label: 'Edital' }, { id: 'materias', label: 'Matérias' }, { id: 'ciclos', label: 'Ciclo' }, { id: 'horarios', label: 'Horários' }, { id: 'ajustar', label: 'Ajustar' }],
   },
 ];
 
-/** Os recados só aparecem em planos que vieram de um mentor. */
-export const grupoApoio = (temMentor: boolean): GrupoMenu => ({
-  label: 'Apoio',
-  itens: [
-    { id: 'materiais', label: 'Materiais', Icone: LinkIcon },
-    { id: 'anotacoes', label: 'Anotações', Icone: EditIcon },
-    ...(temMentor ? [{ id: 'recados', label: 'Recados do mentor', Icone: MessageCircleIcon }] : []),
-  ],
-});
-
-/** Só para administradores. */
-export const GRUPO_ADMIN: GrupoMenu = {
-  label: 'Administrar',
-  itens: [
-    { id: 'admin-cargos', label: 'Cargos', Icone: UsersIcon },
-    { id: 'admin-editais', label: 'Editais prontos', Icone: LandmarkIcon },
-    { id: 'admin-flashcards', label: 'Flashcards prontos', Icone: LayersIcon },
-  ],
-};
+/** Os recados só aparecem em planos que vieram de um mentor; Administrar, só para administradores. */
+export const montarSecoes = (temMentor: boolean, isAdmin: boolean): Secao[] => [
+  ...SECOES,
+  {
+    label: 'Materiais',
+    Icone: BookOpenIcon,
+    abas: [{ id: 'materiais', label: 'Materiais' }, { id: 'anotacoes', label: 'Anotações' }, ...(temMentor ? [{ id: 'recados', label: 'Recados' }] : [])],
+  },
+  ...(isAdmin ? [{
+    label: 'Administrar',
+    Icone: UsersIcon,
+    abas: [{ id: 'admin-cargos', label: 'Cargos' }, { id: 'admin-editais', label: 'Editais prontos' }, { id: 'admin-flashcards', label: 'Flashcards prontos' }],
+  }] : []),
+];
 
 /** Telas que já carregam o plano do dia por conta própria. */
 export const TELAS_DO_PLANO = ['dashboard', 'atividades', 'planejamento', 'edital', 'ciclos', 'materias', 'horarios', 'materiais', 'ajustar'];

@@ -25,6 +25,7 @@ const CELULA = 'border-b border-border pr-3 last:pr-0';
 /** Uma bolinha por vez prevista, cheia quando foi feita. */
 const Bolinhas: React.FC<{ contagem: Contagem; previstas: number; cor: string }> = ({ contagem: { feitos, total }, previstas, cor }) => {
   const quantas = Math.max(total, previstas);
+  if (quantas === 0) return <>–</>;
   if (quantas > 6) return <>{feitos} de {quantas}</>;
   return (
     <span className="inline-flex gap-1">

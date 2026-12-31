@@ -1,16 +1,13 @@
 import React, { useEffect } from 'react';
-import { useIsAdmin } from '../hooks/useIsAdmin';
-import { useCadernoErrosStore } from '../stores/useCadernoErrosStore';
+import { useSecoes } from '../hooks/useSecoes';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useMentoriaStore } from '../stores/useMentoriaStore';
 import { useMetasStore } from '../stores/useMetasStore';
-import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
-import { getSaoPauloDateISO } from '../utils/dateUtils';
 import { Marca } from './Marca';
-import { GRUPOS, GRUPO_ADMIN, TELAS_DO_PLANO, grupoApoio } from './navegacao';
+import { TELAS_DO_PLANO } from './navegacao';
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, useSidebar,
+  Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, useSidebar,
 } from './shadcn/sidebar';
 
 interface MenuLateralProps {
@@ -19,13 +16,11 @@ interface MenuLateralProps {
 }
 
 const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) => {
-  const isAdmin = useIsAdmin();
+  const { secoes, contadores } = useSecoes();
   const editalId = useEditalStore(state => state.editalAtivo?.id);
   const bloqueado = useSubscriptionStore(state => !state.canAccessPlanning());
-  const { metas, hoje, studyPlanId, carregar } = useMetasStore();
-  const { mentoria, planoId, carregar: carregarMentoria } = useMentoriaStore();
-  const revisoes = useRevisoesStore(state => state.revisoes);
-  const errosParaRefazer = useCadernoErrosStore(state => state.erros.filter(e => !e.resolvido).length);
+  const { studyPlanId, carregar } = useMetasStore();
+  const { planoId, carregar: carregarMentoria } = useMentoriaStore();
   const { setOpenMobile } = useSidebar();
 
   // Os contadores precisam do plano mesmo quando a pessoa entra direto por outra tela
@@ -38,16 +33,6 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
   useEffect(() => {
     if (faltaMentoria && editalId) carregarMentoria(editalId);
   }, [faltaMentoria, editalId, carregarMentoria]);
-
-  const doMentor = planoId === editalId ? mentoria : null;
-  const hojeReal = getSaoPauloDateISO();
-  const contadores: Record<string, number> = {
-    atividades: studyPlanId === editalId ? metas.filter(m => m.status === 'pendente' && m.data_planejada <= hoje).length : 0,
-    erros: editalId ? errosParaRefazer : 0,
-    revisoes: editalId ? revisoes.filter(r => r.status !== 'concluida' && r.data_prevista.slice(0, 10) <= hojeReal).length : 0,
-    recados: doMentor?.recados.filter(r => r.novo).length ?? 0,
-  };
-  const grupos = [...GRUPOS, grupoApoio(!!doMentor), ...(isAdmin ? [GRUPO_ADMIN] : [])];
 
   const abrir = (id: string) => {
     setOpenMobile(false);
@@ -62,22 +47,20 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
         </button>
       </SidebarHeader>
       <SidebarContent aria-label="Principal">
-        {grupos.map(grupo => (
-          <SidebarGroup key={grupo.label}>
-            <SidebarGroupLabel>{grupo.label}</SidebarGroupLabel>
-            <SidebarMenu>
-              {grupo.itens.map(({ id, label, Icone }) => (
-                <li key={id}>
-                  <SidebarMenuButton isActive={id === activeView} onClick={() => abrir(id)}>
-                    <Icone />
-                    {label}
-                    {contadores[id] > 0 && <SidebarMenuBadge>{contadores[id]}</SidebarMenuBadge>}
-                  </SidebarMenuButton>
-                </li>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+        <SidebarMenu className="gap-1 pt-4">
+          {secoes.map(({ label, Icone, abas }) => {
+            const total = abas.reduce((soma, a) => soma + (contadores[a.id] ?? 0), 0);
+            return (
+              <li key={label}>
+                <SidebarMenuButton isActive={abas.some(a => a.id === activeView)} onClick={() => abrir(abas[0].id)} className="lg:min-h-11">
+                  <Icone />
+                  {label}
+                  {total > 0 && <SidebarMenuBadge>{total}</SidebarMenuBadge>}
+                </SidebarMenuButton>
+              </li>
+            );
+          })}
+        </SidebarMenu>
       </SidebarContent>
     </Sidebar>
   );

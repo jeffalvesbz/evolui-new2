@@ -23,6 +23,7 @@ import { useFriendsStore } from './stores/useFriendsStore';
 import BotaoCronometro from './components/BotaoCronometro';
 import Cabecalho from './components/Cabecalho';
 import { Marca } from './components/Marca';
+import AbasDaSecao from './components/AbasDaSecao';
 import MenuLateral from './components/MenuLateral';
 import { SidebarProvider } from './components/shadcn/sidebar';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -313,6 +314,7 @@ const App: React.FC = () => {
               />
               <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
                 <div className="mx-auto w-full max-w-[1280px] px-4 pb-28 pt-6 sm:px-8 lg:px-10 lg:pt-7">
+                  <AbasDaSecao activeView={currentView} setActiveView={setActiveView} />
                   <ErrorBoundary>
                     <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
                   </ErrorBoundary>
