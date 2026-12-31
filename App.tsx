@@ -22,6 +22,7 @@ import { usePlanejamento } from './stores/usePlanejamento';
 import { useAuthStore } from './stores/useAuthStore';
 import { useSubscriptionStore } from './stores/useSubscriptionStore';
 import { useFriendsStore } from './stores/useFriendsStore';
+import BotaoCronometro from './components/BotaoCronometro';
 import Cabecalho from './components/Cabecalho';
 import { Marca } from './components/Marca';
 import MobileNav from './components/MobileNav';
@@ -341,11 +342,12 @@ const App: React.FC = () => {
               onAbrirBusca={() => setIsCommandPaletteOpen(true)}
             />
             <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-              <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-8 lg:py-8">
+              <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 lg:px-8 lg:pt-8">
                 <ErrorBoundary>
                   <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
                 </ErrorBoundary>
               </div>
+              <BotaoCronometro />
               <Suspense fallback={null}>
                 <CronometroInteligente />
               </Suspense>

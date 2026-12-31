@@ -7,7 +7,7 @@ import type { Theme } from '../types';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import Breadcrumb from './Breadcrumb';
 import EditalSelector from './EditalSelector';
-import { BellIcon, SearchIcon, TimerIcon } from './icons';
+import { BellIcon, SearchIcon } from './icons';
 import { Marca } from './Marca';
 import ThemeSwitcher from './ThemeSwitcher';
 import { useBreadcrumb } from '../contexts/BreadcrumbContext';
@@ -26,8 +26,6 @@ const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, s
   const user = useAuthStore(state => state.user);
   const editalAtivo = useEditalStore(state => state.editalAtivo);
   const revisoes = useRevisoesStore(state => state.revisoes);
-  const sessaoAtual = useEstudosStore(state => state.sessaoAtual);
-  const iniciarSessaoLivre = useEstudosStore(state => state.iniciarSessaoInteligente);
   const { breadcrumbs } = useBreadcrumb();
   const [avisosAbertos, setAvisosAbertos] = useState(false);
 
@@ -64,11 +62,6 @@ const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, s
           <button type="button" className={`${botaoIcone} hidden sm:flex lg:hidden`} onClick={onAbrirBusca} aria-label="Buscar no app" title="Buscar (Ctrl+K)">
             <SearchIcon className="h-5 w-5" />
           </button>
-          {!sessaoAtual && (
-            <button type="button" className={botaoIcone} onClick={iniciarSessaoLivre} aria-label="Iniciar cronômetro livre" title="Iniciar cronômetro livre">
-              <TimerIcon className="h-5 w-5" />
-            </button>
-          )}
           <button type="button" className={botaoIcone} onClick={() => setAvisosAbertos(v => !v)} aria-label={temAviso ? 'Avisos, há novidades' : 'Avisos'}>
             <BellIcon className="h-5 w-5" />
             {temAviso && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-card bg-destructive" />}

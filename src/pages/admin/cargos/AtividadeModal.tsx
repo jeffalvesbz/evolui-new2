@@ -5,9 +5,11 @@ import { Button } from '../../../../components/ui/Button';
 import { Input } from '../../../../components/ui/Input';
 import { Select } from '../../../../components/ui/Select';
 import { Textarea } from '../../../../components/ui/Textarea';
-import { MODALIDADE_LABEL, type DiaSemana, type ModalidadeMeta } from '../../../../utils/metasDiarias';
+import { MODALIDADE_LABEL, minutosPadrao, type DiaSemana, type ModalidadeMeta } from '../../../../utils/metasDiarias';
 import { normalizarLink } from '../../../../utils/links';
-import type { AtividadePlano, MateriaPlano } from '../../../../utils/planoCargo';
+import { formatarMinutos, type AtividadePlano, type MateriaPlano } from '../../../../utils/planoCargo';
+
+const TEMPOS_RAPIDOS = [30, 60, 90];
 
 interface AtividadeModalProps {
   materias: MateriaPlano[];
@@ -22,7 +24,7 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
   const [materiaId, setMateriaId] = useState(atividade?.materiaId ?? materias[0].id);
   const [assuntoId, setAssuntoId] = useState(atividade?.assuntoId ?? '');
   const [modalidade, setModalidade] = useState<ModalidadeMeta>(atividade?.modalidade ?? 'teoria');
-  const [minutos, setMinutos] = useState(String(atividade?.minutos ?? 60));
+  const [minutos, setMinutos] = useState(String(atividade?.minutos ?? minutosPadrao(modalidade)));
   const [dica, setDica] = useState(atividade?.dica ?? '');
   const [link, setLink] = useState(atividade?.link ?? '');
   const [erroLink, setErroLink] = useState('');
@@ -77,7 +79,12 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
             <Select
               label="Tipo"
               value={modalidade}
-              onChange={e => setModalidade(e.target.value as ModalidadeMeta)}
+              onChange={e => {
+                const nova = e.target.value as ModalidadeMeta;
+                // Só troca o tempo que ainda é o sugerido
+                if (total === minutosPadrao(modalidade)) setMinutos(String(minutosPadrao(nova)));
+                setModalidade(nova);
+              }}
               options={Object.entries(MODALIDADE_LABEL).map(([value, label]) => ({ value, label }))}
             />
             <Input label="Minutos" type="number" inputMode="numeric" min={1} max={1440} value={minutos} onChange={e => setMinutos(e.target.value)} />
@@ -87,6 +94,13 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
               onChange={e => setDia(e.target.value as DiaSemana)}
               options={DIAS_SEMANA.map(d => ({ value: d.id, label: d.nome }))}
             />
+          </div>
+          <div role="group" aria-label="Tempo sugerido" className="flex flex-wrap gap-2">
+            {TEMPOS_RAPIDOS.map(m => (
+              <Button key={m} type="button" size="sm" variant={total === m ? 'primary' : 'outline'} aria-pressed={total === m} onClick={() => setMinutos(String(m))}>
+                {formatarMinutos(m)}
+              </Button>
+            ))}
           </div>
           <Textarea
             label="Dica para o aluno"

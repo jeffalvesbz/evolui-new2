@@ -45,7 +45,9 @@ export interface Pausa {
 }
 
 export const DIAS: DiaSemana[] = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
-export const MINUTOS_PADRAO = 60;
+/** Duração sugerida: revisão e questões são curtas; teoria, lei seca e redação levam 1h. */
+export const minutosPadrao = (modalidade: ModalidadeMeta): number =>
+    modalidade === 'revisao' || modalidade === 'questao' ? 30 : 60;
 
 export const MODALIDADE_LABEL: Record<ModalidadeMeta, string> = {
     teoria: 'Teoria',
@@ -221,6 +223,7 @@ function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | nu
             const link = normalizarLink(String(ia.link ?? '')) ?? undefined;
             const dica = ia.dica ? String(ia.dica) : undefined;
             const minutos = Math.round(Number(ia.duracaoEstimada));
+            const modalidade: ModalidadeMeta = Object.keys(MODALIDADE_LABEL).includes(ia.type) ? ia.type : 'teoria';
             return {
                 chave: ia.id,
                 disciplina,
@@ -228,8 +231,8 @@ function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | nu
                 disciplinaNome: disciplina?.nome ?? nome,
                 titulo: ia.titulo,
                 ...(dica || link ? { orientacao: { dica, link } } : {}),
-                modalidade: Object.keys(MODALIDADE_LABEL).includes(ia.type) ? ia.type : 'teoria',
-                minutos: minutos >= 1 && minutos <= 1440 ? minutos : MINUTOS_PADRAO,
+                modalidade,
+                minutos: minutos >= 1 && minutos <= 1440 ? minutos : minutosPadrao(modalidade),
             };
         } catch {
             return null;
@@ -238,15 +241,16 @@ function lerItemTrilha(item: string, disciplinas: Disciplina[]): ItemTrilha | nu
     for (const disciplina of disciplinas) {
         const topico = disciplina.topicos?.find(t => t.id === item);
         if (topico) {
+            // Na trilha manual, assunto já concluído só entra como revisão
+            const modalidade = topico.concluido ? 'revisao' : 'teoria';
             return {
                 chave: item,
                 disciplina,
                 topico,
                 disciplinaNome: disciplina.nome,
                 titulo: topico.titulo,
-                // Na trilha manual, assunto já concluído só entra como revisão
-                modalidade: topico.concluido ? 'revisao' : 'teoria',
-                minutos: MINUTOS_PADRAO,
+                modalidade,
+                minutos: minutosPadrao(modalidade),
             };
         }
     }

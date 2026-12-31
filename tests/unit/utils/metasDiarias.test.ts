@@ -137,7 +137,7 @@ describe('sincronizarComTrilha', () => {
     it('gera metas de tópicos manuais e da IA', () => {
         const { novas } = rodar({ [SEG]: { ...vazia, seg: ['t1', 't2', 'apagado'], qui: [ia({})] } });
         expect(novas.map(n => [n.topico_id, n.modalidade, n.minutos, n.data_original])).toEqual([
-            ['t1', 'teoria', 60, SEG], ['t2', 'revisao', 60, SEG], ['t1', 'questao', 45, QUI],
+            ['t1', 'teoria', 60, SEG], ['t2', 'revisao', 30, SEG], ['t1', 'questao', 45, QUI],
         ]);
     });
     it('mantém sem tópico o item da IA que não existe no edital', () => {
