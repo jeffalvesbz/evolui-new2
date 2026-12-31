@@ -122,14 +122,6 @@ const tutorialSteps: TutorialStep[] = [
     description: 'Acesse estatísticas avançadas sobre seus estudos. Veja gráficos de tempo por disciplina, distribuição semanal, progresso geral e métricas que ajudam a otimizar sua rotina de estudos.',
     position: 'bottom',
     view: 'estatisticas'
-  },
-  {
-    id: 'corretor',
-    target: '[data-tutorial="corretor-content"]',
-    title: 'Corretor de Redação',
-    description: 'Use o corretor de redação para praticar suas redações. O sistema analisa seu texto e fornece feedback detalhado, ajudando você a melhorar sua escrita e argumentação.',
-    position: 'bottom',
-    view: 'corretor'
   }
 ];
 

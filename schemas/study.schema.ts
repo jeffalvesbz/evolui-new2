@@ -64,27 +64,9 @@ export const createFlashcardSchema = z.object({
     .optional(),
 });
 
-/**
- * Schema de validação para correção de redação
- */
-export const redacaoSchema = z.object({
-  texto: z
-    .string()
-    .min(50, 'A redação deve ter no mínimo 50 caracteres')
-    .max(10000, 'A redação não pode exceder 10.000 caracteres'),
-  banca: z
-    .string()
-    .min(1, 'Selecione uma banca'),
-  notaMaxima: z
-    .number()
-    .min(0, 'Nota máxima inválida')
-    .max(1000, 'Nota máxima muito alta'),
-});
-
 export type CreateSessionInput = z.infer<typeof createSessionSchema>;
 export type CreateCicloInput = z.infer<typeof createCicloSchema>;
 export type CreateFlashcardInput = z.infer<typeof createFlashcardSchema>;
-export type RedacaoInput = z.infer<typeof redacaoSchema>;
 
 
 

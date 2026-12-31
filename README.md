@@ -35,8 +35,6 @@ Plataforma completa de estudos com acompanhamento de progresso para concursos e 
    - `VITE_SUPABASE_URL` - URL do seu projeto Supabase
    - `VITE_SUPABASE_ANON_KEY` - Chave anônima do Supabase
 
-   A chave do Gemini fica nos secrets do Supabase, nunca no `.env` do site (veja `EDGE_FUNCTIONS_DEPLOY.md`).
-
 3. **Execute o app em modo desenvolvimento:**
    ```bash
    npm run dev

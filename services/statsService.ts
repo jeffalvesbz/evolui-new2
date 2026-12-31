@@ -25,20 +25,3 @@ export async function countFlashcardsCreatedThisMonth(userId: string): Promise<n
     const total = (data as any[])?.reduce((sum, record) => sum + (record.count || 0), 0) || 0;
     return total;
 }
-
-/**
- * Registra a geração de flashcards via IA
- */
-export async function recordFlashcardGeneration(userId: string, count: number): Promise<void> {
-    const { error } = await (supabase
-        .from('flashcard_generation_log') as any)
-        .insert({
-            user_id: userId,
-            count: count
-        });
-
-    if (error) {
-        console.error('Erro ao registrar geração de flashcards:', error);
-        // Não lançar erro para não interromper o fluxo se o log falhar, mas logar console
-    }
-}

@@ -10,12 +10,7 @@ import {
     CalendarDaysIcon,
     GripVerticalIcon,
     Trash2Icon,
-    ClockIcon,
-    SparklesIcon,
-    ArrowRightIcon,
-    TargetIcon,
-    FlameIcon,
-    ArrowLeftIcon
+    ClockIcon
 } from './icons';
 import { useModalStore } from '../stores/useModalStore';
 import { toast } from './Sonner';
@@ -49,8 +44,6 @@ const TrilhaSemanal: React.FC = () => {
         setSemanaAtualKey,
         trilhaConclusao,
         loadTrilhaSemanal,
-        gerarTrilhaComIA, // Added for AI Planning
-        loading: loadingEstudos // Added for AI Planning
     } = useEstudosStore();
     const disciplinasStore = useDisciplinasStore(state => state.disciplinas); // Renamed to avoid conflict
     const { editalAtivo } = useEditalStore();
@@ -82,64 +75,7 @@ const TrilhaSemanal: React.FC = () => {
     const [overId, setOverId] = useState<string | null>(null);
     const [dragOverDia, setDragOverDia] = useState<string | null>(null);
 
-    // AI Planning State
-    const [isAiModalOpen, setIsAiModalOpen] = useState(false);
-    const [aiStep, setAiStep] = useState(1);
-    const [aiConfig, setAiConfig] = useState({
-        horasPorDia: 4,
-        nivel: 'intermediario',
-        foco: 'equilibrado',
-        materiasSelecionadas: [] as string[]
-    });
-
     const disciplinas = disciplinasStore || [];
-
-    // Initialize selected subjects ONLY when modal opens (not when user deselects)
-    useEffect(() => {
-        if (isAiModalOpen && disciplinas.length > 0 && aiConfig.materiasSelecionadas.length === 0) {
-            setAiConfig(prev => ({
-                ...prev,
-                materiasSelecionadas: disciplinas.map(d => d.id)
-            }));
-        }
-    }, [isAiModalOpen, disciplinas.length]); // Removido aiConfig.materiasSelecionadas.length!
-
-
-    const handleOpenAiPlanning = () => {
-        if (!canAccessPlanning()) {
-            toast.error("Funcionalidade exclusiva para assinantes Premium!");
-            return;
-        }
-        setIsAiModalOpen(true);
-        setAiStep(1);
-    };
-
-    const handleGenerateAiParams = async () => {
-        if (aiConfig.materiasSelecionadas.length === 0) {
-            toast.error("Selecione pelo menos uma matéria.");
-            return;
-        }
-
-        await gerarTrilhaComIA({
-            horasPorDia: aiConfig.horasPorDia,
-            materias: aiConfig.materiasSelecionadas,
-            nivel: aiConfig.nivel,
-            foco: aiConfig.foco
-        });
-        setIsAiModalOpen(false);
-    };
-
-    const toggleMateriaSelection = (id: string) => {
-        setAiConfig(prev => {
-            const isSelected = prev.materiasSelecionadas.includes(id);
-            return {
-                ...prev,
-                materiasSelecionadas: isSelected
-                    ? prev.materiasSelecionadas.filter(m => m !== id)
-                    : [...prev.materiasSelecionadas, id]
-            };
-        });
-    };
 
     // Configurar sensores para drag & drop com menor distância de ativação
     const sensors = useSensors(
@@ -682,19 +618,11 @@ const TrilhaSemanal: React.FC = () => {
             <div data-tutorial="planejamento-content" className="flex flex-col h-full overflow-hidden bg-background">
                 <div className="flex flex-1 justify-center overflow-hidden">
                     <div className="flex w-full flex-col gap-6 h-full overflow-hidden">
-                        {/* Título e Botão IA */}
+                        {/* Título */}
                         <div className="px-2 flex-shrink-0 flex items-center justify-between gap-4">
                             <h1 className="text-3xl font-bold sm:text-4xl">
                                 Trilha da semana
                             </h1>
-                            <button
-                                onClick={handleOpenAiPlanning}
-                                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:opacity-90 font-semibold text-sm transition-all shadow-md hover:shadow-lg"
-                                title="Gerar planejamento semanal com IA"
-                            >
-                                <SparklesIcon className="w-4 h-4" />
-                                <span className="hidden sm:inline">Planejar com IA</span>
-                            </button>
                         </div>
 
                         {/* Navegação de semanas com tabs */}
@@ -807,189 +735,6 @@ const TrilhaSemanal: React.FC = () => {
                         </main>
                     </div>
                 </div>
-
-                {/* AI Planning Modal */}
-                {isAiModalOpen && (
-                    <div
-                        className="fixed inset-0 bg-background/95 backdrop-blur-md z-[100] flex items-center justify-center p-2 sm:p-4"
-                        onClick={() => setIsAiModalOpen(false)}
-                    >
-                        <div
-                            className="bg-card border-2 border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[95vh] sm:max-h-[85vh] flex flex-col"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            {/* Header */}
-                            <div className="p-3 sm:p-4 border-b border-border flex items-start sm:items-center justify-between gap-2 flex-shrink-0">
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <div className="p-2 bg-secondary/10 rounded-lg flex-shrink-0">
-                                        <SparklesIcon className="w-5 h-5 text-secondary" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <h2 className="text-lg sm:text-xl font-bold truncate">Planejamento Inteligente</h2>
-                                        <p className="text-xs sm:text-sm text-muted-foreground mt-1 truncate">
-                                            {aiStep === 1 ? 'Passo 1 de 2: Preferências' : 'Passo 2 de 2: Matérias'}
-                                        </p>
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => setIsAiModalOpen(false)}
-                                    className="p-1.5 sm:p-1 rounded hover:bg-muted transition-colors flex-shrink-0"
-                                    aria-label="Fechar modal"
-                                >
-                                    <XIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                                </button>
-                            </div>
-
-                            {/* Body */}
-                            <div className="p-6 max-h-[60vh] overflow-y-auto">
-                                {aiStep === 1 ? (
-                                    <div className="space-y-6">
-                                        <div className="space-y-3">
-                                            <label className="text-sm font-medium flex items-center gap-2">
-                                                <ClockIcon className="w-4 h-4 text-primary" />
-                                                Horas por dia
-                                            </label>
-                                            <div className="flex items-center gap-4">
-                                                <input
-                                                    type="range"
-                                                    min="1" max="12"
-                                                    value={aiConfig.horasPorDia}
-                                                    onChange={(e) => setAiConfig({ ...aiConfig, horasPorDia: parseInt(e.target.value) })}
-                                                    className="flex-1 h-2 bg-muted rounded-full appearance-none cursor-pointer accent-primary"
-                                                />
-                                                <span className="w-12 text-center font-bold bg-muted px-2 py-1 rounded-md">
-                                                    {aiConfig.horasPorDia}h
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-3">
-                                            <label className="text-sm font-medium flex items-center gap-2">
-                                                <TargetIcon className="w-4 h-4 text-primary" />
-                                                Nível de Conhecimento
-                                            </label>
-                                            <div className="grid grid-cols-3 gap-2">
-                                                {['iniciante', 'intermediario', 'avancado'].map((opt) => (
-                                                    <button
-                                                        key={opt}
-                                                        onClick={() => setAiConfig({ ...aiConfig, nivel: opt })}
-                                                        className={`px-3 py-2 rounded-lg text-sm font-medium capitalize transition-all border ${aiConfig.nivel === opt
-                                                            ? 'bg-primary/10 border-primary text-primary'
-                                                            : 'bg-muted/50 border-transparent hover:bg-muted text-muted-foreground'
-                                                            }`}
-                                                    >
-                                                        {opt}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        <div className="space-y-3">
-                                            <label className="text-sm font-medium flex items-center gap-2">
-                                                <FlameIcon className="w-4 h-4 text-primary" />
-                                                Foco da Semana
-                                            </label>
-                                            <select
-                                                value={aiConfig.foco}
-                                                onChange={(e) => setAiConfig({ ...aiConfig, foco: e.target.value })}
-                                                className="w-full px-3 py-2 bg-background border border-border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
-                                            >
-                                                <option value="equilibrado">Equilibrado</option>
-                                                <option value="teoria">Foco em Teoria (Avançar Conteúdo)</option>
-                                                <option value="questoes">Foco em Questões (Prática)</option>
-                                                <option value="revisao">Foco em Revisão</option>
-                                                <option value="lei_seca">Foco em Lei Seca</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className="text-sm font-medium">Selecione as disciplinas:</span>
-                                            <button
-                                                onClick={() => {
-                                                    const todasSelecionadas = aiConfig.materiasSelecionadas.length === disciplinas.length;
-                                                    setAiConfig(prev => ({
-                                                        ...prev,
-                                                        materiasSelecionadas: todasSelecionadas ? [] : disciplinas.map(d => d.id)
-                                                    }));
-                                                }}
-                                                className="text-xs text-primary hover:underline font-semibold"
-                                            >
-                                                {aiConfig.materiasSelecionadas.length === disciplinas.length
-                                                    ? 'Desmarcar Todas'
-                                                    : 'Marcar Todas'}
-                                            </button>
-                                        </div>
-                                        <div className="space-y-2">
-                                            {disciplinas.map(d => (
-                                                <label key={d.id} className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl cursor-pointer hover:bg-muted transition-colors border border-transparent hover:border-primary/20">
-                                                    <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${aiConfig.materiasSelecionadas.includes(d.id)
-                                                        ? 'bg-primary border-primary text-primary-foreground'
-                                                        : 'border-muted-foreground/30 bg-background'
-                                                        }`}>
-                                                        {aiConfig.materiasSelecionadas.includes(d.id) && <CheckIcon className="w-3 h-3" />}
-                                                    </div>
-                                                    <input
-                                                        type="checkbox"
-                                                        className="hidden"
-                                                        checked={aiConfig.materiasSelecionadas.includes(d.id)}
-                                                        onChange={() => toggleMateriaSelection(d.id)}
-                                                    />
-                                                    <span className="font-medium text-sm">{d.nome}</span>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Footer */}
-                            <div className="p-6 border-t border-border bg-muted/30 flex justify-between items-center">
-                                {aiStep === 2 ? (
-                                    <button
-                                        onClick={() => setAiStep(1)}
-                                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                                    >
-                                        <ArrowLeftIcon className="w-4 h-4" />
-                                        Voltar
-                                    </button>
-                                ) : (
-                                    <div />
-                                )}
-
-                                {aiStep === 1 ? (
-                                    <button
-                                        onClick={() => setAiStep(2)}
-                                        className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm shadow-md hover:bg-primary/90 transition-all flex items-center gap-2"
-                                    >
-                                        Próximo
-                                        <ArrowRightIcon className="w-4 h-4" />
-                                    </button>
-                                ) : (
-                                    <button
-                                        onClick={handleGenerateAiParams}
-                                        disabled={loadingEstudos}
-                                        className="px-6 py-2 bg-primary text-primary-foreground rounded-xl font-bold text-sm  hover:scale-105 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        {loadingEstudos ? (
-                                            <>
-                                                <SparklesIcon className="w-4 h-4 animate-spin" />
-                                                Gerando...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <SparklesIcon className="w-4 h-4" />
-                                                Gerar Planejamento
-                                            </>
-                                        )}
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-
 
                 {/* Modal para adicionar tópicos - Responsivo */}
                 {modalAdicionarAberto && (

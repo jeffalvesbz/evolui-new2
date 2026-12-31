@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../../../services/supabaseClient';
-import { processarTextoEdital } from '../../../../services/geminiService';
+import { lerTextoEdital } from '../../../../utils/lerTextoEdital';
 import { ArrowLeftIcon } from '../../../../components/icons';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../../components/ui/Card';
 
@@ -10,7 +10,6 @@ const AdminEditalNovo: React.FC = () => {
     const [mode, setMode] = useState<'manual' | 'json' | 'texto'>('manual');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [processandoTexto, setProcessandoTexto] = useState(false);
 
     // Manual Mode State
     const [formData, setFormData] = useState({
@@ -25,7 +24,10 @@ const AdminEditalNovo: React.FC = () => {
     const [jsonInput, setJsonInput] = useState('');
 
     // Texto Mode State
+    const [textoNome, setTextoNome] = useState('');
     const [textoInput, setTextoInput] = useState('');
+    const resumo = lerTextoEdital(textoInput);
+    const totalAssuntos = resumo.reduce((soma, d) => soma + d.topicos.length, 0);
 
     const handleManualSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -85,13 +87,11 @@ const AdminEditalNovo: React.FC = () => {
         });
     };
 
-    const handleJsonSubmit = async () => {
+    const importar = async (data: any) => {
         setLoading(true);
         setError(null);
 
         try {
-            const data = JSON.parse(jsonInput);
-
             // Suporta dois formatos:
             // 1. Formato novo: { meta: { orgao, cargo, versao }, disciplinas: [{ nome, conteudo: [...] }] }
             // 2. Formato antigo: { nome, banca, ano, cargo, disciplinas: [{ nome, topicos: [...] }] }
@@ -139,23 +139,6 @@ const AdminEditalNovo: React.FC = () => {
 
             const editalId = editalData.id;
 
-            // Função para formatar texto em Title Case (primeira letra de cada palavra maiúscula)
-            const formatarTitleCase = (texto: string): string => {
-                if (!texto) return '';
-                return texto
-                    .split(' ')
-                    .map(palavra => {
-                        if (!palavra) return palavra;
-                        // Manter siglas em maiúsculas (ex: TCDF, CEBRASPE)
-                        if (palavra === palavra.toUpperCase() && palavra.length > 1) {
-                            return palavra;
-                        }
-                        // Primeira letra maiúscula, resto minúscula
-                        return palavra.charAt(0).toUpperCase() + palavra.slice(1).toLowerCase();
-                    })
-                    .join(' ');
-            };
-
             // 2. Create Disciplinas and Topicos
             for (const [index, disciplina] of data.disciplinas.entries()) {
                 if (!disciplina.nome) continue;
@@ -164,7 +147,7 @@ const AdminEditalNovo: React.FC = () => {
                     .from('disciplinas_default')
                     .insert([{
                         edital_default_id: editalId,
-                        nome: formatarTitleCase(disciplina.nome),
+                        nome: disciplina.nome,
                         ordem: index
                     }])
                     .select()
@@ -236,29 +219,17 @@ const AdminEditalNovo: React.FC = () => {
         }
     };
 
-    const handleProcessarTexto = async () => {
-        setProcessandoTexto(true);
-        setError(null);
-
+    const handleJsonSubmit = () => {
         try {
-            if (!textoInput || textoInput.trim().length < 50) {
-                throw new Error('Texto muito curto. Forneça pelo menos 50 caracteres do edital.');
-            }
-
-            // Processar texto usando IA
-            const data = await processarTextoEdital(textoInput);
-
-            // Converter para JSON e usar a mesma lógica de importação
-            setJsonInput(JSON.stringify(data, null, 2));
-            setMode('json');
-
-            // Processar automaticamente
-            await handleJsonSubmit();
-        } catch (err: any) {
-            setError(err.message || 'Erro ao processar texto. Verifique se a API Key do Gemini está configurada.');
-        } finally {
-            setProcessandoTexto(false);
+            importar(JSON.parse(jsonInput));
+        } catch {
+            setError('O JSON está mal formatado. Confira vírgulas, aspas e chaves.');
         }
+    };
+
+    const handleTextoSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        importar({ nome: textoNome.trim(), disciplinas: lerTextoEdital(textoInput) });
     };
 
     return (
@@ -278,7 +249,7 @@ const AdminEditalNovo: React.FC = () => {
                     onClick={() => setMode('manual')}
                     className={`px-4 py-2 rounded-md font-medium transition-colors ${mode === 'manual'
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        : 'bg-muted text-foreground hover:bg-muted/80'
                         }`}
                 >
                     Modo Manual
@@ -287,7 +258,7 @@ const AdminEditalNovo: React.FC = () => {
                     onClick={() => setMode('json')}
                     className={`px-4 py-2 rounded-md font-medium transition-colors ${mode === 'json'
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        : 'bg-muted text-foreground hover:bg-muted/80'
                         }`}
                 >
                     Modo JSON
@@ -296,10 +267,10 @@ const AdminEditalNovo: React.FC = () => {
                     onClick={() => setMode('texto')}
                     className={`px-4 py-2 rounded-md font-medium transition-colors ${mode === 'texto'
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        : 'bg-muted text-foreground hover:bg-muted/80'
                         }`}
                 >
-                    Processar Texto (IA)
+                    Colar texto
                 </button>
             </div>
 
@@ -433,55 +404,47 @@ const AdminEditalNovo: React.FC = () => {
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-4">
+                        <form onSubmit={handleTextoSubmit} className="space-y-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium">Cole o texto bruto do edital</label>
-                                <p className="text-xs text-muted-foreground">
-                                    Cole aqui o texto completo do edital (copiado de PDF ou documento). A IA irá extrair automaticamente as disciplinas e tópicos.
-                                </p>
-                                <textarea
-                                    value={textoInput}
-                                    onChange={(e) => setTextoInput(e.target.value)}
-                                    className="w-full h-96 p-4 rounded-md bg-muted border border-input font-mono text-sm focus:border-primary outline-none"
-                                    placeholder="Cole aqui o texto completo do edital. Exemplo:
-
-EDITAL DE CONCURSO PÚBLICO Nº 01/2024
-TRIBUNAL DE CONTAS DO DISTRITO FEDERAL - TCDF
-CARGO: AUDITOR DE CONTROLE EXTERNO
-
-CONTEÚDO PROGRAMÁTICO
-
-1. DIREITO CIVIL
-1.1 Lei de Introdução às Normas do Direito Brasileiro
-1.1.1 Vigência e aplicação das leis
-1.1.2 Conflito das leis no tempo
-1.2 Contratos
-1.2.1 Formação dos contratos
-1.2.2 Efeitos dos contratos
-
-2. DIREITO ADMINISTRATIVO
-2.1 Princípios da Administração Pública
-2.2 Atos Administrativos
-..."
+                                <label htmlFor="texto-nome" className="text-sm font-medium">Nome do edital</label>
+                                <input
+                                    id="texto-nome"
+                                    required
+                                    value={textoNome}
+                                    onChange={(e) => setTextoNome(e.target.value)}
+                                    className="w-full p-2 rounded-md bg-background border border-input focus:border-primary outline-none"
+                                    placeholder="Ex: Professor de História"
                                 />
                             </div>
-                            <div className="flex justify-end pt-4">
+                            <div className="space-y-2">
+                                <label htmlFor="texto-edital" className="text-sm font-medium">Matérias e assuntos</label>
+                                <p className="text-xs text-muted-foreground">
+                                    Escreva a matéria na primeira linha e um assunto por linha abaixo. Deixe uma linha em branco entre as matérias.
+                                </p>
+                                <textarea
+                                    id="texto-edital"
+                                    required
+                                    value={textoInput}
+                                    onChange={(e) => setTextoInput(e.target.value)}
+                                    className="w-full h-96 p-4 rounded-md bg-muted border border-input text-sm focus:border-primary outline-none"
+                                    placeholder={'História do Brasil\nBrasil Colônia\nBrasil Império\n\nDidática\nPlanejamento de ensino\nAvaliação da aprendizagem'}
+                                />
+                            </div>
+                            <div className="flex items-center justify-end gap-4 pt-4">
+                                {resumo.length > 0 && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {resumo.length} {resumo.length === 1 ? 'matéria' : 'matérias'}, {totalAssuntos} {totalAssuntos === 1 ? 'assunto' : 'assuntos'}
+                                    </p>
+                                )}
                                 <button
-                                    onClick={handleProcessarTexto}
-                                    disabled={processandoTexto || loading}
-                                    className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-2 rounded-md font-medium disabled:opacity-50 flex items-center gap-2"
+                                    type="submit"
+                                    disabled={loading || resumo.length === 0}
+                                    className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-2 rounded-md font-medium disabled:opacity-50"
                                 >
-                                    {processandoTexto ? (
-                                        <>
-                                            
-                                            Processando com IA...
-                                        </>
-                                    ) : (
-                                        'Processar Texto com IA'
-                                    )}
+                                    {loading ? 'Salvando...' : 'Criar edital'}
                                 </button>
                             </div>
-                        </div>
+                        </form>
                     )}
                 </CardContent>
             </Card>

@@ -15,15 +15,15 @@ const PASSOS = [
 
 const RECURSOS = [
   { titulo: 'Revisões agendadas', texto: 'Ao fechar um assunto, as revisões dele entram no calendário em intervalos crescentes.' },
-  { titulo: 'Questões e simulados', texto: 'Gere questões sobre qualquer assunto do edital e acompanhe seu acerto por disciplina.' },
-  { titulo: 'Flashcards', texto: 'Crie os seus, importe uma lista ou gere com IA a partir do seu material.' },
-  { titulo: 'Redação corrigida', texto: 'Envie o texto ou uma foto e receba a nota por critério, com os trechos comentados.' },
+  { titulo: 'Questões e simulados', texto: 'Anote quantas questões fez e acertou, registre seus simulados e veja a evolução por disciplina.' },
+  { titulo: 'Flashcards', texto: 'Crie os seus, importe uma lista ou pegue um deck pronto.' },
+  { titulo: 'Plano do seu mentor', texto: 'Entre com o código do mentor, receba o cronograma dele e ajuste do seu jeito.' },
   { titulo: 'Caderno de erros', texto: 'Guarde o que errou, com o motivo, e revise antes da prova.' },
   { titulo: 'Cronômetro e pomodoro', texto: 'O tempo estudado vai direto para o histórico, sem planilha.' },
 ];
 
 const DUVIDAS = [
-  { p: 'É grátis mesmo?', r: !PAGAMENTO_ATIVO ? 'Sim. O Eleva está em fase de testes, com tudo liberado e sem cartão.' : 'O plano grátis inclui um edital, flashcards manuais e o painel básico, sem cartão. Os planos pagos aumentam os limites de editais e de IA. A trilha e a fila de metas fazem parte do Premium.' },
+  { p: 'É grátis mesmo?', r: !PAGAMENTO_ATIVO ? 'Sim. O Eleva está em fase de testes, com tudo liberado e sem cartão.' : 'O plano grátis inclui um edital, flashcards manuais e o painel básico, sem cartão. Os planos pagos aumentam os limites de editais, ciclos e flashcards. A trilha e a fila de metas fazem parte do Premium.' },
   { p: 'Serve para qual concurso?', r: 'Para qualquer um. Você cadastra o edital que quiser, e também dá para usar em vestibular, residência ou certificação.' },
   { p: 'E se eu perder um dia?', r: 'As metas atrasadas entram primeiro no dia seguinte, e o que não couber passa para o próximo dia com espaço.' },
   { p: 'Como funcionam as revisões?', r: 'Por repetição espaçada: cada revisão marca a próxima um pouco mais longe, para você rever antes de esquecer.' },

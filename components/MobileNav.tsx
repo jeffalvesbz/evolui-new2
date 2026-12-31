@@ -1,10 +1,10 @@
 import React from 'react';
-import { CalendarClockIcon, ClipboardListIcon, LayoutGridIcon, MenuIcon, TrophyIcon, type IconProps } from './icons';
+import { CalendarClockIcon, ClipboardListIcon, LayersIcon, LayoutGridIcon, MenuIcon, type IconProps } from './icons';
 
 const ITENS: { id: string; label: string; icon: React.FC<IconProps> }[] = [
   { id: 'dashboard', label: 'Hoje', icon: LayoutGridIcon },
   { id: 'planejamento', label: 'Trilha', icon: ClipboardListIcon },
-  { id: 'quiz', label: 'Questões', icon: TrophyIcon },
+  { id: 'flashcards', label: 'Flashcards', icon: LayersIcon },
   { id: 'revisoes', label: 'Revisões', icon: CalendarClockIcon },
 ];
 

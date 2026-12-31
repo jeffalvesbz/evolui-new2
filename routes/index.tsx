@@ -20,10 +20,8 @@ const routeToViewMap: Record<string, string> = {
   '/erros': 'erros',
   '/historico': 'historico',
   '/simulados': 'simulados',
-  '/corretor': 'corretor',
   '/configuracoes': 'configuracoes',
   '/pagamento': 'pagamento',
-  '/quiz': 'quiz',
   '/admin/cargos': 'admin-cargos',
   '/admin/editais': 'admin-editais',
   '/admin/flashcards': 'admin-flashcards',
@@ -40,10 +38,8 @@ const viewToRouteMap: Record<string, string> = {
   'erros': '/erros',
   'historico': '/historico',
   'simulados': '/simulados',
-  'corretor': '/corretor',
   'configuracoes': '/configuracoes',
   'pagamento': '/pagamento',
-  'quiz': '/quiz',
   'admin-cargos': '/admin/cargos',
   'admin-editais': '/admin/editais',
   'admin-flashcards': '/admin/flashcards',
@@ -99,7 +95,6 @@ const Simulados = safeLazy(() => import('../components/Simulados'));
 const RevisoesPage = safeLazy(() => import('../components/RevisoesPage'));
 const CadernoErros = safeLazy(() => import('../components/CadernoErros'));
 const Estatisticas = safeLazy(() => import('../components/Estatisticas'));
-const CorretorRedacao = safeLazy(() => import('../components/CorretorRedacao'));
 const Configuracoes = safeLazy(() => import('../components/Configuracoes'));
 const PaymentPage = safeLazy(() => import('../components/PaymentPageStripe'));
 
@@ -120,7 +115,6 @@ const AdminFlashcardsEdit = safeLazy(() => import('../src/pages/admin/flashcards
 // User Pages
 const UserEditaisDashboard = safeLazy(() => import('../src/pages/dashboard/editais'));
 const MinhasSolicitacoes = safeLazy(() => import('../src/pages/dashboard/minhas-solicitacoes'));
-const QuizPage = safeLazy(() => import('../src/pages/QuizPage'));
 
 interface AppRoutesProps {
   setActiveView: (view: string) => void;
@@ -150,7 +144,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         <Route path="/revisoes" element={<RevisoesPage />} />
         <Route path="/erros" element={<CadernoErros />} />
         <Route path="/estatisticas" element={<Estatisticas />} />
-        <Route path="/corretor" element={<CorretorRedacao />} />
         <Route path="/configuracoes" element={<Configuracoes theme={theme} toggleTheme={toggleTheme} />} />
 
         {/* Admin Routes - Protegidas */}
@@ -173,9 +166,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
 
         {/* Payment Route */}
         <Route path="/pagamento" element={PAGAMENTO_ATIVO ? <PaymentPage /> : <Navigate to="/dashboard" replace />} />
-
-        {/* Quiz Route */}
-        <Route path="/quiz" element={<QuizPage />} />
 
         {/* Reset Password Route */}
         <Route path="/reset-password" element={<ResetPasswordPage />} />

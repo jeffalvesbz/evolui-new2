@@ -1,4 +1,4 @@
-import { User, StudyPlan, Disciplina, Topico, SessaoEstudo, Ciclo, SessaoCiclo, Revisao, CadernoErro, Flashcard, RedacaoCorrigida, CorrecaoCompleta, Friendship } from '../types';
+import { User, StudyPlan, Disciplina, Topico, SessaoEstudo, Ciclo, SessaoCiclo, Revisao, CadernoErro, Flashcard, Friendship } from '../types';
 import { Simulation } from '../stores/useStudyStore';
 // FIX: Changed date-fns import for subDays to use a named import to resolve module export errors.
 import { subDays } from 'date-fns';
@@ -116,36 +116,6 @@ export const MOCK_CICLOS: Ciclo[] = [
 export const MOCK_FLASHCARDS: Flashcard[] = [
     { id: 'fc-1', topico_id: 'top-p-1', pergunta: 'Quando se usa crase antes de pronomes possessivos femininos?', resposta: 'O uso é facultativo.', interval: 1, easeFactor: 2.5, dueDate: new Date().toISOString() }
 ];
-
-export const MOCK_CORRECAO_COMPLETA: CorrecaoCompleta = {
-    banca: 'Enem',
-    notaMaxima: 1000,
-    avaliacaoDetalhada: [
-        { criterio: 'Competência I', pontuacao: 160, maximo: 200, feedback: 'Demonstrou bom domínio da norma culta, com poucos desvios gramaticais.' },
-        { criterio: 'Competência II', pontuacao: 200, maximo: 200, feedback: 'Compreendeu bem o tema e utilizou repertório sociocultural pertinente.' },
-        { criterio: 'Competência III', pontuacao: 120, maximo: 200, feedback: 'A argumentação pode ser mais bem desenvolvida e aprofundada.' },
-        { criterio: 'Competência IV', pontuacao: 160, maximo: 200, feedback: 'Boa utilização de conectivos, mas pode variar mais.' },
-        { criterio: 'Competência V', pontuacao: 120, maximo: 200, feedback: 'A proposta de intervenção está presente, mas falta detalhamento dos agentes e meios.' },
-    ],
-    comentariosGerais: 'O texto está bem estruturado, mas precisa aprofundar a argumentação e detalhar melhor a proposta de intervenção para alcançar uma nota maior.',
-    notaFinal: 760,
-    errosDetalhados: [
-        { trecho: 'a nível de', tipo: 'Vício de Linguagem', explicacao: 'Expressão considerada clichê e pobre.', sugestao: 'Substituir por "em relação a" ou "no âmbito de".' },
-    ],
-};
-
-export const MOCK_REDACOES: RedacaoCorrigida[] = [
-    {
-        id: 'red-1',
-        texto: 'A persistência da violência contra a mulher na sociedade brasileira...',
-        banca: 'Enem',
-        notaMaxima: 1000,
-        correcao: MOCK_CORRECAO_COMPLETA,
-        data: yesterday.toISOString(),
-        studyPlanId: MOCK_EDITAL_ID,
-    }
-];
-
 export const MOCK_SIMULADOS: Simulation[] = [
     {
         id: 'sim-1',

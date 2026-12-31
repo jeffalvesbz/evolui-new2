@@ -5,8 +5,7 @@ import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { useFlashcardsStore } from '../stores/useFlashcardStore';
 import { toast } from './Sonner';
 import { Modal } from './ui/BaseModal';
-import { ChevronDownIcon, LayersIcon, SaveIcon, SparklesIcon } from './icons';
-import { FlashcardGenerator } from './FlashcardGenerator';
+import { ChevronDownIcon, LayersIcon, SaveIcon } from './icons';
 
 interface FormData {
   disciplinaId: string;
@@ -16,21 +15,11 @@ interface FormData {
 }
 
 const CriarFlashcardModal: React.FC = () => {
-  const { isCriarFlashcardModalOpen, closeCriarFlashcardModal, flashcardToEdit, flashcardModalMode } = useModalStore();
+  const { isCriarFlashcardModalOpen, closeCriarFlashcardModal, flashcardToEdit } = useModalStore();
   const { disciplinas } = useDisciplinasStore();
   const { addFlashcard, updateFlashcard } = useFlashcardsStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [addAnother, setAddAnother] = useState(true);
-  // Use the mode from the store, defaulting to 'manual' if not set
-  const [mode, setMode] = useState<'manual' | 'ai'>(flashcardModalMode || 'manual');
-
-  // Update local mode state when store mode changes (e.g. when opening modal)
-  useEffect(() => {
-    if (isCriarFlashcardModalOpen) {
-      setMode(flashcardModalMode);
-    }
-  }, [isCriarFlashcardModalOpen, flashcardModalMode]);
-
   const { register, handleSubmit, watch, reset, setValue, formState: { errors } } = useForm<FormData>();
   const selectedDisciplinaId = watch('disciplinaId');
 
@@ -121,46 +110,9 @@ const CriarFlashcardModal: React.FC = () => {
             <LayersIcon className="w-6 h-6 text-primary" />
             <h2 className="text-lg font-bold">{isEditMode ? 'Editar Flashcard' : 'Criar Flashcard'}</h2>
           </div>
-
-          {!isEditMode && (
-            <div className="flex bg-muted/50 p-1 rounded-lg ml-auto mr-2">
-              <button
-                type="button"
-                onClick={() => setMode('manual')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${mode === 'manual'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-                  }`}
-              >
-                Manual
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('ai')}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1 ${mode === 'ai'
-                  ? 'bg-secondary text-secondary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-secondary'
-                  }`}
-              >
-                <SparklesIcon className="w-3 h-3" />
-                IA
-              </button>
-            </div>
-          )}
         </Modal.Header>
 
         <Modal.Body className="space-y-4 overflow-x-hidden">
-          {mode === 'ai' && !isEditMode ? (
-            <FlashcardGenerator
-              disciplinaId={watch('disciplinaId') || undefined}
-              topicoId={watch('topicoId') || undefined}
-              onSave={() => {
-                closeCriarFlashcardModal();
-              }}
-              onCancel={() => setMode('manual')}
-            />
-          ) : (
-            <>
               <style>{`
                 /* Limitar altura do dropdown de select para evitar que ultrapasse a tela */
                 select {
@@ -225,11 +177,8 @@ const CriarFlashcardModal: React.FC = () => {
                 <label className="text-sm font-medium text-muted-foreground mb-1 block">Resposta *</label>
                 <textarea {...register('resposta', { required: true })} rows={4} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground" />
               </div>
-            </>
-          )}
         </Modal.Body>
 
-        {mode === 'manual' && (
           <Modal.Footer className="justify-between">
             {!isEditMode ? (
               <label className="flex items-center gap-2 text-sm cursor-pointer">
@@ -244,7 +193,6 @@ const CriarFlashcardModal: React.FC = () => {
               </button>
             </div>
           </Modal.Footer>
-        )}
       </form>
     </Modal>
   );

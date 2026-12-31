@@ -128,49 +128,6 @@ export interface FlashcardStats {
   accuracyByDisciplina: { disciplinaId: string; nome: string; accuracy: number }[];
 }
 
-// Tipos para Modo Quiz
-export interface QuizQuestion {
-  flashcard: Flashcard;
-  options: string[]; // 4 opções (1 correta + 3 distrações)
-  correctAnswer: string;
-  explanation?: string; // Explicação do porquê a resposta está correta
-}
-
-export interface QuizSession {
-  questions: QuizQuestion[];
-  currentQuestionIndex: number;
-  answers: Record<number, { selected: string; correct: boolean; timeSpent: number }>;
-  startTime: number;
-  questionStartTime: number; // Tempo de início da questão atual
-  timerEnabled: boolean;
-  timeLimit?: number; // em segundos por pergunta
-  completed?: boolean;
-}
-
-export interface QuizResult {
-  totalQuestions: number;
-  correctAnswers: number;
-  incorrectAnswers: number;
-  accuracy: number;
-  totalTime: number;
-  averageTimePerQuestion: number;
-}
-
-export interface Quiz {
-  id: string;
-  user_id: string;
-  title: string;
-  description?: string;
-  mode: 'standard' | 'true_false';
-  questions: QuizQuestion[];
-  created_at: string;
-  updated_at: string;
-  studyPlanId?: string;
-}
-
-
-
-
 export interface RevisaoErro {
   data: string;
   status: 'pendente' | 'revisado';
@@ -212,63 +169,6 @@ export interface DashboardStats {
 }
 
 export type Theme = 'light' | 'dark';
-
-// Tipos para o Corretor de Redação IA
-export interface CorrecaoErroDetalhado {
-  trecho: string;
-  tipo: string;
-  explicacao: string;
-  sugestao: string;
-}
-
-export interface CorrecaoCriterio {
-  criterio: string;
-  pontuacao: number;
-  maximo: number;
-  peso: number;
-  feedback: string;
-}
-
-export interface CorrecaoCompleta {
-  banca: string;
-  notaMaxima: number;
-  avaliacaoGeral: string;
-  avaliacaoDetalhada: CorrecaoCriterio[];
-  comentariosGerais: string;
-  notaFinal: number;
-  errosDetalhados: CorrecaoErroDetalhado[];
-  textoCorrigido?: string;
-  sinteseFinal: string;
-}
-
-// Entrada para correção (pesos e notas definidos pelo usuário)
-export interface NotasPesosEntrada {
-  conteudo?: { nota: number; peso: number; maximo: number };
-  estrutura?: { nota: number; peso: number; maximo: number };
-  linguagem?: { nota: number; peso: number; maximo: number };
-  argumentacao?: { nota: number; peso: number; maximo: number };
-  coesao?: { nota: number; peso: number; maximo: number };
-  observacaoAvaliador?: string;
-}
-
-export interface RedacaoCorrigida {
-  id: string;
-  texto: string;
-  banca: string;
-  notaMaxima: number;
-  correcao: CorrecaoCompleta;
-  data: string; // ISO string
-  tema?: string;
-  studyPlanId: string;
-}
-
-// Tipos para o Gerador de Plano IA
-export interface DisciplinaParaIA {
-  id: string;
-  nome: string;
-  dificuldade: 'facil' | 'medio' | 'dificil';
-  topicos: { id: string; titulo: string }[];
-}
 
 // Tipos para o sistema de Amigos (usando o tipo definido acima)
 export interface Friendship {

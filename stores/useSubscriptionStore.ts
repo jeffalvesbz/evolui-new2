@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '../services/supabaseClient';
 import { countFlashcardsCreatedThisMonth } from '../services/statsService';
-import { countQuizQuestionsToday } from '../services/quizStatsService';
 import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 
 type PlanType = 'free' | 'pro' | 'premium';
@@ -13,24 +12,17 @@ interface SubscriptionState {
   stripeCustomerId: string | null;
   loading: boolean;
   flashcardsCreatedThisMonth: number;
-  quizQuestionsGeneratedToday: number;
   fetchSubscription: () => Promise<void>;
   startTrial: (planType: 'pro') => Promise<void>;
   canCreateEdital: (currentCount: number) => boolean;
   getMaxEditais: () => number;
   canCreateCiclo: (currentCount: number) => boolean;
   getMaxCiclos: () => number;
-  canCorrectRedacao: (currentMonthCount: number) => boolean;
-  getMaxRedacoesPerMonth: () => number;
   canCreateFlashcard: (count?: number) => boolean;
   getMaxFlashcardsPerMonth: () => number;
   incrementFlashcardCount: (amount?: number) => void;
-  canGenerateQuiz: (questionCount: number) => boolean;
-  getMaxQuizQuestionsPerDay: () => number;
-  incrementQuizQuestionCount: (questionCount: number) => void;
   canAccessPlanning: () => boolean;
   canAccessTimer: () => boolean;
-  canAccessOCR: () => boolean;
   hasActiveSubscription: () => boolean;
   isTrialActive: () => boolean;
 }
@@ -42,7 +34,6 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
   stripeCustomerId: null,
   loading: false,
   flashcardsCreatedThisMonth: 0,
-  quizQuestionsGeneratedToday: 0,
 
   fetchSubscription: async () => {
     set({ loading: true });
@@ -53,14 +44,13 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
         return;
       }
 
-      const [profileResult, flashcardsCount, quizQuestionsCount] = await Promise.all([
+      const [profileResult, flashcardsCount] = await Promise.all([
         supabase
           .from('profiles')
           .select('plan_type, trial_ends_at, subscription_ends_at, stripe_customer_id')
           .eq('user_id', user.id)
           .single(),
-        countFlashcardsCreatedThisMonth(user.id),
-        countQuizQuestionsToday(user.id)
+        countFlashcardsCreatedThisMonth(user.id)
       ]);
 
       const { data: profileData, error } = profileResult;
@@ -82,7 +72,6 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
             }
           : {}),
         flashcardsCreatedThisMonth: flashcardsCount,
-        quizQuestionsGeneratedToday: quizQuestionsCount,
         loading: false,
       });
     } catch (error) {
@@ -211,26 +200,6 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
     return 1;
   },
 
-  canCorrectRedacao: (currentMonthCount: number) => {
-    const state = get();
-    const isActive = state.hasActiveSubscription() || state.isTrialActive();
-
-    if (state.planType === 'premium' && isActive) return currentMonthCount < 15;
-    if (state.planType === 'pro' && isActive) return currentMonthCount < 5;
-
-    return false;
-  },
-
-  getMaxRedacoesPerMonth: () => {
-    const state = get();
-    const isActive = state.hasActiveSubscription() || state.isTrialActive();
-
-    if (state.planType === 'premium' && isActive) return 15;
-    if (state.planType === 'pro' && isActive) return 5;
-
-    return 0;
-  },
-
   canCreateFlashcard: (count = 1) => {
     const state = get();
     const isActive = state.hasActiveSubscription() || state.isTrialActive();
@@ -260,61 +229,16 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
     set(state => ({ flashcardsCreatedThisMonth: state.flashcardsCreatedThisMonth + amount }));
   },
 
-  canGenerateQuiz: (questionCount: number) => {
-    const state = get();
-    const isActive = state.hasActiveSubscription() || state.isTrialActive();
-    const current = state.quizQuestionsGeneratedToday;
-
-    // Free: 5 questões/dia (Degustação)
-    if (!isActive && state.planType === 'free') {
-      return (current + questionCount) <= 5;
-    }
-
-    // Pro: 30 questões/dia
-    if (state.planType === 'pro' && isActive) {
-      return (current + questionCount) <= 30;
-    }
-
-    // Premium: 100 questões/dia
-    if (state.planType === 'premium' && isActive) {
-      return (current + questionCount) <= 100;
-    }
-
-    return false;
-  },
-
-  getMaxQuizQuestionsPerDay: () => {
-    const state = get();
-    const isActive = state.hasActiveSubscription() || state.isTrialActive();
-
-    if (!isActive && state.planType === 'free') return 5;
-    if (state.planType === 'pro' && isActive) return 30;
-    if (state.planType === 'premium' && isActive) return 100;
-    return 0;
-  },
-
-  incrementQuizQuestionCount: (questionCount: number) => {
-    set(state => ({ quizQuestionsGeneratedToday: state.quizQuestionsGeneratedToday + questionCount }));
-  },
-
   canAccessPlanning: () => {
     const state = get();
     const isActive = state.hasActiveSubscription() || state.isTrialActive();
 
-    // Planejamento com IA é exclusivo PREMIUM
+    // A trilha é exclusiva do Premium
     return state.planType === 'premium' && isActive;
   },
 
   canAccessTimer: () => {
     // Timer disponível para todos os planos
     return true;
-  },
-
-  canAccessOCR: () => {
-    const state = get();
-    const isActive = state.hasActiveSubscription() || state.isTrialActive();
-
-    // OCR apenas para PREMIUM com assinatura ativa
-    return state.planType === 'premium' && isActive;
   },
 }));

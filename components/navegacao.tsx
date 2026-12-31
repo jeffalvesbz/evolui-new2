@@ -1,7 +1,7 @@
 import type React from 'react';
 import {
   BarChart3Icon, BookCopyIcon, CalendarClockIcon, ClipboardListIcon, FileTextIcon, HistoryIcon, LandmarkIcon,
-  LayersIcon, LayoutGridIcon, PencilRulerIcon, RepeatIcon, TrophyIcon, UsersIcon, type IconProps,
+  LayersIcon, LayoutGridIcon, RepeatIcon, UsersIcon, type IconProps,
 } from './icons';
 
 export interface ItemNavegacao {
@@ -29,10 +29,8 @@ export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
   {
     titulo: 'Praticar',
     itens: [
-      { id: 'quiz', label: 'Questões', icon: TrophyIcon },
       { id: 'flashcards', label: 'Flashcards', icon: LayersIcon },
       { id: 'simulados', label: 'Simulados', icon: FileTextIcon },
-      { id: 'corretor', label: 'Redação', icon: PencilRulerIcon },
     ],
   },
   {

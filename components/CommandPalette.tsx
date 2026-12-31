@@ -98,10 +98,6 @@ const commandItems: CommandItem[] = [
 
 
 
-  // Ferramentas
-
-  { id: 'corretor', label: 'Corretor de Redação', icon: <PencilRulerIcon />, category: 'Ferramentas', description: 'Corrigir redações' },
-
 ];
 
 

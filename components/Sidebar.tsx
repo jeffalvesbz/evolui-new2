@@ -43,10 +43,10 @@ const ItemMenu: React.FC<{
 
 const Sidebar: React.FC<SidebarProps> = ({ activeView, setActiveView, isOpen, onClose, isCollapsed, onToggleCollapse }) => {
   const { user, logout } = useAuthStore();
-  const { canAccessPlanning, canAccessOCR, planType } = useSubscriptionStore();
+  const { canAccessPlanning, planType } = useSubscriptionStore();
   const isAdmin = useIsAdmin();
   const grupos = isAdmin ? [...GRUPOS_NAVEGACAO, GRUPO_ADMIN] : GRUPOS_NAVEGACAO;
-  const bloqueados: Record<string, boolean> = { planejamento: !canAccessPlanning(), corretor: !canAccessOCR() };
+  const bloqueados: Record<string, boolean> = { planejamento: !canAccessPlanning() };
 
   useEffect(() => {
     if (!isOpen) return;

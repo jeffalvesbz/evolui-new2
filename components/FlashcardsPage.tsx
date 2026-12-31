@@ -584,7 +584,7 @@ const DefaultDecksSection: React.FC<{
 
 // --- Main Views ---
 
-const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => void; onStartQuiz: () => void; onViewSavedQuizzes: () => void; onOpenDefaultDecks: () => void }> = ({ onSelectDeck, onStartQuiz, onViewSavedQuizzes, onOpenDefaultDecks }) => {
+const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => void; onOpenDefaultDecks: () => void }> = ({ onSelectDeck, onOpenDefaultDecks }) => {
     const disciplinas = useDisciplinasStore(state => state.disciplinas);
     // FIX: Add removeDisciplina for handling deletions
     const { removeDisciplina } = useDisciplinasStore();
@@ -770,25 +770,13 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                         <GiftIcon className="w-4 h-4" />
                         Flashcards Prontos
                     </button>
-                    <div className="flex bg-primary rounded-lg p-0.5">
-                        <button
-                            onClick={() => openCriarFlashcardModal({ mode: 'manual' })}
-                            className="px-3 py-1.5 hover:bg-foreground/5 text-primary-foreground rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
-                            title="Criar Manualmente"
-                        >
-                            <PlusIcon className="w-4 h-4" />
-                            Manual
-                        </button>
-                        <div className="w-px bg-foreground/10 my-1"></div>
-                        <button
-                            onClick={() => openCriarFlashcardModal({ mode: 'ai' })}
-                            className="px-3 py-1.5 hover:bg-foreground/5 text-primary-foreground rounded-md transition-colors flex items-center gap-2 text-sm font-medium"
-                            title="Criar com Inteligência Artificial"
-                        >
-                            <SparklesIcon className="w-4 h-4" />
-                            IA
-                        </button>
-                    </div>
+                    <button
+                        onClick={() => openCriarFlashcardModal()}
+                        className="px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                    >
+                        <PlusIcon className="w-4 h-4" />
+                        Criar flashcard
+                    </button>
                 </div>
             </header>
 
@@ -1201,7 +1189,6 @@ const FlashcardsPage: React.FC = () => {
     const { session, startSession } = useFlashcardStudyStore();
     const { flashcards, fetchFlashcardsForTopics } = useFlashcardsStore();
     const disciplinas = useDisciplinasStore(state => state.disciplinas);
-    const [viewMode, setViewMode] = useState<'decks' | 'saved-quizzes'>('decks');
     const [showImportExport, setShowImportExport] = useState(false);
     const [showDefaultDecks, setShowDefaultDecks] = useState(false);
 
@@ -1228,8 +1215,6 @@ const FlashcardsPage: React.FC = () => {
                     >
                         <DeckSelectionView
                             onSelectDeck={startSession}
-                            onStartQuiz={() => { }}
-                            onViewSavedQuizzes={() => { }}
                             onOpenDefaultDecks={() => setShowDefaultDecks(true)}
                         />
                     </motion.div>

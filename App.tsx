@@ -18,7 +18,6 @@ import { useCiclosStore } from './stores/useCiclosStore';
 import { useFlashcardsStore } from './stores/useFlashcardStore';
 import { useDailyGoalStore } from './stores/useDailyGoalStore';
 import { useStudyStore } from './stores/useStudyStore';
-import { useRedacaoStore } from './stores/useRedacaoStore';
 import { usePlanejamento } from './stores/usePlanejamento';
 import { useAuthStore } from './stores/useAuthStore';
 import { useSubscriptionStore } from './stores/useSubscriptionStore';
@@ -72,7 +71,6 @@ const SalvarSessaoModal = safeLazy(() => import('./components/SalvarSessaoModal'
 const ConcluirMetaModal = safeLazy(() => import('./components/ConcluirMetaModal'));
 const AdicionarTopicoModal = safeLazy(() => import('./components/AdicionarTopicoModal'));
 const CriarCicloModal = safeLazy(() => import('./components/CriarCicloModal'));
-const GeradorPlanoModal = safeLazy(() => import('./components/GeradorPlanoModal'));
 const CriarFlashcardModal = safeLazy(() => import('./components/CriarFlashcardModal'));
 const AgendarRevisoesModal = safeLazy(() => import('./components/AgendarRevisoesModal'));
 const ConfirmarAgendarRevisoesModal = safeLazy(() => import('./components/ConfirmarAgendarRevisoesModal'));
@@ -90,7 +88,6 @@ const useEditalDataSync = () => {
   const { fetchErros } = useCadernoErrosStore();
   const { fetchSessoes, fetchTrilhas } = useEstudosStore();
   const { fetchCiclos } = useCiclosStore();
-  const { fetchRedacoes } = useRedacaoStore();
   const { fetchSimulados } = useStudyStore();
 
   useEffect(() => {
@@ -102,7 +99,6 @@ const useEditalDataSync = () => {
         // fetchErros(editalAtivo.id), // Removido do load inicial (carregar na página de erros)
         fetchSessoes(editalAtivo.id), // Busca todas as sessões para cálculo correto de ofensiva
         fetchCiclos(editalAtivo.id),
-        // fetchRedacoes(editalAtivo.id), // Removido do load inicial
         // fetchSimulados(editalAtivo.id), // Removido do load inicial
         fetchTrilhas(editalAtivo.id), // Necessário para o planejamento semanal no dashboard
       ]).catch(err => {
@@ -322,7 +318,6 @@ const App: React.FC = () => {
             <ConviteModal />
             <AdicionarTopicoModal />
             <CriarCicloModal />
-            <GeradorPlanoModal />
             <CriarFlashcardModal />
             <AgendarRevisoesModal />
             <ConfirmarAgendarRevisoesModal />

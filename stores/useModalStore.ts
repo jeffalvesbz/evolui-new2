@@ -34,13 +34,9 @@ interface ModalStore {
   openErroModal: (erro?: CadernoErro | null) => void;
   closeErroModal: () => void;
 
-  isGeradorPlanoModalOpen: boolean;
-  openGeradorPlanoModal: () => void;
-  closeGeradorPlanoModal: () => void;
 
   isCriarFlashcardModalOpen: boolean;
   flashcardToEdit: Flashcard | null;
-  flashcardModalMode: 'manual' | 'ai';
   openCriarFlashcardModal: (options?: { flashcard?: Flashcard; mode?: 'manual' | 'ai' }) => void;
   closeCriarFlashcardModal: () => void;
 
@@ -88,22 +84,16 @@ export const useModalStore = create<ModalStore>((set) => ({
   openErroModal: (erro = null) => set({ isErroModalOpen: true, erroEmEdicao: erro }),
   closeErroModal: () => set({ isErroModalOpen: false, erroEmEdicao: null }),
 
-  isGeradorPlanoModalOpen: false,
-  openGeradorPlanoModal: () => set({ isGeradorPlanoModalOpen: true }),
-  closeGeradorPlanoModal: () => set({ isGeradorPlanoModalOpen: false }),
 
   isCriarFlashcardModalOpen: false,
   flashcardToEdit: null,
-  flashcardModalMode: 'manual',
   openCriarFlashcardModal: (options = {}) => set({
     isCriarFlashcardModalOpen: true,
     flashcardToEdit: options.flashcard || null,
-    flashcardModalMode: options.mode || 'manual'
   }),
   closeCriarFlashcardModal: () => set({
     isCriarFlashcardModalOpen: false,
     flashcardToEdit: null,
-    flashcardModalMode: 'manual'
   }),
 
   isAgendarRevisoesModalOpen: false,
@@ -128,7 +118,6 @@ export const useModalStore = create<ModalStore>((set) => ({
     isCriarCicloModalOpen: false,
     isErroModalOpen: false,
     erroEmEdicao: null,
-    isGeradorPlanoModalOpen: false,
     isCriarFlashcardModalOpen: false,
     flashcardToEdit: null,
     isAgendarRevisoesModalOpen: false,

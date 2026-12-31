@@ -47,12 +47,9 @@ const SubscriptionSection: React.FC = () => {
         subscriptionEndsAt,
         stripeCustomerId,
         flashcardsCreatedThisMonth,
-        quizQuestionsGeneratedToday,
         hasActiveSubscription,
         isTrialActive,
         getMaxFlashcardsPerMonth,
-        getMaxQuizQuestionsPerDay,
-        getMaxRedacoesPerMonth,
         getMaxEditais,
         getMaxCiclos,
     } = useSubscriptionStore();
@@ -146,31 +143,18 @@ const SubscriptionSection: React.FC = () => {
                     </h3>
 
                     <UsageBar
-                        label="Flashcards IA (mensal)"
+                        label="Flashcards (mensal)"
                         current={flashcardsCreatedThisMonth}
                         max={getMaxFlashcardsPerMonth()}
                         icon={<ActivityIcon className="w-4 h-4" />}
                     />
 
-                    <UsageBar
-                        label="Questões IA (diário)"
-                        current={quizQuestionsGeneratedToday}
-                        max={getMaxQuizQuestionsPerDay()}
-                        icon={<BarChart3Icon className="w-4 h-4" />}
-                    />
-
-                    <div className="grid grid-cols-2 gap-4 pt-2">
+                    <div className="pt-2">
                         <div className="p-3 bg-muted/20 rounded-lg text-center">
                             <p className="text-2xl font-bold text-foreground">
                                 {getMaxEditais() === -1 ? '∞' : getMaxEditais()}
                             </p>
                             <p className="text-xs text-muted-foreground">Editais máx.</p>
-                        </div>
-                        <div className="p-3 bg-muted/20 rounded-lg text-center">
-                            <p className="text-2xl font-bold text-foreground">
-                                {getMaxRedacoesPerMonth()}
-                            </p>
-                            <p className="text-xs text-muted-foreground">Correções IA/mês</p>
                         </div>
                     </div>
                 </div>
@@ -184,7 +168,7 @@ const SubscriptionSection: React.FC = () => {
                         <div>
                             <p className="font-medium text-foreground mb-1">Você está no plano gratuito</p>
                             <p className="text-sm text-muted-foreground">
-                                Faça upgrade para desbloquear flashcards ilimitados, correção de redações com IA e muito mais!
+                                Faça upgrade para desbloquear mais editais, ciclos e flashcards!
                             </p>
                         </div>
                     </div>

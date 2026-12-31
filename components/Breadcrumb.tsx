@@ -28,7 +28,6 @@ const navItems = [
 
     { id: 'simulados', label: 'Simulados' },
 
-    { id: 'corretor', label: 'Corretor de Redação' },
 
 ];
 

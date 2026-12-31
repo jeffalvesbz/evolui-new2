@@ -4,7 +4,6 @@ import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { useEstudosStore } from '../stores/useEstudosStore';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useCiclosStore } from '../stores/useCiclosStore';
-import { useQuizStore } from '../stores/useQuizStore';
 import { useFlashcardsStore } from '../stores/useFlashcardStore';
 
 export const useEditalSync = () => {
@@ -26,10 +25,6 @@ export const useEditalSync = () => {
             useEstudosStore.getState().fetchSessoes(editalId);
             useRevisoesStore.getState().fetchRevisoes(editalId);
             useCiclosStore.getState().fetchCiclos(editalId);
-
-            // 2. Resetar estados que não devem persistir entre editais
-            useQuizStore.getState().resetQuiz();
-            useFlashcardsStore.getState().clearGeneratorState();
 
             // Atualizar ref
             previousEditalIdRef.current = editalId;

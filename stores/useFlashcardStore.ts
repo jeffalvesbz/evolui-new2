@@ -4,7 +4,6 @@ import { getFlashcards, createFlashcards, updateFlashcardApi, deleteFlashcard as
 import { toast } from '../components/Sonner';
 // FIX: Changed date-fns import for startOfDay to use a named import, resolving module export error.
 import { startOfDay } from 'date-fns';
-import { useSubscriptionStore } from './useSubscriptionStore';
 
 interface FlashcardStore {
   flashcards: Flashcard[];
@@ -30,35 +29,6 @@ interface FlashcardStore {
   filterByTags: (tags: string[]) => Flashcard[];
   searchFlashcards: (query: string) => Flashcard[];
   getAllTags: () => string[];
-
-  // AI Generation
-  generating: boolean;
-  generateFlashcards: (prompt: string, type: 'topic' | 'text', options?: any) => Promise<Partial<Flashcard>[]>;
-
-  // Generator State Persistence
-  generatorState: {
-    mode: 'topic' | 'text';
-    prompt: string;
-    quantity: number;
-    difficulty: string;
-    generatedCards: Partial<Flashcard>[];
-    step: 'input' | 'preview';
-    selectedDisciplinaId: string;
-    selectedSourceTopicIds: string[];
-    selectedCardIndices?: number[];
-  } | null;
-  saveGeneratorState: (state: {
-    mode: 'topic' | 'text';
-    prompt: string;
-    quantity: number;
-    difficulty: string;
-    generatedCards: Partial<Flashcard>[];
-    step: 'input' | 'preview';
-    selectedDisciplinaId: string;
-    selectedSourceTopicIds: string[];
-    selectedCardIndices?: number[];
-  }) => void;
-  clearGeneratorState: () => void;
 }
 
 
@@ -199,8 +169,6 @@ export const useFlashcardsStore = create<FlashcardStore>((set, get) => ({
     console.log('[useFlashcardsStore.addFlashcards] topicoId:', topicoId);
     console.log('[useFlashcardsStore.addFlashcards] newFlashcards.length:', newFlashcards.length);
 
-    // Nota: O limite de flashcards é verificado e incrementado na geração com IA (generateFlashcards)
-    // Aqui apenas salvamos os flashcards sem verificar limite novamente
     try {
       const createdFlashcards = await createFlashcards(topicoId, { flashcards: newFlashcards });
       set(state => ({
@@ -385,85 +353,5 @@ export const useFlashcardsStore = create<FlashcardStore>((set, get) => ({
     return Array.from(allTags).sort();
   },
 
-  generating: false,
-
-  generateFlashcards: async (prompt: string, type: 'topic' | 'text', options?: any) => {
-    // Verificar se o usuário pode gerar flashcards com IA (apenas planos pagos)
-    const { hasActiveSubscription, isTrialActive, planType, canCreateFlashcard, incrementFlashcardCount } = useSubscriptionStore.getState();
-    const isActive = hasActiveSubscription() || isTrialActive();
-
-    // Plano gratuito não pode usar IA para gerar flashcards
-    if (planType === 'free' || !isActive) {
-      toast.error("Geração de flashcards com IA é exclusiva para assinantes. Faça upgrade para usar este recurso!");
-      throw new Error("Recurso exclusivo para assinantes");
-    }
-
-    const requestedQuantity = options?.quantidade || 5;
-
-    // Verificar limite antes de gerar
-    if (!canCreateFlashcard(requestedQuantity)) {
-      toast.error(`Você não tem limite suficiente para gerar ${requestedQuantity} flashcards.`);
-      throw new Error("Limite de flashcards atingido");
-    }
-
-    set({ generating: true });
-    try {
-      const { gerarFlashcardsIA, gerarFlashcardsPorTexto } = await import('../services/geminiService');
-      let generatedCards: Partial<Flashcard>[] = [];
-
-      if (type === 'topic') {
-        generatedCards = await gerarFlashcardsIA(prompt, requestedQuantity, options?.dificuldade || 'médio');
-      } else {
-        generatedCards = await gerarFlashcardsPorTexto(prompt, requestedQuantity);
-      }
-
-      // Incrementar contador APÓS a geração bem-sucedida (não no save)
-      // O contador desconta a quantidade realmente gerada, não a solicitada
-      if (generatedCards.length > 0) {
-        incrementFlashcardCount(generatedCards.length);
-      }
-
-      return generatedCards;
-    } catch (error: any) {
-      console.error("[useFlashcardsStore.generateFlashcards] [DIAGNOSTIC] Erro ao gerar flashcards:", error);
-      // Mostra a mensagem de erro específica e detalhada
-      const errorMessage = error?.message || JSON.stringify(error) || "Falha desconhecida ao gerar flashcards.";
-      toast.error(`Erro na IA: ${errorMessage}`, { duration: 10000 });
-      throw error; // Re-lança o erro para que o componente possa tratá-lo se necessário
-    } finally {
-      set({ generating: false });
-    }
-  },
-
-  // Generator State Persistence
-  generatorState: (() => {
-    try {
-      const saved = localStorage.getItem('flashcard-generator-state');
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.error('Erro ao carregar estado do gerador:', e);
-    }
-    return null;
-  })(),
-
-  saveGeneratorState: (state) => {
-    try {
-      localStorage.setItem('flashcard-generator-state', JSON.stringify(state));
-      set({ generatorState: state });
-    } catch (e) {
-      console.error('Erro ao salvar estado do gerador:', e);
-    }
-  },
-
-  clearGeneratorState: () => {
-    try {
-      localStorage.removeItem('flashcard-generator-state');
-      set({ generatorState: null });
-    } catch (e) {
-      console.error('Erro ao limpar estado do gerador:', e);
-    }
-  },
 })
 );
