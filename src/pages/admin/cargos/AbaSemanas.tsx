@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { DIAS_SEMANA } from '../../../../components/TrilhaSemanal/types';
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from '../../../../components/icons';
+import { ArrowDownIcon, ArrowUpIcon, LinkIcon, PlusIcon, Trash2Icon } from '../../../../components/icons';
 import { Button } from '../../../../components/ui/Button';
 import { DIAS, MODALIDADE_LABEL, type DiaSemana } from '../../../../utils/metasDiarias';
 import {
@@ -121,7 +121,20 @@ const AbaSemanas: React.FC<{ plano: PlanoCargo; onMudar: (plano: PlanoCargo) => 
                           <span className="mt-0.5 block text-sm text-muted-foreground">
                             {[a.assuntoId && materia, MODALIDADE_LABEL[a.modalidade], formatarMinutos(a.minutos)].filter(Boolean).join(' · ')}
                           </span>
+                          {a.dica && <span className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">Dica: {a.dica}</span>}
                         </button>
+                        {a.link && (
+                          <a
+                            href={a.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Abrir o link de ${titulo}`}
+                            title="Abrir o link"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          >
+                            <LinkIcon className="h-[18px] w-[18px]" />
+                          </a>
+                        )}
                         {atividades.length > 1 && (
                           <>
                             <BotaoIcone icon={ArrowUpIcon} label={`Subir ${titulo}`} disabled={i === 0}

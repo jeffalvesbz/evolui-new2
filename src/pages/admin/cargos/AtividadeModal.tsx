@@ -4,8 +4,9 @@ import { BaseModal, ModalBody, ModalFooter, ModalHeader } from '../../../../comp
 import { Button } from '../../../../components/ui/Button';
 import { Input } from '../../../../components/ui/Input';
 import { Select } from '../../../../components/ui/Select';
+import { Textarea } from '../../../../components/ui/Textarea';
 import { MODALIDADE_LABEL, type DiaSemana, type ModalidadeMeta } from '../../../../utils/metasDiarias';
-import type { AtividadePlano, MateriaPlano } from '../../../../utils/planoCargo';
+import { normalizarLink, type AtividadePlano, type MateriaPlano } from '../../../../utils/planoCargo';
 
 interface AtividadeModalProps {
   materias: MateriaPlano[];
@@ -21,6 +22,9 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
   const [assuntoId, setAssuntoId] = useState(atividade?.assuntoId ?? '');
   const [modalidade, setModalidade] = useState<ModalidadeMeta>(atividade?.modalidade ?? 'teoria');
   const [minutos, setMinutos] = useState(String(atividade?.minutos ?? 60));
+  const [dica, setDica] = useState(atividade?.dica ?? '');
+  const [link, setLink] = useState(atividade?.link ?? '');
+  const [erroLink, setErroLink] = useState('');
 
   const materia = materias.find(m => m.id === materiaId);
   const total = Number(minutos);
@@ -29,7 +33,20 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
     if (!valido) return;
-    onSalvar(dia, { id: atividade?.id, materiaId, assuntoId: assuntoId || null, modalidade, minutos: total });
+    const endereco = normalizarLink(link);
+    if (link.trim() && !endereco) {
+      setErroLink('Confira o endereço. Ele precisa ser de um site, como tecconcursos.com.br/caderno.');
+      return;
+    }
+    onSalvar(dia, {
+      id: atividade?.id,
+      materiaId,
+      assuntoId: assuntoId || null,
+      modalidade,
+      minutos: total,
+      dica: dica.trim() || undefined,
+      link: endereco ?? undefined,
+    });
   };
 
   return (
@@ -69,6 +86,26 @@ const AtividadeModal: React.FC<AtividadeModalProps> = ({ materias, dia: diaInici
               options={DIAS_SEMANA.map(d => ({ value: d.id, label: d.nome }))}
             />
           </div>
+          <Textarea
+            label="Dica para o aluno"
+            placeholder="Ex.: resolva em modo aleatório e não passe do tempo."
+            rows={3}
+            maxLength={1000}
+            value={dica}
+            onChange={e => setDica(e.target.value)}
+          />
+          <Input
+            label="Link"
+            inputMode="url"
+            placeholder="Caderno de questões, aula ou material"
+            maxLength={2000}
+            value={link}
+            error={erroLink || undefined}
+            onChange={e => {
+              setLink(e.target.value);
+              setErroLink('');
+            }}
+          />
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>

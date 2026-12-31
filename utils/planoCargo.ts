@@ -18,6 +18,10 @@ export interface AtividadePlano {
     assuntoId: string | null;
     modalidade: ModalidadeMeta;
     minutos: number;
+    /** Como fazer a atividade, nas palavras do mentor */
+    dica?: string;
+    /** Sempre http(s), já passado por normalizarLink */
+    link?: string;
 }
 
 export type SemanaPlano = Record<DiaSemana, AtividadePlano[]>;
@@ -135,6 +139,18 @@ export const salvarAtividade = (
         if (d !== dia) return existe ? semana[d].filter(a => a.id !== atividade.id) : semana[d];
         return existe ? semana[d].map(a => (a.id === atividade.id ? atividade : a)) : [...semana[d], atividade];
     });
+};
+
+/** Completa com https:// quando falta. null se não for um endereço http(s) válido. */
+export const normalizarLink = (texto: string): string | null => {
+    const limpo = texto.trim();
+    if (!limpo || /\s/.test(limpo)) return null;
+    try {
+        const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(limpo) ? limpo : `https://${limpo}`);
+        return /^https?:$/.test(url.protocol) && url.hostname.includes('.') ? url.href : null;
+    } catch {
+        return null;
+    }
 };
 
 export const novaEtapa = (materiaId: string, minutos: number): EtapaCiclo => ({ id: novoId(), materiaId, minutos });
