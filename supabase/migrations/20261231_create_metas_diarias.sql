@@ -1,10 +1,18 @@
 -- ============================================
 -- MIGRATION: Metas diárias (fila do dia)
 -- Descrição: cria a tabela metas_diarias, gerada a partir da trilha semanal.
---            Não altera nenhuma tabela existente. Os minutos por dia da semana
+--            Em tabela existente, só garante as colunas de questões de
+--            sessoes_estudo, que o app já usa. Os minutos por dia da semana
 --            ficam em study_plans.planning_config -> 'minutosPorDia', junto com
 --            'limiteTeoria' (matérias de teoria por dia) e 'pausas'.
 -- ============================================
+
+-- O app já lê e grava estas colunas, mas nenhuma migração anterior as criava
+ALTER TABLE sessoes_estudo
+    ADD COLUMN IF NOT EXISTS questoes_certas INTEGER,
+    ADD COLUMN IF NOT EXISTS questoes_erradas INTEGER,
+    ADD COLUMN IF NOT EXISTS banca TEXT,
+    ADD COLUMN IF NOT EXISTS is_cebraspe BOOLEAN;
 
 CREATE TABLE IF NOT EXISTS metas_diarias (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
