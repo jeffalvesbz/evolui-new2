@@ -97,14 +97,6 @@ export const useRedacaoStore = create<RedacaoStore>((set, get) => ({
       ]);
     };
 
-    // Verificar se a API key está configurada antes de iniciar
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || process.env?.GEMINI_API_KEY;
-    if (!apiKey) {
-      toast.error("API Key do Gemini não configurada. Configure VITE_GEMINI_API_KEY no arquivo .env");
-      set({ correcaoEmAndamento: null });
-      return;
-    }
-
     // Executar correção em background com timeout de 5 minutos
     try {
       console.log('🚀 Iniciando correção de redação...', { banca: bancaNormalizada, tamanhoTexto: redacao.length });

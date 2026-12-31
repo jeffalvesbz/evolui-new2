@@ -9,3 +9,7 @@ verify_jwt = false
 
 [functions.create-portal-session]
 verify_jwt = false
+
+[functions.ia]
+# A própria função confere o usuário
+verify_jwt = false

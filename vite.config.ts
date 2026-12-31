@@ -1,10 +1,9 @@
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
   const isProduction = mode === 'production';
 
   return {
@@ -25,10 +24,6 @@ export default defineConfig(({ mode }) => {
         template: 'treemap', // 'sunburst' | 'treemap' | 'network'
       }),
     ],
-    define: {
-      'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY || ''),
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || '')
-    },
     // Otimizações de build para produção
     esbuild: {
       drop: isProduction ? ['console', 'debugger'] : [],
@@ -62,7 +57,6 @@ export default defineConfig(({ mode }) => {
             'ui-vendor': ['@radix-ui/react-tabs', 'cmdk', 'framer-motion'],
             'chart-vendor': ['recharts'],
             'supabase-vendor': ['@supabase/supabase-js'],
-            'gemini-vendor': ['@google/genai'],
             // NOVO: Separar date-fns para melhor caching
             'date-vendor': ['date-fns'],
             // NOVO: Separar PDF.js que é pesado

@@ -40,6 +40,11 @@ As Edge Functions precisam de variáveis de ambiente secretas:
 # Stripe Secret Key
 supabase secrets set STRIPE_SECRET_KEY=sk_test_sua_chave_aqui
 
+# IA: chave do Google Gemini. Nunca use o prefixo VITE_: ele publica a chave no site
+supabase secrets set GEMINI_API_KEY=sua_chave_aqui
+# Opcional: chamadas de IA por pessoa por dia (padrão 200)
+supabase secrets set LIMITE_IA_POR_DIA=200
+
 # Preços (Stripe > Produtos). O checkout recusa o plano cujo preço não estiver aqui
 supabase secrets set STRIPE_PRICE_PRO_MONTHLY=price_...
 supabase secrets set STRIPE_PRICE_PRO_YEARLY=price_...
@@ -64,6 +69,7 @@ supabase secrets set SUPABASE_SERVICE_ROLE_KEY=sua_service_role_key_aqui
 
 ```bash
 # Deploy de todas as functions de uma vez
+supabase functions deploy ia
 supabase functions deploy create-checkout-session
 supabase functions deploy create-portal-session
 supabase functions deploy stripe-webhook

@@ -1,28 +1,13 @@
 ﻿
 
-import { GoogleGenAI, Type } from '@google/genai';
 import { supabase } from './supabaseClient';
+import { gerarConteudo } from './iaService';
 import { recordFlashcardGeneration } from './statsService';
 import { Flashcard, CorrecaoCompleta, RedacaoCorrigida, User, StudyPlan, Disciplina, Topico, SessaoEstudo, Ciclo, SessaoCiclo, Revisao, CadernoErro, Friendship, FriendRequest, NivelDificuldade, NotasPesosEntrada, Simulation } from '../types';
 import { subDays } from 'date-fns';
 
-// Get API key from environment or use empty string (will fail gracefully)
-const getApiKey = () => {
-    // Try Vite env variable first (VITE_ prefix required for client-side access)
-    if (import.meta.env.VITE_GEMINI_API_KEY) {
-        return import.meta.env.VITE_GEMINI_API_KEY;
-    }
-    // Fallback to process.env (defined in vite.config.ts)
-    if (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) {
-        return process.env.GEMINI_API_KEY;
-    }
-    // Return empty string if not found (will cause error when trying to use AI features)
-    console.log('🔑 Status da API Key:', import.meta.env.VITE_GEMINI_API_KEY ? 'Configurada (Vite)' : (process.env?.GEMINI_API_KEY ? 'Configurada (Process)' : 'Ausente'));
-    return '';
-};
-
-const apiKey = getApiKey();
-const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
+// Tipos do esquema de resposta do Gemini
+const Type = { OBJECT: 'OBJECT', ARRAY: 'ARRAY', STRING: 'STRING', NUMBER: 'NUMBER' } as const;
 
 // --- Helper para obter o user_id ---
 const getUserId = async () => {
@@ -177,10 +162,6 @@ export const corrigirRedacao = async (
     tema?: string,
     notasPesos?: NotasPesosEntrada
 ): Promise<CorrecaoCompleta> => {
-    if (!ai) {
-        throw new Error('API Key do Gemini não configurada. Configure a variável VITE_GEMINI_API_KEY no arquivo .env');
-    }
-
     console.log('📝 Iniciando correção de redação...', {
         banca,
         notaMaxima,
@@ -791,14 +772,13 @@ OBRIGATÓRIO PARA ENEM: Retorne EXATAMENTE 5 competências do Enem na "avaliacao
     const inicioRequisicao = Date.now();
 
     // Usar o modelo que sabemos que funciona (baseado no código existente)
-    // A biblioteca @google/genai usa modelos com nomes específicos
     let response;
 
     try {
         console.log('🤖 Enviando requisição para Gemini API...');
 
         // Usar o mesmo modelo que funciona em outras partes do código (gemini-2.5-flash)
-        response = await ai.models.generateContent({
+        response = await gerarConteudo({
             model: 'gemini-2.5-flash', // Modelo com boa qualidade
             contents: prompt,
             config: {
@@ -812,20 +792,7 @@ OBRIGATÓRIO PARA ENEM: Retorne EXATAMENTE 5 competências do Enem na "avaliacao
     } catch (error: any) {
         console.error('❌ Erro na requisição ao Gemini:', error);
 
-        // Mensagem mais útil para o usuário
-        const mensagemErro = error?.error?.message || error?.message || 'Erro desconhecido';
-        const codigoErro = error?.error?.code || error?.status || '';
-
-        if (mensagemErro.includes('quota') || mensagemErro.includes('rate limit') || codigoErro === 429) {
-            throw new Error('Limite de requisições excedido. Tente novamente em alguns minutos.');
-        }
-        if (mensagemErro.includes('API key') || mensagemErro.includes('401') || mensagemErro.includes('403') || codigoErro === 401 || codigoErro === 403) {
-            throw new Error('API Key inválida ou expirada. Verifique as credenciais do Gemini (VITE_GEMINI_API_KEY).');
-        }
-        if (mensagemErro.includes('model') || mensagemErro.includes('not found') || mensagemErro.includes('404') || codigoErro === 404) {
-            throw new Error(`Modelo não encontrado (404). Verifique se a API Key está correta e se você tem acesso aos modelos do Gemini. Erro: ${mensagemErro}`);
-        }
-        throw new Error(`Erro ao comunicar com a IA: ${mensagemErro}`);
+        throw error;
     }
 
     if (!response || !response.text) {
@@ -1056,12 +1023,9 @@ OBRIGATÓRIO PARA ENEM: Retorne EXATAMENTE 5 competências do Enem na "avaliacao
 };
 
 export const extrairTextoDeImagem = async (base64Image: string, mimeType: string): Promise<string> => {
-    if (!ai) {
-        throw new Error('API Key do Gemini não configurada. Configure a variável GEMINI_API_KEY no arquivo .env');
-    }
     const imagePart = { inlineData: { mimeType, data: base64Image } };
     const textPart = { text: "Transcreva o texto contido nesta imagem." };
-    const response = await ai.models.generateContent({ model: 'gemini-2.5-flash-lite', contents: { parts: [imagePart, textPart] } });
+    const response = await gerarConteudo({ model: 'gemini-2.5-flash-lite', contents: { parts: [imagePart, textPart] } });
     return response.text;
 };
 
@@ -1072,11 +1036,6 @@ export const gerarMensagemMotivacionalIA = async (
     diasStreak: number,
     revisoesPendentes: number
 ): Promise<string> => {
-    if (!ai || !apiKey) {
-        // Se não houver API key, retornar mensagem padrão silenciosamente
-        return "Continue estudando! Cada esforço te aproxima do seu objetivo.";
-    }
-
     const prompt = `Você é um assistente motivacional especializado em ajudar estudantes de concursos públicos.
 
 Gere uma mensagem motivacional personalizada e inspiradora para ${nomeUsuario} baseada nas seguintes informações:
@@ -1101,7 +1060,7 @@ INSTRUÇÕES:
 Retorne APENAS a mensagem motivacional, sem aspas ou formatação adicional.`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash-lite', // Modelo mais barato para mensagens simples
             contents: prompt
         });
@@ -1126,10 +1085,6 @@ export const gerarAlternativasQuiz = async (
     pergunta: string,
     respostaCorreta: string
 ): Promise<{ options: string[], explanation: string }> => {
-    if (!ai || !apiKey) {
-        throw new Error('API Key do Gemini não configurada. Configure a variável VITE_GEMINI_API_KEY no arquivo .env');
-    }
-
     const prompt = `Você é um especialista em criar questões de múltipla escolha para estudos e concursos, com foco no estilo da banca FGV (Fundação Getúlio Vargas).
 
 TAREFA: Gere 3 alternativas INCORRETAS mas PLAUSÍVEIS para a seguinte questão de flashcard e forneça uma breve explicação do porquê a resposta correta é a correta.
@@ -1167,7 +1122,7 @@ Retorne APENAS um objeto JSON com o seguinte formato:
 }`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash', // Modelo com boa qualidade
             contents: prompt,
             config: {
@@ -1239,10 +1194,6 @@ export const gerarQuestaoCertoErrado = async (
     pergunta: string,
     respostaCorreta: string
 ): Promise<{ statement: string; isCorrect: boolean; explanation: string }> => {
-    if (!ai || !apiKey) {
-        throw new Error('API Key do Gemini não configurada. Configure a variável VITE_GEMINI_API_KEY no arquivo .env');
-    }
-
     const prompt = `Você é um especialista em criar questões de concurso no estilo Certo/Errado, especificamente no padrão CEBRASPE (Cespe/UnB).
 
 TAREFA: Transforme a pergunta e resposta abaixo em uma AFIRMAÇÃO (sentença declarativa) para ser julgada como CERTA ou ERRADA.
@@ -1273,7 +1224,7 @@ FORMATO DE SAÍDA (JSON):
 }`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash', // Modelo com boa qualidade
             contents: prompt,
             config: {
@@ -1334,10 +1285,6 @@ export const gerarQuizPorDisciplina = async (
     banca?: string,
     topico?: string
 ): Promise<{ question: string; options: string[]; correctAnswer: string; explanation: string }> => {
-    if (!ai || !apiKey) {
-        throw new Error('API Key do Gemini não configurada.');
-    }
-
     const estilo = mode === 'true_false' ? 'CEBRASPE (Certo/Errado)' : (banca || 'FGV') + ' (Múltipla Escolha)';
 
     // Construir contexto de busca
@@ -1395,7 +1342,7 @@ FORMATO DE SAÍDA (JSON):
 }`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash', // Melhor qualidade para quiz
             contents: prompt,
             config: {
@@ -1446,10 +1393,6 @@ export const gerarBatchQuiz = async (
     topicos?: Array<{ id: string; titulo: string }>,
     difficulty: 'Fácil' | 'Médio' | 'Difícil' = 'Médio'
 ): Promise<Array<{ question: string; options: string[]; correctAnswer: string; explanation: string }>> => {
-    if (!ai || !apiKey) {
-        throw new Error('API Key do Gemini não configurada.');
-    }
-
     const estilo = mode === 'true_false' ? 'Certo/Errado (Estilo Cebraspe)' : 'Múltipla Escolha (4 alternativas)';
 
     // Construir string de tópicos com instrução explícita de limitação
@@ -1496,7 +1439,7 @@ FORMATO DE SAÍDA (JSON ARRAY):
 ]`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash-lite', // Modelo mais econômico
             contents: prompt,
             config: {
@@ -1548,11 +1491,6 @@ export const gerarFlashcardsIA = async (
     quantidade: number = 5,
     dificuldade: string = 'médio'
 ): Promise<Partial<Flashcard>[]> => {
-    if (!ai) {
-        console.error('❌ Tentativa de gerar flashcards sem API Key configurada');
-        throw new Error('API Key do Gemini não detectada. Se você está no Vercel, verifique se a variável VITE_GEMINI_API_KEY foi adicionada nas configurações e se foi feito um REDEPLOY após a adição.');
-    }
-
     if (!tema || tema.trim().length === 0) {
         throw new Error('O tema não pode estar vazio.');
     }
@@ -1583,7 +1521,7 @@ Retorne APENAS o array JSON, sem texto adicional.`;
     try {
         console.log(`🤖 Gerando ${quantidade} flashcards sobre "${tema}" (dificuldade: ${dificuldade})...`);
 
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash-lite', // Modelo mais econômico
             contents: prompt,
             config: {
@@ -1645,23 +1583,7 @@ Retorne APENAS o array JSON, sem texto adicional.`;
     } catch (error: any) {
         console.error('[gerarFlashcardsIA] [DIAGNOSTIC] Erro ao gerar flashcards:', error);
 
-        const mensagemErro = error?.error?.message || error?.message || 'Erro desconhecido';
-        const codigoErro = error?.error?.code || error?.status || 'Sem código';
-
-        console.error(`[gerarFlashcardsIA] [DIAGNOSTIC] Detalhes: Msg="${mensagemErro}", Code="${codigoErro}"`);
-
-        if (mensagemErro.includes('quota') || mensagemErro.includes('rate limit') || codigoErro === 429) {
-            throw new Error(`Limite de requisições excedido (Code: ${codigoErro}). Tente novamente em alguns minutos.`);
-        }
-        if (mensagemErro.includes('API key') || mensagemErro.includes('401') || mensagemErro.includes('403') || codigoErro === 401 || codigoErro === 403) {
-            throw new Error(`API Key inválida ou expirada (Code: ${codigoErro}). Verifique VITE_GEMINI_API_KEY.`);
-        }
-        if (mensagemErro.includes('model') || mensagemErro.includes('not found') || codigoErro === 404) {
-            throw new Error(`Modelo IA não encontrado (Code: ${codigoErro}). Verifique se a API Key está correta.`);
-        }
-
-        // Throw with prefix for easier debugging
-        throw new Error(`[IA Error] ${mensagemErro} (Code: ${codigoErro})`);
+        throw error;
     }
 };
 
@@ -1672,11 +1594,6 @@ export const gerarFlashcardsPorTexto = async (
     texto: string,
     quantidade: number = 5
 ): Promise<Partial<Flashcard>[]> => {
-    if (!ai) {
-        console.error('❌ Tentativa de gerar flashcards por texto sem API Key configurada');
-        throw new Error('API Key do Gemini não detectada. Se você está no Vercel, verifique se a variável VITE_GEMINI_API_KEY foi adicionada nas configurações e se foi feito um REDEPLOY após a adição.');
-    }
-
     if (!texto || texto.trim().length === 0) {
         throw new Error('O texto não pode estar vazio.');
     }
@@ -1721,7 +1638,7 @@ Retorne APENAS um array JSON válido, sem texto adicional antes ou depois.`;
     try {
         console.log(`🤖 Gerando ~${quantidade} flashcards a partir de texto (${textoLimitado.length} caracteres)...`);
 
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash-lite', // Modelo mais econômico
             contents: prompt,
             config: {
@@ -1783,20 +1700,7 @@ Retorne APENAS um array JSON válido, sem texto adicional antes ou depois.`;
     } catch (error: any) {
         console.error('Erro ao gerar flashcards por texto:', error);
 
-        const mensagemErro = error?.error?.message || error?.message || 'Erro desconhecido';
-        const codigoErro = error?.error?.code || error?.status || '';
-
-        if (mensagemErro.includes('quota') || mensagemErro.includes('rate limit') || codigoErro === 429) {
-            throw new Error('Limite de requisições excedido. Tente novamente em alguns minutos.');
-        }
-        if (mensagemErro.includes('API key') || mensagemErro.includes('401') || mensagemErro.includes('403') || codigoErro === 401 || codigoErro === 403) {
-            throw new Error('API Key inválida ou expirada. Verifique VITE_GEMINI_API_KEY.');
-        }
-        if (mensagemErro.includes('model') || mensagemErro.includes('not found') || codigoErro === 404) {
-            throw new Error('Modelo não encontrado. Verifique se a API Key está correta.');
-        }
-
-        throw error instanceof Error ? error : new Error(`Falha ao gerar flashcards: ${mensagemErro}`);
+        throw error;
     }
 };
 
@@ -1972,10 +1876,6 @@ const formatarTitleCaseInteligente = (texto: string): string => {
  * @returns JSON estruturado no formato hierárquico do sistema
  */
 export const processarTextoEdital = async (textoEdital: string): Promise<any> => {
-    if (!ai) {
-        throw new Error('API Key do Gemini não configurada. Configure a variável GEMINI_API_KEY no arquivo .env');
-    }
-
     if (!textoEdital || textoEdital.trim().length < 50) {
         throw new Error('Texto do edital muito curto. Forneça pelo menos 50 caracteres.');
     }
@@ -2070,7 +1970,7 @@ REGRAS CRÍTICAS:
     const chamarIA = async (promptParaEnviar: string, tentativa: number): Promise<string> => {
         console.log(`🤖 Chamando Gemini (tentativa ${tentativa})...`);
 
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash-lite', // Modelo mais barato e rápido
             contents: promptParaEnviar,
             config: {
@@ -2250,9 +2150,6 @@ A resposta anterior teve problemas de formatação JSON. Por favor:
         return resultado;
     } catch (error: any) {
         console.error("❌ Erro ao processar texto do edital:", error);
-        if (error.message && error.message.includes('API key')) {
-            throw new Error('API Key do Gemini não configurada ou inválida. Configure a variável VITE_GEMINI_API_KEY no arquivo .env');
-        }
         if (error.message) {
             throw error;
         }
@@ -3534,10 +3431,6 @@ export const gerarPlanejamentoSemanal = async (
         pontosFracos: any[]
     }
 ): Promise<any> => {
-    if (!ai) {
-        throw new Error('API Key do Gemini não configurada.');
-    }
-
     // Preparar lista de tópicos já estudados
     const topicosJaEstudados = contexto.topicosEstudadosRecentemente || [];
     const topicosTexto = topicosJaEstudados.length > 0
@@ -3587,7 +3480,7 @@ export const gerarPlanejamentoSemanal = async (
   }`;
 
     try {
-        const response = await ai.models.generateContent({
+        const response = await gerarConteudo({
             model: 'gemini-2.5-flash-lite', // Modelo mais barato para planejamento
             contents: prompt,
             config: {
