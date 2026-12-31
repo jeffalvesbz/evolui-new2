@@ -1,60 +1,52 @@
-import type React from 'react';
-import {
-  BarChart3Icon, BookCopyIcon, CalendarClockIcon, ClipboardListIcon, FileTextIcon, HistoryIcon, LandmarkIcon,
-  LayersIcon, LayoutGridIcon, RepeatIcon, UsersIcon, type IconProps,
-} from './icons';
-
-export interface ItemNavegacao {
+export interface TelaNavegacao {
   id: string;
   label: string;
-  icon: React.FC<IconProps>;
 }
 
-export interface GrupoNavegacao {
-  titulo: string | null;
-  itens: ItemNavegacao[];
+export interface SecaoNavegacao {
+  label: string;
+  /** A primeira é a que abre pelo menu. */
+  telas: TelaNavegacao[];
 }
 
-/** Menu do app, agrupado pelo que a pessoa quer fazer. */
-export const GRUPOS_NAVEGACAO: GrupoNavegacao[] = [
-  { titulo: null, itens: [{ id: 'dashboard', label: 'Hoje', icon: LayoutGridIcon }] },
+/** As quatro seções do app. As telas de cada uma viram abas no alto da página. */
+export const SECOES: SecaoNavegacao[] = [
+  { label: 'Hoje', telas: [{ id: 'dashboard', label: 'Hoje' }] },
   {
-    titulo: 'Planejar',
-    itens: [
-      { id: 'edital', label: 'Edital', icon: LandmarkIcon },
-      { id: 'planejamento', label: 'Trilha da semana', icon: ClipboardListIcon },
-      { id: 'ciclos', label: 'Ciclos', icon: RepeatIcon },
+    label: 'Plano',
+    telas: [
+      { id: 'planejamento', label: 'Semana' },
+      { id: 'ciclos', label: 'Ciclo' },
+      { id: 'edital', label: 'Edital' },
     ],
   },
   {
-    titulo: 'Praticar',
-    itens: [
-      { id: 'flashcards', label: 'Flashcards', icon: LayersIcon },
-      { id: 'simulados', label: 'Simulados', icon: FileTextIcon },
+    label: 'Revisar',
+    telas: [
+      { id: 'revisoes', label: 'Revisões' },
+      { id: 'flashcards', label: 'Flashcards' },
+      { id: 'erros', label: 'Caderno de erros' },
     ],
   },
   {
-    titulo: 'Fixar',
-    itens: [
-      { id: 'revisoes', label: 'Revisões', icon: CalendarClockIcon },
-      { id: 'erros', label: 'Caderno de erros', icon: BookCopyIcon },
-    ],
-  },
-  {
-    titulo: 'Acompanhar',
-    itens: [
-      { id: 'estatisticas', label: 'Desempenho', icon: BarChart3Icon },
-      { id: 'historico', label: 'Histórico', icon: HistoryIcon },
+    label: 'Progresso',
+    telas: [
+      { id: 'estatisticas', label: 'Desempenho' },
+      { id: 'historico', label: 'Histórico' },
+      { id: 'simulados', label: 'Simulados' },
     ],
   },
 ];
 
-/** Só aparece para administradores. */
-export const GRUPO_ADMIN: GrupoNavegacao = {
-  titulo: 'Administrar',
-  itens: [
-    { id: 'admin-cargos', label: 'Cargos', icon: UsersIcon },
-    { id: 'admin-editais', label: 'Editais prontos', icon: LandmarkIcon },
-    { id: 'admin-flashcards', label: 'Flashcards prontos', icon: LayersIcon },
+/** Só aparece para administradores, pelo menu da conta. */
+export const SECAO_ADMIN: SecaoNavegacao = {
+  label: 'Administrar',
+  telas: [
+    { id: 'admin-cargos', label: 'Cargos' },
+    { id: 'admin-editais', label: 'Editais prontos' },
+    { id: 'admin-flashcards', label: 'Flashcards prontos' },
   ],
 };
+
+export const secaoDaTela = (tela: string): SecaoNavegacao | undefined =>
+  [...SECOES, SECAO_ADMIN].find(secao => secao.telas.some(t => t.id === tela));

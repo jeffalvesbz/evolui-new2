@@ -284,7 +284,7 @@ const CadernoErros: React.FC = () => {
             <ErroFormModal />
             <header className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold sm:text-4xl">Caderno de erros</h1>
+                    <h1 className="titulo-tela">Caderno de erros</h1>
                     <p className="text-muted-foreground mt-1">Guarde o que errou e reveja antes da prova.</p>
                 </div>
                 <button onClick={() => openErroModal()} className="h-10 px-4 flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">

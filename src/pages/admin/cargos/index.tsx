@@ -30,7 +30,7 @@ const AdminCargos: React.FC = () => {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Cargos</h1>
+          <h1 className="titulo-tela">Cargos</h1>
           <p className="mt-1.5 text-muted-foreground">Monte aqui o plano geral de cada cargo da mentoria.</p>
         </div>
         <Button leftIcon={<PlusIcon className="h-5 w-5" />} onClick={() => setCriando(true)}>Novo cargo</Button>

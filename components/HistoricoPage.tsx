@@ -511,7 +511,7 @@ export default function HistoricoPage({ setActiveView }: HistoricoPageProps) {
       )}
 
       <header>
-        <h1 className="text-3xl font-bold sm:text-4xl">Histórico</h1>
+        <h1 className="titulo-tela">Histórico</h1>
         <p className="mt-1.5 text-muted-foreground">
           {historico.length} {historico.length === 1 ? 'atividade' : 'atividades'}, {Math.round(historico.reduce((acc, h) => acc + (h.duracao_minutos || 0), 0) / 60)}h de estudo
         </p>

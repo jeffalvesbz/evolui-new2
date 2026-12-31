@@ -3,18 +3,19 @@ import React, { forwardRef } from 'react';
 // Variantes de estilo do botão
 const buttonVariants = {
     primary: 'bg-primary text-primary-foreground hover:bg-primary-dark',
-    marca: 'bg-marca text-marca-foreground hover:brightness-95',
+    /** Sobre fundo escuro */
+    marca: 'bg-mata-foreground text-mata hover:brightness-95',
     secondary: 'bg-muted text-foreground hover:bg-border',
-    danger: 'bg-destructive text-white dark:text-background dark:text-background hover:brightness-95',
+    danger: 'bg-destructive text-white dark:text-background hover:brightness-95',
     ghost: 'hover:bg-muted text-foreground',
-    outline: 'border border-border bg-transparent hover:bg-muted text-foreground',
+    outline: 'border-2 border-foreground bg-transparent hover:bg-muted text-foreground',
 };
 
 // Tamanhos do botão
 const buttonSizes = {
-    sm: 'h-9 px-3.5 text-sm gap-1.5 rounded-lg',
-    md: 'h-11 px-5 text-[15px] gap-2 rounded-lg',
-    lg: 'h-12 px-6 text-base gap-2 rounded-xl',
+    sm: 'h-9 px-3.5 text-[15px] gap-1.5 rounded-full',
+    md: 'min-h-12 px-6 text-base gap-2.5 rounded-full',
+    lg: 'min-h-14 px-7 text-lg gap-2.5 rounded-full',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -70,8 +71,8 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             <button
                 ref={ref}
                 className={`
-          inline-flex items-center justify-center font-semibold transition focus-visible:ring-offset-background active:translate-y-px
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
+          inline-flex items-center justify-center font-semibold transition active:translate-y-px
+          
           disabled:pointer-events-none disabled:opacity-50
           ${buttonVariants[variant]}
           ${buttonSizes[size]}

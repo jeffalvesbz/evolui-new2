@@ -160,7 +160,7 @@ const PaymentPageStripe: React.FC = () => {
 
             <header className="flex flex-wrap items-end justify-between gap-5">
                 <div>
-                    <h1 className="text-3xl font-bold sm:text-4xl">Planos</h1>
+                    <h1 className="titulo-tela">Planos</h1>
                     <p className="mt-1.5 text-muted-foreground">Você tem 7 dias para desistir e receber o dinheiro de volta.</p>
                 </div>
                 <div role="group" aria-label="Cobrança" className="flex rounded-xl bg-muted p-1">
@@ -214,7 +214,7 @@ const PaymentPageStripe: React.FC = () => {
                                 <div className="space-y-2.5">
                                     {plan.features.map((feature) => (
                                         <div key={feature} className="flex items-center gap-2.5">
-                                            <CheckCircle2Icon className={`h-5 w-5 shrink-0 ${plan.isPro ? 'text-primary' : 'text-marca'}`} />
+                                            <CheckCircle2Icon className={`h-5 w-5 shrink-0 ${plan.isPro ? 'text-primary' : 'text-mata-foreground'}`} />
                                             <span className="text-sm/90 font-medium">{feature}</span>
                                         </div>
                                     ))}

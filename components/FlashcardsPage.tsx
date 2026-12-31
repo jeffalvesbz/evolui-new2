@@ -737,7 +737,7 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
             <header className="flex flex-col sm:flex-row justify-between items-start gap-4">
                 <div>
                     <div className="flex items-center gap-3">
-                        <h1 className="text-3xl font-bold sm:text-4xl">Flashcards</h1>
+                        <h1 className="titulo-tela">Flashcards</h1>
                         {PAGAMENTO_ATIVO && <span className={`px-2 py-0.5 rounded-full text-xs font-bold  ${planType === 'premium'
                             ? 'bg-accent text-accent-foreground'
                             : planType === 'pro'

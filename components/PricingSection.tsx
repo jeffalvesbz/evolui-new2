@@ -23,7 +23,7 @@ export const PricingSection: React.FC<{ onSelect: () => void }> = ({ onSelect })
           <ul className="mb-8 mt-6 flex-1 space-y-3">
             {itens.map(item => (
               <li key={item} className="flex gap-3">
-                <CheckIcon className={`mt-0.5 h-5 w-5 shrink-0 ${destaque ? 'text-marca' : 'text-primary'}`} weight="bold" />
+                <CheckIcon className={`mt-0.5 h-5 w-5 shrink-0 ${destaque ? 'text-mata-foreground' : 'text-primary'}`} weight="bold" />
                 {item}
               </li>
             ))}

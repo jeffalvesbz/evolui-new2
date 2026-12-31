@@ -76,7 +76,7 @@ const RevisoesPage: React.FC = () => {
     <div data-tutorial="revisoes-content" className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Revisões</h1>
+          <h1 className="titulo-tela">Revisões</h1>
           <p className="mt-1.5 text-muted-foreground">
             {!editalId ? 'Selecione um edital para ver suas revisões.'
               : totalHoje ? `${r.concluidasHoje.length} de ${totalHoje} revisões de hoje concluídas`

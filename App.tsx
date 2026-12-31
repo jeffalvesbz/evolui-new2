@@ -1,7 +1,6 @@
 
 
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import Sidebar from './components/Sidebar';
 import { useNavigation } from './hooks/useNavigation';
 import { AppRoutes } from './routes';
 
@@ -141,12 +140,6 @@ const CHAVE_TEMA = 'eleva-tema';
 
 const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>(() => localStorage.getItem(CHAVE_TEMA) === 'dark' ? 'dark' : 'light');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
-    // Carregar estado do localStorage
-    const saved = localStorage.getItem('sidebarCollapsed');
-    return saved === 'true';
-  });
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isKeyboardHelpOpen, setIsKeyboardHelpOpen] = useState(false);
   const editalAtivo = useEditalStore(state => state.editalAtivo);
@@ -193,12 +186,9 @@ const App: React.FC = () => {
     onOpenCommandPalette: () => setIsCommandPaletteOpen(true),
     onCloseModals: () => {
       closeAllModals();
-      setIsSidebarOpen(false);
       setIsCommandPaletteOpen(false);
       setIsKeyboardHelpOpen(false);
     },
-    onToggleSidebar: () => setIsSidebarOpen(prev => !prev),
-    isSidebarOpen,
   });
 
   const { sessoes } = useEstudosStore();
@@ -245,18 +235,6 @@ const App: React.FC = () => {
     localStorage.setItem(CHAVE_TEMA, theme);
   }, [theme]);
 
-  // Persistir estado da sidebar colapsada
-  useEffect(() => {
-    localStorage.setItem('sidebarCollapsed', isSidebarCollapsed.toString());
-  }, [isSidebarCollapsed]);
-
-  // Auto-expandir sidebar quando abrir em mobile
-  useEffect(() => {
-    if (isSidebarOpen && window.innerWidth < 1024) {
-      setIsSidebarCollapsed(false);
-    }
-  }, [isSidebarOpen]);
-
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
 
@@ -298,7 +276,7 @@ const App: React.FC = () => {
   return (
     <ErrorBoundary>
       <BreadcrumbProvider>
-        <div className="flex h-dvh bg-background text-foreground font-sans overflow-hidden">
+        <div className="flex h-dvh flex-col bg-background text-foreground font-sans overflow-hidden">
           <Toaster />
 
           {/* Lazy-loaded modals wrapped in Suspense */}
@@ -324,36 +302,25 @@ const App: React.FC = () => {
             <ConfirmarAgendarRevisoesModal />
           </Suspense>
 
-          <Sidebar
-            activeView={currentView}
-            setActiveView={setActiveView}
-            isOpen={isSidebarOpen}
-            onClose={() => setIsSidebarOpen(false)}
-            isCollapsed={isSidebarCollapsed}
-            onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
-          />
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <Cabecalho
-              theme={theme}
-              toggleTheme={toggleTheme}
-              activeView={currentView}
-              setActiveView={setActiveView}
-              onAbrirBusca={() => setIsCommandPaletteOpen(true)}
-            />
-            <main className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-              <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 lg:px-8 lg:pt-8">
-                <ErrorBoundary>
-                  <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
-                </ErrorBoundary>
-              </div>
-              <BotaoCronometro />
-              <Suspense fallback={null}>
-                <CronometroInteligente />
-              </Suspense>
-            </main>
-            <MobileNav activeView={currentView} setActiveView={setActiveView} onOpenMenu={() => setIsSidebarOpen(true)} />
-          </div>
+          <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+            <div className="mx-auto w-full max-w-[1120px] px-5 pb-28 sm:px-8">
+              <Cabecalho
+                theme={theme}
+                toggleTheme={toggleTheme}
+                activeView={currentView}
+                setActiveView={setActiveView}
+                onAbrirBusca={() => setIsCommandPaletteOpen(true)}
+              />
+              <ErrorBoundary>
+                <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
+              </ErrorBoundary>
+            </div>
+            <BotaoCronometro />
+            <Suspense fallback={null}>
+              <CronometroInteligente />
+            </Suspense>
+          </main>
+          <MobileNav activeView={currentView} setActiveView={setActiveView} />
         </div>
       </BreadcrumbProvider>
     </ErrorBoundary>

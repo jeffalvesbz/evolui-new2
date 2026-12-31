@@ -67,7 +67,8 @@ export interface DadosConclusao {
   questoesCertas: number;
   questoesErradas: number;
   /** Obrigatória em metas de estudo. */
-  decisao?: 'terminei' | 'mais_tempo';
+  /** 'continua' só registra: nem conclui o assunto, nem cria outra meta. */
+  decisao?: 'terminei' | 'mais_tempo' | 'continua';
   minutosExtra?: number;
   /** Assunto escolhido quando a meta da IA não corresponde a um tópico do edital. */
   topico?: { disciplinaId: string; topicoId: string };

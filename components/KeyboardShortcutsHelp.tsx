@@ -16,9 +16,8 @@ interface Shortcut {
 const shortcuts: Shortcut[] = [
   // Ações
   { keys: ['Ctrl', 'K'], description: 'Abrir Command Palette', category: 'Ações' },
-  { keys: ['Ctrl', 'B'], description: 'Alternar Sidebar', category: 'Ações' },
   { keys: ['Ctrl', '/'], description: 'Mostrar esta ajuda', category: 'Ações' },
-  { keys: ['ESC'], description: 'Fechar modais/sidebar', category: 'Ações' },
+  { keys: ['ESC'], description: 'Fechar janelas', category: 'Ações' },
 ];
 
 const KeyboardShortcutsHelp: React.FC<KeyboardShortcutsHelpProps> = ({ open, onOpenChange }) => {

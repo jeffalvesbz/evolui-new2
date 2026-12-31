@@ -128,7 +128,7 @@ const Simulados = () => {
       <section>
         <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold sm:text-4xl">Simulados</h1>
+            <h1 className="titulo-tela">Simulados</h1>
             <p className="text-muted-foreground">Acompanhe acertos, erros e evolução da sua preparação.</p>
           </div>
           <button type="button" onClick={() => { resetForm(); setEditingSimulation(null); setIsCreateOpen(true); }}

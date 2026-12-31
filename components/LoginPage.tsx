@@ -146,7 +146,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialAuthMode = 'login',
         </div>
 
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="text-3xl font-bold sm:text-4xl">{titulo}</h1>
+          <h1 className="titulo-tela">{titulo}</h1>
           <p className="mb-8 mt-2 text-muted-foreground">
             {authMode === 'login' && <>Ainda não tem conta? <button type="button" className={link} onClick={() => trocarModo('signup')}>Criar conta</button></>}
             {authMode === 'signup' && <>Já tem conta? <button type="button" className={link} onClick={() => trocarModo('login')}>Entrar</button></>}

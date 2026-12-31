@@ -620,7 +620,7 @@ const TrilhaSemanal: React.FC = () => {
                     <div className="flex w-full flex-col gap-6 h-full overflow-hidden">
                         {/* Título */}
                         <div className="px-2 flex-shrink-0 flex items-center justify-between gap-4">
-                            <h1 className="text-3xl font-bold sm:text-4xl">
+                            <h1 className="titulo-tela">
                                 Trilha da semana
                             </h1>
                         </div>

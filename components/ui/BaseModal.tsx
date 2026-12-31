@@ -141,7 +141,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
                 >
                     {/* Overlay backdrop */}
                     <motion.div
-                        className="absolute inset-0 bg-[#06140f]/60"
+                        className="absolute inset-0 bg-black/60"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}

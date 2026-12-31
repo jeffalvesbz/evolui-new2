@@ -65,7 +65,7 @@ const EditorCargo: React.FC<{ id: string }> = ({ id }) => {
           <ArrowLeftIcon className="h-4 w-4" />Cargos
         </Link>
         <div className="mt-2 flex items-start gap-2">
-          <h1 className="min-w-0 flex-1 text-3xl font-bold sm:text-4xl">{cargo.nome}</h1>
+          <h1 className="min-w-0 flex-1 titulo-tela">{cargo.nome}</h1>
           <BotaoIcone icon={EditIcon} label="Editar dados do cargo" onClick={() => setEditando(true)} />
           <BotaoIcone icon={Trash2Icon} label="Excluir cargo" perigo onClick={excluir} />
         </div>

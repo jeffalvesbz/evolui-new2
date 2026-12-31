@@ -13,7 +13,7 @@ const BotaoCronometro: React.FC = () => {
       onClick={iniciar}
       aria-label="Iniciar cronômetro"
       title="Iniciar cronômetro"
-      className="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-marca text-marca-foreground shadow-xl transition active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:bottom-6 lg:right-6"
+      className="fixed bottom-[88px] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background transition active:translate-y-px lg:bottom-8 lg:right-8 lg:h-16 lg:w-16"
     >
       <TimerIcon className="h-7 w-7" />
     </button>

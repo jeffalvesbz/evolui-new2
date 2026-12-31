@@ -10,7 +10,8 @@ import { parseLocalDateISO } from '../utils/dateUtils';
 import { pausadoDesde } from '../utils/metasDiarias';
 import { formatarMinutos } from '../utils/planoCargo';
 import { preverTermino, somarSemana, type Previsao } from '../utils/previsao';
-import { HorasModal } from './FilaMetas';
+import DataDaProva from './DataDaProva';
+import { HorasModal } from './ModaisPlano';
 import { Modal } from './ui/BaseModal';
 import { Button } from './ui/Button';
 import { Skeleton } from './ui/Skeleton';
@@ -23,12 +24,12 @@ const horas = (minutos: number) => (minutos < 600 ? duracao(minutos) : `${Math.r
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 const comparacao = (termino: string | null, prova: string, hoje: string): { texto: string; tarde: boolean } => {
-  if (!prova) return { texto: 'Defina a data da prova para comparar.', tarde: false };
-  if (prova <= hoje) return { texto: 'A data da prova já chegou. Atualize-a para comparar.', tarde: false };
-  if (!termino) return { texto: 'Bem depois da prova', tarde: true };
+  if (!prova) return { texto: 'Falta a data da prova.', tarde: false };
+  if (prova <= hoje) return { texto: 'A data da prova já chegou.', tarde: false };
+  if (!termino) return { texto: 'Bem depois da prova.', tarde: true };
   const dias = differenceInCalendarDays(parseLocalDateISO(prova), parseLocalDateISO(termino));
-  if (dias === 0) return { texto: 'No dia da prova', tarde: true };
-  return { texto: `${plural(Math.abs(dias), 'dia', 'dias')} ${dias > 0 ? 'antes' : 'depois'} da prova`, tarde: dias < 0 };
+  if (dias === 0) return { texto: 'No dia da prova.', tarde: true };
+  return { texto: `${plural(Math.abs(dias), 'dia', 'dias')} ${dias > 0 ? 'antes' : 'depois'} da prova.`, tarde: dias < 0 };
 };
 
 const Resultado: React.FC<{ previsao: Previsao; prova: string; hoje: string; onAjustar: () => void }> = ({ previsao, prova, hoje, onAjustar }) => {
@@ -37,15 +38,13 @@ const Resultado: React.FC<{ previsao: Previsao; prova: string; hoje: string; onA
   const planoBasta = atrasado && terminoPeloPlano !== null && terminoPeloPlano < prova;
   return (
     <>
-      <p className="mt-2 font-display text-2xl font-bold">{termino ? porExtenso(termino, hoje) : 'Mais de 5 anos'}</p>
-      <p className={`mt-0.5 text-[15px] ${tarde ? 'font-medium text-destructive' : 'text-muted-foreground'}`}>{texto}</p>
-
-      <p className="mt-3 border-t border-border pt-3 text-sm">
-        {plural(previsao.faltam, 'assunto falta', 'assuntos faltam')} de {previsao.totalAssuntos}, cerca de {horas(previsao.minutosRestantes)} de estudo.
+      <p className="text-[22px] font-bold leading-tight tracking-[-0.01em]">
+        {termino ? `Neste ritmo você termina em ${porExtenso(termino, hoje)}.` : 'Neste ritmo você leva mais de 5 anos.'}
       </p>
+      <p className={`mt-1.5 ${tarde ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>{texto}</p>
 
       {atrasado && (
-        <p className="mt-2 text-sm">
+        <p className="mt-2">
           {planoBasta
             ? `Você estuda ${horas(ritmoSemanal)} por semana. Cumprindo seu plano, de ${horas(planoSemanal)}, termina em ${porExtenso(terminoPeloPlano, hoje)}.`
             : sugestao
@@ -57,9 +56,10 @@ const Resultado: React.FC<{ previsao: Previsao; prova: string; hoje: string; onA
         <Button size="sm" className="mt-3" onClick={onAjustar}>{sugestao ? 'Ver horas por dia' : 'Mudar horas por dia'}</Button>
       )}
 
-      <details className="mt-3 text-sm text-muted-foreground">
-        <summary className="cursor-pointer">Como é calculado</summary>
-        <p className="pt-1">
+      <details className="mt-1 text-muted-foreground">
+        <summary className="flex min-h-11 cursor-pointer items-center">Como é calculado</summary>
+        <p>
+          {plural(previsao.faltam, 'assunto falta', 'assuntos faltam')} de {previsao.totalAssuntos}, cerca de {horas(previsao.minutosRestantes)} de estudo.{' '}
           {previsao.mediaPropria
             ? `Cada assunto conta ${duracao(previsao.minutosPorAssunto)}, sua média nos que já terminou.`
             : `Cada assunto conta ${duracao(previsao.minutosPorAssunto)}, até você terminar 3 assuntos com tempo registrado.`}
@@ -95,25 +95,26 @@ const PrevisaoTermino: React.FC = () => {
   const semAssuntos = !disciplinas.some(d => !d.is_deck_only && d.topicos?.length);
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5">
-      <h2 className="text-lg font-semibold">Previsão de término</h2>
+    <section aria-label="Previsão de término" className="border-t-2 border-foreground pt-4">
       {carregando ? (
-        <Skeleton className="mt-3 h-24 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full" />
       ) : semAssuntos ? (
-        <p className="mt-2 text-[15px] text-muted-foreground">Cadastre os assuntos do edital para ver quando o plano termina.</p>
+        <p className="text-muted-foreground">Cadastre os assuntos do edital para ver quando o plano termina.</p>
       ) : !previsao ? (
         <>
-          <p className="mt-2 text-[15px] text-muted-foreground">Informe quanto estuda por dia para ver quando o plano termina.</p>
+          <p className="text-muted-foreground">Informe quanto estuda por dia para ver quando o plano termina.</p>
           <Button size="sm" variant="outline" className="mt-3" onClick={() => setHorasAbertas(true)}>Definir horas por dia</Button>
         </>
       ) : previsao.faltam === 0 ? (
-        <p className="mt-2 text-[15px]">Você terminou os {previsao.totalAssuntos} assuntos do plano. Agora é manter as revisões e as questões.</p>
+        <p>Você terminou os {previsao.totalAssuntos} assuntos do plano. Agora é manter as revisões e as questões.</p>
       ) : (
         <>
-          {pausadoDesde(pausas) && <p className="mt-1 text-sm text-muted-foreground">Se você retomar o plano hoje:</p>}
+          {pausadoDesde(pausas) && <p className="mb-1 text-muted-foreground">Se você retomar o plano hoje:</p>}
           <Resultado previsao={previsao} prova={prova} hoje={hoje} onAjustar={() => setHorasAbertas(true)} />
         </>
       )}
+
+      {!carregando && <DataDaProva hoje={hoje} />}
 
       <Modal isOpen={horasAbertas} onClose={() => setHorasAbertas(false)} size="md">
         {horasAbertas && <HorasModal sugestao={previsao?.sugestao} onClose={() => setHorasAbertas(false)} />}

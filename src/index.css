@@ -3,59 +3,61 @@
 @tailwind utilities;
 
 /*
-  Identidade: "verde-mata + pêssego".
-  --color-mata  = verde escuro da navegação e do painel de foco
-  --color-marca = pêssego, reservado para a ação principal (sobre o verde) e detalhes pequenos
+  Identidade: caderno. Papel branco, tinta preta e duas canetas.
+  --color-primary     = caneta azul: ação principal e tudo o que já foi feito
+  --color-destructive = caneta coral: o que falta fazer e os alertas
+  --color-mata        = tinta, para as poucas áreas escuras (cronômetro, entrada)
+  --color-marca       = coral claro, para contornos e etiquetas de atenção
 */
 :root,
 .light {
   color-scheme: light;
-  --color-mata: #123c32;
-  --color-mata-foreground: #eaf3ef;
-  --color-marca: #ffbd98;
-  --color-marca-foreground: #3a1c0c;
-  --color-primary: #17594a;
+  --color-mata: #14161f;
+  --color-mata-foreground: #ffffff;
+  --color-marca: #f1b9aa;
+  --color-marca-foreground: #14161f;
+  --color-primary: #1f2f9e;
   --color-primary-foreground: #ffffff;
-  --color-primary-dark: #0f4437;
-  --color-secondary: #2c6db3;
+  --color-primary-dark: #14161f;
+  --color-secondary: #565a6b;
   --color-secondary-foreground: #ffffff;
-  --color-background: #edf2f0;
-  --color-foreground: #14231e;
+  --color-background: #ffffff;
+  --color-foreground: #14161f;
   --color-card: #ffffff;
-  --color-card-foreground: #14231e;
-  --color-muted: #e3eae7;
-  --color-muted-foreground: #53665f;
-  --color-accent: #ffe7da;
-  --color-accent-foreground: #6b2f12;
-  --color-border: #d5dfdb;
+  --color-card-foreground: #14161f;
+  --color-muted: #f3f4f8;
+  --color-muted-foreground: #565a6b;
+  --color-accent: #fff0eb;
+  --color-accent-foreground: #14161f;
+  --color-border: #e3e4ea;
   --color-input: #ffffff;
-  --color-success: #1d7a50;
-  --color-destructive: #c2372e;
+  --color-success: #1f2f9e;
+  --color-destructive: #b23c22;
 }
 
 .dark {
   color-scheme: dark;
-  --color-mata: #14392f;
-  --color-mata-foreground: #e6f0ec;
-  --color-marca: #ffbd98;
-  --color-marca-foreground: #3a1c0c;
-  --color-primary: #7fd0b4;
-  --color-primary-foreground: #0a211b;
-  --color-primary-dark: #62b99b;
-  --color-secondary: #7fb2ea;
-  --color-secondary-foreground: #0a1b2c;
-  --color-background: #101a17;
-  --color-foreground: #e8efec;
-  --color-card: #172420;
-  --color-card-foreground: #e8efec;
-  --color-muted: #22332e;
-  --color-muted-foreground: #9db1a9;
-  --color-accent: #40291d;
-  --color-accent-foreground: #ffcfb3;
-  --color-border: #293c36;
-  --color-input: #132019;
-  --color-success: #5cc492;
-  --color-destructive: #f08077;
+  --color-mata: #1e2130;
+  --color-mata-foreground: #f2f3f7;
+  --color-marca: #7a4335;
+  --color-marca-foreground: #ffffff;
+  --color-primary: #a9b6ff;
+  --color-primary-foreground: #11131b;
+  --color-primary-dark: #c6cfff;
+  --color-secondary: #a9acbc;
+  --color-secondary-foreground: #11131b;
+  --color-background: #11131b;
+  --color-foreground: #f2f3f7;
+  --color-card: #171a25;
+  --color-card-foreground: #f2f3f7;
+  --color-muted: #1e2130;
+  --color-muted-foreground: #a9acbc;
+  --color-accent: #35211d;
+  --color-accent-foreground: #f2f3f7;
+  --color-border: #2c3041;
+  --color-input: #171a25;
+  --color-success: #a9b6ff;
+  --color-destructive: #ff9d85;
 }
 
 @layer base {
@@ -65,13 +67,14 @@
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+    font-family: 'Archivo Variable', system-ui, sans-serif;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   :focus-visible {
-    outline-color: var(--color-primary);
+    outline: 3px solid var(--color-destructive);
+    outline-offset: 3px;
   }
 
   ::selection {
@@ -79,6 +82,19 @@
   }
 }
 
+@layer components {
+  /* Título de tela: uma frase grande no alto da página */
+  .titulo-tela {
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .link {
+    @apply font-semibold text-primary underline-offset-4 hover:underline;
+  }
+}
 
 * {
   scrollbar-width: thin;

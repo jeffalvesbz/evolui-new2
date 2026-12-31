@@ -152,9 +152,9 @@ const CronometroInteligente: React.FC = () => {
             <motion.div
                 initial={{ y: 60, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                className="fixed bottom-20 right-4 z-50 flex h-14 items-center gap-1 rounded-2xl bg-mata px-2 text-mata-foreground shadow-xl lg:bottom-6 lg:right-6"
+                className="fixed bottom-[88px] right-5 z-50 flex h-14 items-center gap-1 rounded-full bg-mata px-2 text-mata-foreground shadow-xl lg:bottom-8 lg:right-8"
             >
-                <button type="button" onClick={rodando ? pausarSessao : retomarSessao} aria-label={rodando ? 'Pausar' : 'Retomar'} className="flex h-10 w-10 items-center justify-center rounded-xl bg-marca text-marca-foreground">
+                <button type="button" onClick={rodando ? pausarSessao : retomarSessao} aria-label={rodando ? 'Pausar' : 'Retomar'} className="flex h-10 w-10 items-center justify-center rounded-full bg-mata-foreground text-mata">
                     {rodando ? <PauseIcon className="h-5 w-5" weight="fill" /> : <PlayIcon className="h-5 w-5" weight="fill" />}
                 </button>
                 <button type="button" onClick={toggleTimerMinimized} aria-label="Abrir cronômetro" className={`rounded-xl px-3 text-left ${claro}`}>
@@ -198,7 +198,7 @@ const CronometroInteligente: React.FC = () => {
                 <p className="h-6 text-mata-foreground/80">{!rodando ? 'Pausado' : pomodoro ? pomodoroStatusText : 'Tempo contando'}</p>
                 {pomodoro && (
                     <div className="mt-4 h-2 w-full max-w-md overflow-hidden rounded-full bg-mata-foreground/15">
-                        <div className="h-full rounded-full bg-marca" style={{ width: `${progress}%` }} />
+                        <div className="h-full rounded-full bg-mata-foreground" style={{ width: `${progress}%` }} />
                     </div>
                 )}
                 <div className="mt-8 inline-flex rounded-xl bg-mata-foreground/10 p-1">
@@ -226,15 +226,15 @@ const CronometroInteligente: React.FC = () => {
                     </div>
                 )}
                 {pomodoro && sessaoAtual.pomodoroStage !== 'work' && (
-                    <button type="button" onClick={skipBreak} className={`h-12 rounded-xl border border-mata-foreground/30 px-6 font-semibold ${claro}`}>
+                    <button type="button" onClick={skipBreak} className={`h-12 rounded-full border border-mata-foreground/50 px-6 font-semibold ${claro}`}>
                         Pular pausa
                     </button>
                 )}
-                <button type="button" onClick={rodando ? pausarSessao : retomarSessao} className={`flex h-12 items-center gap-2 rounded-xl border border-mata-foreground/30 px-6 font-semibold ${claro}`}>
+                <button type="button" onClick={rodando ? pausarSessao : retomarSessao} className={`flex h-12 items-center gap-2 rounded-full border border-mata-foreground/50 px-6 font-semibold ${claro}`}>
                     {rodando ? <PauseIcon className="h-5 w-5" weight="fill" /> : <PlayIcon className="h-5 w-5" weight="fill" />}
                     {rodando ? 'Pausar' : 'Retomar'}
                 </button>
-                <button type="button" onClick={encerrarSessaoParaSalvar} className="h-12 rounded-xl bg-marca px-6 font-semibold text-marca-foreground">
+                <button type="button" onClick={encerrarSessaoParaSalvar} className="h-12 rounded-full bg-mata-foreground px-6 font-semibold text-mata">
                     Encerrar e salvar
                 </button>
             </div>

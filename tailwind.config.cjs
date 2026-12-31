@@ -23,11 +23,11 @@ module.exports = {
     extend: {
       colors: Object.fromEntries(nomes.map((nome) => [nome, cor(nome)])),
       fontFamily: {
-        sans: ['"Hanken Grotesk Variable"', 'system-ui', 'sans-serif'],
-        display: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
         mono: ['"Geist Mono Variable"', 'ui-monospace', 'monospace'],
       },
-      borderRadius: { md: '8px', lg: '10px', xl: '14px', '2xl': '20px', '3xl': '28px' },
+      borderRadius: { md: '4px', lg: '6px', xl: '8px', '2xl': '8px', '3xl': '10px' },
       boxShadow: {
         sm: '0 1px 2px rgb(0 0 0 / 0.05)',
         DEFAULT: '0 1px 2px rgb(0 0 0 / 0.06)',

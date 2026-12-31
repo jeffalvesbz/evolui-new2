@@ -39,7 +39,7 @@ const Previa: React.FC = () => (
         <p className="text-sm text-mata-foreground/80"><span className="font-semibold text-mata-foreground">Próxima</span>&ensp;Direito Constitucional</p>
         <p className="mt-2 font-display text-2xl font-bold leading-snug">Controle de constitucionalidade</p>
         <p className="mt-3 text-sm text-mata-foreground/80">Teoria&ensp;1h&ensp;70% de acertos</p>
-        <span className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-marca px-4 font-semibold text-marca-foreground"><PlayIcon className="h-4 w-4" weight="fill" />Iniciar</span>
+        <span className="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-mata-foreground px-4 font-semibold text-mata"><PlayIcon className="h-4 w-4" weight="fill" />Iniciar</span>
       </div>
       <ul className="px-3">
         {[['Crase', 'Português, exercícios, 45min', false], ['Lei 8.112, arts. 1º a 30', 'Administrativo, lei seca, 30min', false], ['Porcentagem', 'Matemática, revisão, 20min', true]].map(([t, d, ok]) => (

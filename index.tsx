@@ -2,8 +2,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/hanken-grotesk';
+import '@fontsource-variable/archivo';
 import '@fontsource-variable/geist-mono';
 import './src/index.css';
 import App from './App';

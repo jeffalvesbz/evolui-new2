@@ -195,7 +195,7 @@ const Edital = () => {
   return (
     <div data-tutorial="edital-content" className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold sm:text-4xl">Edital</h1>
+        <h1 className="titulo-tela">Edital</h1>
         <p className="mt-1.5 text-muted-foreground">Marque os assuntos que você já fechou.</p>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

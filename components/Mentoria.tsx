@@ -36,17 +36,17 @@ export const AvisosMentor: React.FC = () => {
   if (!proposta && novos.length === 0) return null;
 
   return (
-    <div className="mb-6 space-y-3">
+    <div className="space-y-4">
       {novos.length > 0 && (
-        <section aria-label="Recados do mentor" className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-lg font-semibold">{novos.length === 1 ? 'Recado do mentor' : 'Recados do mentor'}</h2>
-          <ul className="mt-3 divide-y divide-border">{novos.map(r => <ItemRecado key={r.id} recado={r} />)}</ul>
-          <Button size="sm" variant="outline" className="mt-4" onClick={marcarRecados}>Marcar como lido</Button>
+        <section aria-label="Recados do mentor" className="rounded-md bg-accent px-6 py-5 text-accent-foreground">
+          <h2 className="font-bold text-destructive">{novos.length === 1 ? 'Recado do mentor' : 'Recados do mentor'}</h2>
+          <ul className="mt-1.5 divide-y divide-marca">{novos.map(r => <ItemRecado key={r.id} recado={r} />)}</ul>
+          <button type="button" className="link mt-2 min-h-11" onClick={marcarRecados}>Marcar como lido</button>
         </section>
       )}
       {proposta && (
-        <section aria-label="Atualização do plano" className="rounded-2xl bg-accent p-5 text-accent-foreground">
-          <h2 className="text-lg font-semibold">Seu mentor atualizou o plano</h2>
+        <section aria-label="Atualização do plano" className="rounded-md bg-accent px-6 py-5 text-accent-foreground">
+          <h2 className="font-bold text-destructive">Seu mentor atualizou o plano</h2>
           {proposta.resumo.length > 0 && (
             <ul className="mt-2 list-disc space-y-0.5 pl-5">{proposta.resumo.map(linha => <li key={linha}>{linha}</li>)}</ul>
           )}
@@ -119,12 +119,12 @@ export const CartaoMentor: React.FC = () => {
   if (!mentoria) return null;
 
   const fechar = () => setAberto(null);
-  const acao = 'block text-left font-medium text-primary underline-offset-4 hover:underline';
+  const acao = 'link block min-h-11 text-left';
   return (
-    <section className="rounded-2xl border border-border bg-card p-5">
-      <h2 className="text-lg font-semibold">Plano do mentor</h2>
-      <p className="mt-1 break-words text-[15px] text-muted-foreground">{mentoria.cargo}</p>
-      <div className="mt-3 space-y-2 text-[15px]">
+    <section className="border-t-2 border-foreground pt-4">
+      <h2 className="text-xl font-bold">Plano do mentor</h2>
+      <p className="mt-1 break-words text-muted-foreground">{mentoria.cargo}</p>
+      <div className="mt-1">
         {mentoria.recados.length > 0 && (
           <button type="button" className={acao} onClick={() => setAberto('recados')}>Ver recados ({mentoria.recados.length})</button>
         )}

@@ -1,11 +1,9 @@
 import React from 'react';
 import { useEditalStore } from '../stores/useEditalStore';
-import { useModalStore } from '../stores/useModalStore';
-import { ChevronDownIcon, PlusIcon } from './icons';
+import { ChevronDownIcon } from './icons';
 
 const EditalSelector: React.FC<{ className?: string }> = ({ className }) => {
   const { editais, editalAtivo, setEditalAtivo } = useEditalStore();
-  const { openEditalModal } = useModalStore();
 
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const selectedId = e.target.value;
@@ -13,32 +11,15 @@ const EditalSelector: React.FC<{ className?: string }> = ({ className }) => {
     setEditalAtivo(selectedEdital);
   };
 
-  const handleCreateFirst = () => {
-    openEditalModal();
-    // O modal será aberto e o usuário pode clicar em "Novo Edital"
-  };
-
-  // Se não há editais, mostrar botão ao invés de select
-  if (editais.length === 0) {
-    return (
-      <button
-        onClick={handleCreateFirst}
-        className={`w-full flex items-center justify-center gap-2 h-10 rounded-lg bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20  transition-colors ${className || ''}`}
-        data-tutorial="edital-selector"
-      >
-        <PlusIcon className="w-4 h-4" />
-        <span className="truncate">Criar primeiro edital</span>
-      </button>
-    );
-  }
+  if (editais.length === 0) return null;
 
   return (
-    <div data-tutorial="edital-selector" className={`relative ${className || ''}`}>
+    <div data-tutorial="edital-selector" className={`relative min-w-0 ${className || ''}`}>
       <select
         value={editalAtivo?.id || ''}
         aria-label="Edital ativo"
         onChange={handleSelect}
-        className="w-full appearance-none h-10 truncate rounded-lg border border-border bg-card pl-3 pr-8 text-[15px] font-medium text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+        className="h-11 w-full max-w-44 cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-2 pr-7 text-right text-base text-muted-foreground transition-colors hover:text-foreground sm:max-w-60"
       >
         {editais.map(edital => (
           <option key={edital.id} value={edital.id}>
@@ -46,7 +27,7 @@ const EditalSelector: React.FC<{ className?: string }> = ({ className }) => {
           </option>
         ))}
       </select>
-      <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+      <ChevronDownIcon className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
     </div>
   );
 };

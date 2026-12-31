@@ -52,7 +52,7 @@ const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => 
       <div className="max-w-4xl">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold sm:text-4xl">Configurações</h1>
+          <h1 className="titulo-tela">Configurações</h1>
           <p className="mt-1.5 text-muted-foreground">{PAGAMENTO_ATIVO ? 'Tema, avisos, cronômetro e assinatura.' : 'Tema, avisos e cronômetro.'}</p>
         </div>
 

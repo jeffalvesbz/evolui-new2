@@ -779,7 +779,7 @@ const CicloDeEstudos: React.FC = () => {
             <header className="flex flex-col sm:flex-row items-start justify-between gap-4 sm:items-end">
                 <div>
                     <div className="flex items-center gap-3">
-                        <h1 className="text-3xl font-bold sm:text-4xl">
+                        <h1 className="titulo-tela">
                             Ciclos
                         </h1>
                         {Number.isFinite(maxCiclos) && maxCiclos > 0 && <span className="text-sm text-muted-foreground font-medium">
