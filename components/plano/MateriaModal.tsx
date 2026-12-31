@@ -200,7 +200,7 @@ export const MateriaModal: React.FC<{ materia: Disciplina | null; onClose: () =>
 };
 
 export const AssuntoModal: React.FC<{ materia: Disciplina; assunto: Topico; onClose: () => void }> = ({ materia, assunto, onClose }) => {
-  const { motorAtivo, alterarAssunto, ocupado } = useMetasStore();
+  const { motorAtivo, alterarAssunto, reverAssuntos, ocupado } = useMetasStore();
   const removeTopico = useDisciplinasStore(state => state.removeTopico);
   const abrirRevisoes = useModalStore(state => state.openAgendarRevisoesModal);
   const [titulo, setTitulo] = useState(assunto.titulo);
@@ -231,9 +231,12 @@ export const AssuntoModal: React.FC<{ materia: Disciplina; assunto: Topico; onCl
           ajuda={daMateria.length === 0 ? 'A matéria inteira está fora do plano.' : ligadas.length ? 'Vale na hora, só para este assunto.' : 'Fora do plano.'} />
       )}
       {assunto.concluido && (
+        <div className="flex flex-wrap gap-x-6">
+        <button type="button" className="link min-h-11" disabled={ocupado} onClick={async () => { if (await reverAssuntos([assunto.id], true)) onClose(); }}>Estudar de novo</button>
         <button type="button" className="link min-h-11" onClick={() => { onClose(); abrirRevisoes({ disciplinaId: materia.id, disciplinaNome: materia.nome, topicoId: assunto.id, topicoNome: assunto.titulo }); }}>
           Agendar revisões
         </button>
+        </div>
       )}
     </ModalSimples>
   );

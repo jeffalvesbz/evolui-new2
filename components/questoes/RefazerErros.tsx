@@ -11,7 +11,8 @@ import { Button } from '../ui/Button';
 interface RefazerErrosProps {
   /** Um só abre a anotação; vários viram uma sequência. */
   erros: CadernoErro[];
-  onEditar: (erro: CadernoErro) => void;
+  /** Sem ele, a anotação só pode ser refeita. */
+  onEditar?: (erro: CadernoErro) => void;
   onClose: () => void;
 }
 
@@ -86,10 +87,12 @@ const RefazerErros: React.FC<RefazerErrosProps> = ({ erros, onEditar, onClose })
             Se eu já souber, marcar uma revisão para daqui a 7 dias
           </label>
         )}
-        <div className="flex flex-wrap gap-x-6 border-t border-border pt-2">
-          <button type="button" className="link min-h-11" onClick={() => onEditar(erro)}>Editar</button>
-          <BotaoConfirmar key={erro.id} texto="Excluir" confirmar="Toque de novo para excluir" disabled={ocupado} onConfirmar={() => executar(() => removeErro(erro.id))} />
-        </div>
+        {onEditar && (
+          <div className="flex flex-wrap gap-x-6 border-t border-border pt-2">
+            <button type="button" className="link min-h-11" onClick={() => onEditar(erro)}>Editar</button>
+            <BotaoConfirmar key={erro.id} texto="Excluir" confirmar="Toque de novo para excluir" disabled={ocupado} onConfirmar={() => executar(() => removeErro(erro.id))} />
+          </div>
+        )}
       </Modal.Body>
       <Modal.Footer>
         {erro.resolvido ? (

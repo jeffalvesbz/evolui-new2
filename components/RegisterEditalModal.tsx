@@ -1,7 +1,7 @@
 import React from 'react';
 import { useModalStore } from '../stores/useModalStore';
 import { Modal } from './ui/BaseModal';
-import { ArrowRightIcon, BookCopyIcon, PlusIcon, SettingsIcon } from './icons';
+import { ArrowRightIcon, BookCopyIcon, PlusIcon } from './icons';
 
 const RegisterEditalModal: React.FC = () => {
     const {
@@ -27,11 +27,6 @@ const RegisterEditalModal: React.FC = () => {
         openConviteModal();
     };
 
-    const handleManageEditais = () => {
-        closeRegisterEditalModal();
-        openEditalModal('list');
-    };
-
     return (
         <Modal
             isOpen={isRegisterEditalModalOpen}
@@ -40,16 +35,15 @@ const RegisterEditalModal: React.FC = () => {
         >
             <Modal.Header onClose={closeRegisterEditalModal}>
                 <div>
-                    <p className="text-xs font-semibold text-primary">Editais</p>
-                    <h2 className="text-2xl font-bold mt-1">O que você deseja fazer?</h2>
+                    <h2 className="text-2xl font-bold mt-1">Novo edital</h2>
                     <p className="text-sm text-muted-foreground mt-1">
-                        Crie um novo edital, use um padrão ou gerencie seus editais existentes.
+                        Escolha como começar.
                     </p>
                 </div>
             </Modal.Header>
 
             <Modal.Body>
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 md:grid-cols-2">
                     <button
                         onClick={handleUseDefault}
                         className="text-left bg-muted/80 border border-border rounded-2xl p-6 hover:border-primary/60 hover:bg-muted/90 transition flex flex-col gap-4"
@@ -82,21 +76,6 @@ const RegisterEditalModal: React.FC = () => {
                         <span className="text-sm font-semibold text-primary mt-auto">Abrir formulário</span>
                     </button>
 
-                    <button
-                        onClick={handleManageEditais}
-                        className="text-left bg-muted/75 border border-border rounded-2xl p-6 hover:border-primary/60 hover:bg-muted/90 transition flex flex-col gap-4"
-                    >
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                            <SettingsIcon className="w-5 h-5" />
-                        </div>
-                        <div className="space-y-1">
-                            <p className="text-lg font-semibold">Gerenciar Editais</p>
-                            <p className="text-sm text-muted-foreground">
-                                Visualize, edite ou exclua seus editais existentes e gerencie seus planos de estudo.
-                            </p>
-                        </div>
-                        <span className="text-sm font-semibold text-primary mt-auto">Abrir gerenciador</span>
-                    </button>
                 </div>
                 <button
                     type="button"

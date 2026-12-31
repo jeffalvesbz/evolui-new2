@@ -22,7 +22,7 @@ export const calculateNextReview = (
 
     if (quality < 3) {
         // Incorrect response: Reset interval, penalize ease factor slightly.
-        nextInterval = 1;
+        nextInterval = 0; // recomeça: amanhã, depois 1 dia, depois 6
         nextEaseFactor = Math.max(MIN_EASE_FACTOR, easeFactor - 0.2);
     } else {
         // Correct response: Calculate new ease factor and interval.
@@ -31,7 +31,7 @@ export const calculateNextReview = (
             nextEaseFactor = MIN_EASE_FACTOR;
         }
 
-        if (interval <= 1) { // First time correct or after a lapse
+        if (interval < 1) { // First time correct or after a lapse
             nextInterval = 1;
         } else if (interval < 6) { // Second consecutive time correct
             nextInterval = 6;
@@ -43,6 +43,6 @@ export const calculateNextReview = (
     return {
         interval: nextInterval,
         easeFactor: nextEaseFactor,
-        dueDate: addDays(today, nextInterval).toISOString(),
+        dueDate: addDays(today, Math.max(1, nextInterval)).toISOString(),
     };
 };

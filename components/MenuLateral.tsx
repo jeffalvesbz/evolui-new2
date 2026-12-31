@@ -5,7 +5,7 @@ import { useMentoriaStore } from '../stores/useMentoriaStore';
 import { useMetasStore } from '../stores/useMetasStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { Marca } from './Marca';
-import { TELAS_DO_PLANO } from './navegacao';
+import { abaDaTela, TELAS_DO_PLANO } from './navegacao';
 import {
   Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, useSidebar,
 } from './shadcn/sidebar';
@@ -52,7 +52,7 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
             const total = abas.reduce((soma, a) => soma + (contadores[a.id] ?? 0), 0);
             return (
               <li key={label}>
-                <SidebarMenuButton isActive={abas.some(a => a.id === activeView)} onClick={() => abrir(abas[0].id)} className="lg:min-h-11">
+                <SidebarMenuButton isActive={abas.some(a => a.id === abaDaTela(activeView))} onClick={() => abrir(abas[0].id)} className="lg:min-h-11">
                   <Icone />
                   {label}
                   {total > 0 && <SidebarMenuBadge>{total}</SidebarMenuBadge>}

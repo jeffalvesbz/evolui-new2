@@ -7,7 +7,6 @@ import { toast } from '../components/Sonner';
 import { getSessoes, createSessao, updateSessaoApi, deleteSessao, saveTrilhasPorSemana, getTrilhasPorSemana } from '../services/geminiService';
 import { useEditalStore } from './useEditalStore';
 import { useCiclosStore } from './useCiclosStore';
-import { useHistoricoStore } from './useHistoricoStore';
 import { useDisciplinasStore } from './useDisciplinasStore';
 
 export interface SessaoAtual {
@@ -80,7 +79,7 @@ interface EstudosStore {
   skipBreak: () => void;
 
   addSessao: (sessao: Omit<SessaoEstudo, 'id' | 'studyPlanId'>) => Promise<SessaoEstudo>;
-  updateSessao: (id: string, updates: Partial<Omit<SessaoEstudo, 'id'>>) => Promise<void>;
+  updateSessao: (id: string, updates: Partial<Omit<SessaoEstudo, 'id'>>) => Promise<boolean>;
   /** Retorna false se a exclusão falhar (o erro já é mostrado em toast). */
   removeSessao: (id: string) => Promise<boolean>;
   moveTopicoNaTrilha: (topicoId: string, fromDia: string, toDia: string, fromIndex: number, toIndex: number) => void;
@@ -137,9 +136,6 @@ export const useEstudosStore = create<EstudosStore>()(
           const sessoes = await getSessoes(studyPlanId, limit);
           set({ sessoes });
           useCiclosStore.getState().syncProgressoComSessoes(sessoes);
-          // Atualizar histórico após carregar sessões
-          // NOTA: useHistoricoStore vai usar apenas as sessoes que estão no store (limitadas)
-          useHistoricoStore.getState().fetchHistorico(studyPlanId);
         } catch (error) {
           console.error("Failed to fetch study sessions:", error);
           toast.error("Não foi possível carregar as sessões de estudo.");
@@ -487,8 +483,6 @@ export const useEstudosStore = create<EstudosStore>()(
             useCiclosStore.getState().syncProgressoComSessoes(atualizadas);
             return { sessoes: atualizadas };
           });
-          // Atualizar histórico imediatamente após adicionar sessão
-          useHistoricoStore.getState().fetchHistorico(studyPlanId);
           return novaSessao;
         } catch (error: any) {
           console.error("Failed to add session:", error);
@@ -506,14 +500,11 @@ export const useEstudosStore = create<EstudosStore>()(
             useCiclosStore.getState().syncProgressoComSessoes(atualizadas);
             return { sessoes: atualizadas };
           });
-          // Atualizar histórico após atualizar sessão
-          const studyPlanId = useEditalStore.getState().editalAtivo?.id;
-          if (studyPlanId) {
-            useHistoricoStore.getState().fetchHistorico(studyPlanId);
-          }
+          return true;
         } catch (error) {
           console.error("Failed to update session:", error);
           toast.error("Falha ao atualizar sessão de estudo.");
+          return false;
         }
       },
       removeSessao: async (id) => {
@@ -524,11 +515,6 @@ export const useEstudosStore = create<EstudosStore>()(
             useCiclosStore.getState().syncProgressoComSessoes(atualizadas);
             return { sessoes: atualizadas };
           });
-          // Atualizar histórico após remover sessão
-          const studyPlanId = useEditalStore.getState().editalAtivo?.id;
-          if (studyPlanId) {
-            useHistoricoStore.getState().fetchHistorico(studyPlanId);
-          }
           return true;
         } catch (error) {
           console.error("Failed to delete session:", error);
@@ -723,6 +709,7 @@ export const useEstudosStore = create<EstudosStore>()(
         trilhasPorSemana: state.trilhasPorSemana,
         trilhaConclusao: state.trilhaConclusao,
         semanaAtualKey: state.semanaAtualKey,
+        pomodoroSettings: state.pomodoroSettings,
         sessaoAtual: state.sessaoAtual,
         lastTickTimestamp: state.lastTickTimestamp,
       }),

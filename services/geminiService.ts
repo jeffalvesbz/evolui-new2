@@ -1,7 +1,7 @@
 ﻿
 
 import { supabase } from './supabaseClient';
-import { Flashcard, User, StudyPlan, Disciplina, Topico, SessaoEstudo, Ciclo, SessaoCiclo, Revisao, CadernoErro, Friendship, FriendRequest, NivelDificuldade, Simulation } from '../types';
+import { Flashcard, StudyPlan, Disciplina, Topico, SessaoEstudo, Ciclo, SessaoCiclo, Revisao, CadernoErro, NivelDificuldade, Simulation } from '../types';
 import { subDays } from 'date-fns';
 
 // --- Helper para obter o user_id ---
@@ -662,18 +662,16 @@ export const updateRevisaoApi = async (id: string, updates: Partial<Omit<Revisao
 };
 
 export const deleteRevisao = async (id: string) => {
-    console.log(`[DEBUG] Tentando excluir revisão: ${id}`);
     const { error, count } = await supabase.from('revisoes').delete({ count: 'exact' }).eq('id', id);
 
     if (error) {
-        console.error("[DEBUG] Erro ao excluir revisão:", error);
+        console.error("Erro ao excluir revisão:", error);
         throw error;
     }
 
-    console.log(`[DEBUG] Resultado exclusão revisão - Count: ${count}`);
 
     if (count === 0) {
-        console.warn("[DEBUG] Nenhuma revisão foi excluída. Verifique ID e permissões.");
+        console.warn("Nenhuma revisão foi excluída. Verifique ID e permissões.");
     }
 };
 
@@ -936,7 +934,6 @@ export const getFlashcardsMetadata = async (topicIds: string[]): Promise<Partial
         }
     }
 
-    console.log(`[getFlashcardsMetadata] Carregados ${allData.length} flashcards para ${validIds.length} tópicos (${Math.ceil(validIds.length / BATCH_SIZE)} batches)`);
 
     return allData.map(item => ({
         id: item.id,
@@ -981,9 +978,6 @@ export const getFlashcardsContent = async (flashcardIds: string[]): Promise<Flas
     return allData.map(mapDbToFlashcard);
 };
 export const createFlashcards = async (topicId: string, { flashcards }: { flashcards: Omit<Flashcard, 'id' | 'topico_id' | 'interval' | 'easeFactor' | 'dueDate'>[] }): Promise<Flashcard[]> => {
-    console.log('[createFlashcards] Iniciando criação de flashcards...');
-    console.log('[createFlashcards] topicId:', topicId);
-    console.log('[createFlashcards] quantidade:', flashcards.length);
 
     // Validar topicId para evitar erro de UUID inválido
     if (!topicId || topicId.trim() === '') {
@@ -992,7 +986,6 @@ export const createFlashcards = async (topicId: string, { flashcards }: { flashc
     }
 
     const userId = await getUserId();
-    console.log('[createFlashcards] userId:', userId);
 
     // Validar userId para evitar erro de UUID inválido
     if (!userId || userId.trim() === '') {
@@ -1021,18 +1014,16 @@ export const createFlashcards = async (topicId: string, { flashcards }: { flashc
         };
     });
 
-    console.log('[createFlashcards] Inserindo no banco...', flashcardsToInsert.length, 'flashcards');
 
     // FIX: Cast data to any to bypass 'never' type issue.
     const { data, error } = await supabase.from('flashcards').insert(flashcardsToInsert as any).select();
 
     if (error) {
-        console.error('[createFlashcards] [DIAGNOSTIC] ERRO do Supabase:', JSON.stringify(error, null, 2));
+        console.error('[createFlashcards] ERRO do Supabase:', JSON.stringify(error, null, 2));
         const details = `Code: ${error.code}, Msg: ${error.message}, Details: ${error.details}, Hint: ${error.hint}`;
         throw new Error(`Erro ao salvar flashcards no banco: ${details}`);
     }
 
-    console.log('[createFlashcards] ✅ Sucesso! Criados:', data?.length, 'flashcards');
     return (data as any[]).map(mapDbToFlashcard);
 };
 export const updateFlashcardApi = async (id: string, updates: Partial<Flashcard>): Promise<Flashcard> => {
@@ -1113,226 +1104,3 @@ export const deleteStudySession = async (userId: string, deckId: string) => {
 
 
 
-// --- FRIENDS SERVICES (Social) ---
-export const getFriends = async (userId: string): Promise<User[]> => {
-    const { data: friendshipsData, error: friendshipsError } = await supabase
-        .from('friendships')
-        .select('user_id_1, user_id_2')
-        .or(`user_id_1.eq.${userId},user_id_2.eq.${userId}`)
-        .eq('status', 'accepted');
-
-    if (friendshipsError) throw friendshipsError;
-    const friendships = (friendshipsData || []) as any[];
-
-    if (friendships.length === 0) return [];
-    const friendIds = friendships.map(f => f.user_id_1 === userId ? f.user_id_2 : f.user_id_1);
-
-    const { data: friendsProfileData, error: friendsError } = await supabase
-        .from('profiles')
-        .select('user_id, name, email')
-        .in('user_id', friendIds);
-
-    if (friendsError) throw friendsError;
-    const friendsData = (friendsProfileData || []) as any[];
-
-    return friendsData.map(p => ({
-        id: p.user_id,
-        name: p.name,
-        email: p.email,
-    }));
-};
-
-export const getFriendRequests = async (userId: string): Promise<FriendRequest[]> => {
-    const { data: requestsData, error: requestsError } = await supabase
-        .from('friendships')
-        .select('id, user_id_1')
-        .eq('user_id_2', userId)
-        .eq('status', 'pending');
-
-    if (requestsError) throw requestsError;
-    const requests = (requestsData || []) as any[];
-    if (requests.length === 0) return [];
-
-    const requesterIds = requests.map(r => r.user_id_1);
-
-    const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('user_id, name')
-        .in('user_id', requesterIds);
-
-    if (profilesError) throw profilesError;
-    const profiles = (profilesData || []) as any[];
-
-    const profilesMap = new Map(profiles.map(p => [p.user_id, p]));
-
-    return requests.map(req => {
-        const profile = profilesMap.get(req.user_id_1);
-        return {
-            friendship_id: req.id,
-            requester_id: req.user_id_1,
-            requester_name: profile?.name || 'Usuário desconhecido',
-        };
-    });
-};
-
-export const searchUsers = async (query: string, currentUserId: string): Promise<User[]> => {
-    // Sanitizar e validar a query para evitar problemas com caracteres especiais
-    const sanitizedQuery = query
-        .trim()
-        .slice(0, 100) // Limitar tamanho máximo para prevenir DoS
-        .replace(/[%_\\]/g, '') // Remover caracteres especiais do SQL LIKE
-        .replace(/[<>]/g, '') // Remover caracteres que podem causar problemas
-        .trim();
-
-    // Validação rigorosa
-    if (!sanitizedQuery || sanitizedQuery.length < 2) {
-        return [];
-    }
-
-    // Validar que não é apenas espaços ou caracteres especiais
-    // Permitir letras, números, espaços, @, ponto e hífen (para emails e nomes)
-    if (!/^[\w\s@.-]+$/.test(sanitizedQuery)) {
-        console.warn('Query de busca contém caracteres inválidos, ignorando');
-        return [];
-    }
-
-    try {
-        const { data: relData, error: relError } = await supabase
-            .from('friendships')
-            .select('user_id_1, user_id_2')
-            .or(`user_id_1.eq.${currentUserId},user_id_2.eq.${currentUserId}`);
-
-        if (relError) {
-            console.error('Error fetching friendships:', relError);
-            throw relError;
-        }
-
-        const relationships = (relData || []) as any[];
-
-        const existingRelationshipIds = new Set(
-            relationships.flatMap(r => [r.user_id_1, r.user_id_2])
-        );
-        existingRelationshipIds.add(currentUserId);
-
-        // Buscar usuários que correspondem à query
-        // O Supabase trata automaticamente caracteres especiais na query
-        const { data: usersData, error: usersError } = await supabase
-            .from('profiles')
-            .select('user_id, name, email')
-            .or(`name.ilike.%${sanitizedQuery}%,email.ilike.%${sanitizedQuery}%`)
-            .limit(50); // Buscar mais para depois filtrar
-
-        if (usersError) {
-            console.error('Error searching users:', usersError);
-            throw usersError;
-        }
-
-        const users = (usersData || []) as any[];
-
-        // Filtrar usuários que já são amigos ou o próprio usuário
-        const filteredUsers = users
-            .filter(p => !existingRelationshipIds.has(p.user_id))
-            .slice(0, 10); // Limitar a 10 resultados
-
-        return filteredUsers.map(p => ({
-            id: p.user_id,
-            name: p.name,
-            email: p.email,
-        }));
-    } catch (error) {
-        console.error('Failed to search users:', error);
-        throw error;
-    }
-};
-
-export const sendFriendRequest = async (requesterId: string, receiverId: string) => {
-    // Verificar se já existe uma relação entre os dois usuários
-    // Precisamos verificar ambas as direções: (A->B) e (B->A)
-    // E também verificar todos os status (pending, accepted, declined, blocked)
-    const { data: existingData1, error: checkError1 } = await supabase
-        .from('friendships')
-        .select('id, status')
-        .eq('user_id_1', requesterId)
-        .eq('user_id_2', receiverId)
-        .limit(1);
-
-    if (checkError1) {
-        console.error('Error checking friendship (direction 1):', checkError1);
-        throw checkError1;
-    }
-
-    const { data: existingData2, error: checkError2 } = await supabase
-        .from('friendships')
-        .select('id, status')
-        .eq('user_id_1', receiverId)
-        .eq('user_id_2', requesterId)
-        .limit(1);
-
-    if (checkError2) {
-        console.error('Error checking friendship (direction 2):', checkError2);
-        throw checkError2;
-    }
-
-    const existing = [...(existingData1 || []), ...(existingData2 || [])] as any[];
-
-    if (existing && existing.length > 0) {
-        const existingStatus = existing[0].status;
-        if (existingStatus === 'accepted') {
-            throw new Error("Vocês já são amigos.");
-        } else if (existingStatus === 'pending') {
-            throw new Error("Já existe um pedido de amizade pendente.");
-        } else if (existingStatus === 'declined') {
-            // Se foi recusado anteriormente, podemos permitir criar um novo pedido
-            // Mas primeiro vamos deletar o registro antigo
-            try {
-                await supabase
-                    .from('friendships')
-                    .delete()
-                    .eq('id', existing[0].id);
-            } catch (deleteError) {
-                console.error('Error deleting declined friendship:', deleteError);
-                // Continua mesmo se não conseguir deletar
-            }
-        } else {
-            throw new Error("Já existe uma relação entre vocês.");
-        }
-    }
-
-    // Inserir novo pedido de amizade
-    const { error: insertError } = await supabase
-        .from('friendships')
-        .insert({
-            user_id_1: requesterId,
-            user_id_2: receiverId,
-            status: 'pending',
-        } as any);
-
-    if (insertError) {
-        // Se o erro for 409 (Conflict), provavelmente houve uma race condition
-        // ou existe uma constraint unique que não foi capturada na verificação
-        if (insertError.code === '23505' || insertError.message?.includes('409') || insertError.message?.includes('duplicate')) {
-            console.warn('Friendship already exists (race condition):', insertError);
-            throw new Error("Já existe uma amizade ou um pedido pendente. Por favor, recarregue a página.");
-        }
-        console.error('Error inserting friendship:', insertError);
-        throw insertError;
-    }
-};
-
-export const acceptFriendRequest = async (friendshipId: string) => {
-    const { error } = await supabase
-        .from('friendships')
-        .update({ status: 'accepted' })
-        .eq('id', friendshipId);
-
-    if (error) throw error;
-};
-
-export const declineFriendRequest = async (friendshipId: string) => {
-    const { error } = await supabase
-        .from('friendships')
-        .delete()
-        .eq('id', friendshipId);
-
-    if (error) throw error;
-};

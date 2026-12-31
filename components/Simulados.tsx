@@ -18,7 +18,7 @@ import { Textarea } from './ui/Textarea';
 const inteiro = (valor: string) => (valor.trim() === '' ? 0 : /^\d+$/.test(valor.trim()) ? Number(valor) : NaN);
 const pontos = (n: number) => `${n} ${Math.abs(n) === 1 ? 'ponto' : 'pontos'}`;
 
-const JanelaSimulado: React.FC<{ simulado?: SimuladoComNota; onClose: () => void }> = ({ simulado, onClose }) => {
+export const JanelaSimulado: React.FC<{ simulado?: SimuladoComNota; onClose: () => void }> = ({ simulado, onClose }) => {
   const { addSimulation, updateSimulation, deleteSimulation } = useStudyStore();
   const [form, setForm] = useState({
     nome: simulado?.name ?? '',

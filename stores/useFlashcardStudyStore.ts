@@ -53,7 +53,6 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
 
   startSession: async (session) => {
     const deckId = getDeckId(session);
-    console.log('[FlashcardStudy] Starting session:', { deckId, name: session.name, cardCount: session.deck.length });
     set({ syncing: true });
 
     try {
@@ -77,7 +76,6 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
 
             if (sessions && sessions.length > 0) {
               savedSession = sessions[0];
-              console.log('[FlashcardStudy] Found session with old format, migrating...');
               // Atualizar o deckId para o novo formato
               if (savedSession && savedSession.deck_id !== deckId) {
                 try {
@@ -97,11 +95,6 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
         }
 
         if (savedSession) {
-          console.log('[FlashcardStudy] Restoring session:', {
-            savedDeckLength: savedSession.deck_data?.length || 0,
-            currentIndex: savedSession.current_index,
-            answersCount: Object.keys(savedSession.answers || {}).length
-          });
           // Restaurar progresso do Supabase
           // Criar um mapa de IDs para flashcards para busca rápida
           const cardMap = new Map(session.deck.map(card => [card.id, card]));
@@ -125,6 +118,9 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
               adjustedAnswers[key] = answerValue;
             }
           });
+
+          // Na revisão, um card respondido só volta ao deck quando vence de novo
+          if (session.isReviewSession) session.deck.forEach(card => delete adjustedAnswers[card.id]);
 
           // Filtrar cards já respondidos do deck atual
           // Usar o deck atual (session.deck) e remover os que já foram respondidos
@@ -183,7 +179,8 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
 
             // Se conseguimos reconstruir a ordem, usar ela e NÃO embaralhar
             if (savedOrder.length > 0) {
-              finalDeck = savedOrder;
+              // Cards criados depois de salvar a sessão entram no fim
+              finalDeck = [...savedOrder, ...remainingDeck.filter(card => !savedOrder.some(salvo => salvo.id === card.id))];
               hasSavedOrder = true;
             }
           }
@@ -199,12 +196,6 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
             ? Math.min(savedSession.current_index || 0, finalDeck.length - 1)
             : Math.min(savedSession.current_index || 0, finalDeck.length - 1);
           const finalIndex = Math.max(0, adjustedIndex);
-
-          console.log('[FlashcardStudy] Session restored:', {
-            remainingCards: finalDeck.length,
-            currentIndex: finalIndex,
-            answeredCards: Object.keys(adjustedAnswers).length
-          });
 
           // Calcular total original de cards
           // FIX: Usar o tamanho do deck final (restante) + respondidos para garantir consistência
@@ -225,7 +216,6 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
       }
 
       // Se não há progresso salvo, iniciar nova sessão
-      console.log('[FlashcardStudy] No saved session found, starting new session');
       // Embaralhar se não for sessão de revisão
       const deck = session.isReviewSession
         ? session.deck
@@ -298,14 +288,6 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
       newAnswers[currentCardId] = difficulty;
     }
 
-    console.log('[FlashcardStudy] Answering card:', {
-      cardId: currentCardId,
-      difficulty,
-      remainingCards: newDeck.length,
-      newIndex,
-      totalAnswered: Object.keys(newAnswers).length
-    });
-
     // Atualizar estado local imediatamente
     set({
       session: {
@@ -376,7 +358,7 @@ export const useFlashcardStudyStore = create<FlashcardStudyState>((set, get) => 
     const state = get();
 
     // Salvar progresso antes de sair (se não completou)
-    if (state.session && state.currentDeckId) {
+    if (state.session?.deck.length && state.currentDeckId) {
       try {
         const { data: { user } } = await supabase.auth.getUser();
 

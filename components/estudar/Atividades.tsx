@@ -8,7 +8,7 @@ import { orientacaoDaMeta, type MetaDiaria } from '../../utils/metasDiarias';
 import { formatarMinutos } from '../../utils/planoCargo';
 import { acertosDe, diaDaSessao, historicoDoAssunto } from '../../utils/resumos';
 import { itemDaMeta } from '../../utils/semana';
-import { AdiantarModal, HorasModal, PausarModal } from '../ModaisPlano';
+import { AdiantarModal } from '../ModaisPlano';
 import { AtividadeModal } from '../plano/AtividadeModal';
 import { porExtenso } from '../plano/datas';
 import { Card } from '../shadcn/card';
@@ -100,7 +100,7 @@ const Atividades: React.FC<{ setActiveView: (view: string) => void }> = ({ setAc
   const revisoes = useRevisoesStore(state => state.revisoes);
   const metas = useMetasStore(state => state.metas);
   const abrirEstudoAvulso = useUiStore(state => state.openEstudoAvulso);
-  const [modal, setModal] = useState<'horas' | 'pausar' | 'adiantar' | null>(null);
+  const [modal, setModal] = useState<'adiantar' | null>(null);
   const [editando, setEditando] = useState<MetaDiaria | null>(null);
   const fechar = () => setModal(null);
 
@@ -155,26 +155,22 @@ const Atividades: React.FC<{ setActiveView: (view: string) => void }> = ({ setAc
 
       {faltam.length === 0 && nadaPlanejado && (
         <Card className="mt-6 border-transparent bg-muted p-6">
-          <p className="max-w-prose">Não há mais nada no plano. Monte a semana ou crie um ciclo com suas matérias.</p>
+          <p className="max-w-prose">Não há mais nada no plano. Monte a semana ou a ordem das suas matérias.</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button onClick={() => setActiveView('ciclos')}>Criar um ciclo</Button>
+            <Button onClick={() => setActiveView('ciclos')}>Montar a ordem</Button>
             <Button variant="outline" onClick={() => setActiveView('planejamento')}>Montar a semana</Button>
           </div>
         </Card>
       )}
 
       <div className="mt-5 flex flex-wrap gap-x-6 pr-16">
-        <button type="button" className="link min-h-11" onClick={() => setModal('horas')}>Mudar horas</button>
-        <button type="button" className="link min-h-11" onClick={() => setModal('pausar')}>Pausar plano</button>
         {revisoesFora > 0 && (
           <button type="button" className="link min-h-11 text-left" onClick={() => setActiveView('revisoes')}>
-            {revisoesFora === 1 ? '1 revisão avulsa para fazer' : `${revisoesFora} revisões avulsas para fazer`}
+            {revisoesFora === 1 ? '1 revisão fora desta lista' : `${revisoesFora} revisões fora desta lista`}
           </button>
         )}
       </div>
 
-      <Modal isOpen={modal === 'horas'} onClose={fechar} size="md">{modal === 'horas' && <HorasModal onClose={fechar} />}</Modal>
-      <Modal isOpen={modal === 'pausar'} onClose={fechar} size="sm">{modal === 'pausar' && <PausarModal onClose={fechar} />}</Modal>
       <Modal isOpen={modal === 'adiantar' && !!proximo} onClose={fechar} size="md">
         {modal === 'adiantar' && proximo && <AdiantarModal proximo={proximo} onClose={fechar} />}
       </Modal>

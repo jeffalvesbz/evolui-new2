@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useDailyGoalStore } from '../stores/useDailyGoalStore';
 import { useMetasStore } from '../stores/useMetasStore';
 import { addDaysISO, getSaoPauloDateISO } from '../utils/dateUtils';
 import { DIAS, DiaSemana, MetaDiaria, MinutosPorDia, MODALIDADE_LABEL, diasEntre } from '../utils/metasDiarias';
@@ -19,9 +18,8 @@ const LIMITES_TEORIA = [1, 2, 3, 4, 5, 6];
 
 export const HorasModal: React.FC<{ onClose: () => void; sugestao?: MinutosPorDia | null }> = ({ onClose, sugestao }) => {
   const { minutosPorDia, limiteTeoria, salvarRotina, ocupado } = useMetasStore();
-  const goalMinutes = useDailyGoalStore(state => state.goalMinutes);
   const [minutos, setMinutos] = useState(
-    () => Object.fromEntries(DIAS.map(d => [d, sugestao?.[d] ?? minutosPorDia?.[d] ?? goalMinutes])) as MinutosPorDia
+    () => Object.fromEntries(DIAS.map(d => [d, sugestao?.[d] ?? minutosPorDia?.[d] ?? 120])) as MinutosPorDia
   );
   const [limite, setLimite] = useState(String(limiteTeoria ?? ''));
 

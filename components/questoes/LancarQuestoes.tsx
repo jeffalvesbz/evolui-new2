@@ -8,7 +8,7 @@ import { getSegundaISO, minutosPadrao } from '../../utils/metasDiarias';
 import { analisarQuestoes } from '../../utils/desempenho';
 import { porcentagem } from '../../utils/progressoEtapas';
 import { acertosDe, diaDaSessao } from '../../utils/resumos';
-import { ACERTO_BAIXO, Numeros, quando, SemPlano, TD, TH, TopoDaTela } from '../estudar/pecas';
+import { ACERTO_BAIXO, quando, SemPlano, TD, TH, TopoDaTela } from '../estudar/pecas';
 import { Card, CardContent, CardHeader, CardTitle } from '../shadcn/card';
 import { Modal } from '../ui/BaseModal';
 import { Button } from '../ui/Button';
@@ -106,13 +106,12 @@ const LancarQuestoes: React.FC<{ setActiveView: (view: string) => void }> = ({ s
   const sessoes = useEstudosStore(state => state.sessoes);
   const hoje = getSaoPauloDateISO();
 
-  const { semana, tudo, ultimos } = useMemo(() => {
+  const { semana, ultimos } = useMemo(() => {
     const segunda = getSegundaISO(hoje);
     const assuntos = new Map(disciplinas.flatMap(d => (d.topicos ?? []).map(t => [t.id, { titulo: t.titulo, materia: d.nome }] as const)));
     const ordem = (s: (typeof sessoes)[number]) => `${diaDaSessao(s)}|${s.created_at ?? ''}`;
     return {
       semana: acertosDe(sessoes.filter(s => diaDaSessao(s) >= segunda && diaDaSessao(s) <= hoje)),
-      tudo: analisarQuestoes(disciplinas, sessoes, hoje, null).geral,
       ultimos: sessoes
         .filter(s => (s.questoes_certas ?? 0) + (s.questoes_erradas ?? 0) > 0)
         .sort((a, b) => ordem(b).localeCompare(ordem(a)))
@@ -122,20 +121,15 @@ const LancarQuestoes: React.FC<{ setActiveView: (view: string) => void }> = ({ s
   }, [disciplinas, sessoes, hoje]);
 
   if (!editalId) return <SemPlano titulo="Lançar questões" />;
-  const numero = (n: number) => n.toLocaleString('pt-BR');
 
   return (
     <div className="text-[17px]">
-      <TopoDaTela titulo="Lançar questões" texto="As questões das atividades já entram sozinhas. Aqui você lança o resto." />
-      <Numeros
-        className="mt-7"
-        itens={[
-          { valor: numero(semana?.questoes ?? 0), texto: 'questões nesta semana' },
-          { valor: semana ? `${semana.porcentagem}%` : '–', texto: 'de acertos nesta semana' },
-          { valor: numero(tudo?.questoes ?? 0), texto: 'questões no total' },
-          { valor: numero(tudo?.certas ?? 0), texto: 'acertos no total' },
-        ]}
-      />
+      <TopoDaTela titulo="Lançar questões" texto={
+        <>
+          <p>As questões das atividades já entram sozinhas. Aqui você lança o resto.</p>
+          {semana && <p>Nesta semana, {semana.questoes.toLocaleString('pt-BR')} {semana.questoes === 1 ? 'questão' : 'questões'} e {semana.porcentagem}% de acertos.</p>}
+        </>
+      } />
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,390px)_minmax(0,1fr)]">
         <Formulario />
         <section aria-labelledby="ultimos-lancamentos" className="min-w-0">

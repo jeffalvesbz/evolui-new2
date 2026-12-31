@@ -2,9 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { SessaoAtual, useEstudosStore } from '../stores/useEstudosStore';
 import { useMetasStore, type DadosConclusao } from '../stores/useMetasStore';
+import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useUiStore } from '../stores/useUiStore';
+import type { Revisao } from '../types';
+import { addDaysISO, getSaoPauloDateISO } from '../utils/dateUtils';
 import { MetaDiaria, MODALIDADE_LABEL, ModalidadeMeta, isMetaDeEstudo, minutosPadrao } from '../utils/metasDiarias';
 import { sortTopicosPorNumero } from '../utils/sortTopicos';
+import { Escolha } from './estudar/pecas';
 import { Modal } from './ui/BaseModal';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
@@ -17,11 +21,16 @@ const segundosDaSessao = (sessao: SessaoAtual) => {
 
 const inteiro = (valor: string) => (/^\d+$/.test(valor.trim()) ? Number(valor) : NaN);
 
-/** Sem `meta`, registra um estudo que não estava na fila. */
-const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta, onClose }) => {
-  const { concluirMeta, registrarEstudo, ocupado } = useMetasStore();
+const REVER = [['', 'Só nas próximas datas'], ['1', 'Amanhã'], ['3', 'Em 3 dias'], ['7', 'Em 7 dias']] as const;
+
+/** Sem `meta`, registra um estudo que não estava na fila. Com `revisao`, conclui uma que não tem atividade no plano. */
+export const FormularioDeConclusao: React.FC<{ meta?: MetaDiaria; revisao?: Revisao; onClose: () => void }> = ({ meta, revisao, onClose }) => {
+  const { concluirMeta, registrarEstudo, marcarRevisao, ocupado: planoOcupado } = useMetasStore();
+  const [salvando, setSalvando] = useState(false);
+  const [rever, setRever] = useState<(typeof REVER)[number][0]>('');
+  const ocupado = planoOcupado || salvando;
   const abrirOutroDia = useEstudosStore(state => state.abrirModalEstudoManual);
-  const [modalidade, setModalidade] = useState<ModalidadeMeta>(meta?.modalidade ?? 'teoria');
+  const [modalidade, setModalidade] = useState<ModalidadeMeta>(meta?.modalidade ?? (revisao ? 'revisao' : 'teoria'));
   const minutosDaMeta = meta?.minutos ?? minutosPadrao(modalidade);
   const disciplinas = useDisciplinasStore(state => state.disciplinas);
   const [minutos, setMinutos] = useState(() => {
@@ -44,6 +53,10 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
   }, [disciplinas, disciplinaId]);
   const estudo = isMetaDeEstudo(modalidade);
 
+  const reverDepois = async (idDoAssunto: string, idDaMateria: string, conteudo: string) => {
+    if (rever) await marcarRevisao({ topicoId: idDoAssunto, disciplinaId: idDaMateria, conteudo, data: addDaysISO(getSaoPauloDateISO(), Number(rever)) });
+  };
+
   const enviar = async (event: React.FormEvent) => {
     event.preventDefault();
     const tempo = inteiro(minutos);
@@ -53,7 +66,7 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
     if (!(tempo >= 1 && tempo <= 1440)) return setErro('Informe o tempo entre 1 e 1440 minutos.');
     if (deQuestoes && !certas.trim() && !erradas.trim()) return setErro('Informe quantas questões você acertou e errou.');
     if (Number.isNaN(nCertas) || Number.isNaN(nErradas)) return setErro('Informe as questões em números inteiros.');
-    if (!meta?.topico_id && !topicoId) return setErro('Escolha o assunto do edital.');
+    if (!meta?.topico_id && !revisao && !topicoId) return setErro('Escolha o assunto do edital.');
     if (estudo && !decisao) return setErro('Diga como ficou o assunto.');
     if (decisao === 'mais_tempo' && !(extra >= 1 && extra <= 1440)) {
       return setErro('Informe o tempo a mais entre 1 e 1440 minutos.');
@@ -67,10 +80,34 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
       minutosExtra: decisao === 'mais_tempo' ? extra : undefined,
     };
     const topico = { disciplinaId, topicoId };
+    if (revisao && !meta) {
+      setSalvando(true);
+      try {
+        const sessao = await useEstudosStore.getState().addSessao({
+          topico_id: revisao.topico_id, tempo_estudado: tempo * 60, data_estudo: getSaoPauloDateISO(),
+          ...(nCertas + nErradas > 0 ? { questoes_certas: nCertas, questoes_erradas: nErradas } : {}),
+        });
+        try {
+          await useRevisoesStore.getState().updateRevisao(revisao.id, { status: 'concluida', data_conclusao: new Date().toISOString() });
+        } catch (error) {
+          await useEstudosStore.getState().removeSessao(sessao.id);
+          throw error;
+        }
+        await reverDepois(revisao.topico_id, revisao.disciplinaId, revisao.conteudo);
+        onClose();
+      } catch {
+        // As stores já avisaram
+      } finally {
+        setSalvando(false);
+      }
+      return;
+    }
     const ok = meta
       ? await concluirMeta(meta.id, meta.topico_id ? dados : { ...dados, topico })
       : await registrarEstudo({ ...dados, modalidade, topico });
-    if (ok) onClose();
+    if (!ok) return;
+    if (meta?.topico_id) await reverDepois(meta.topico_id, meta.disciplina_id ?? '', meta.titulo);
+    onClose();
   };
 
   const opcao = (valor: NonNullable<DadosConclusao['decisao']>, titulo: string, descricao: string) => (
@@ -97,7 +134,7 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
     <form onSubmit={enviar} noValidate className="flex min-h-0 flex-1 flex-col">
       <Modal.Header onClose={onClose}>
         <div className="min-w-0">
-          <h2 className="break-words text-2xl font-bold">{meta?.titulo ?? 'O que você estudou?'}</h2>
+          <h2 className="break-words text-2xl font-bold">{meta?.titulo ?? revisao?.conteudo ?? 'O que você estudou?'}</h2>
           {meta && (
             <p className="text-muted-foreground">
               {[meta.disciplina_nome, MODALIDADE_LABEL[meta.modalidade].toLowerCase()].filter(Boolean).join(', ')}
@@ -106,7 +143,7 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
         </div>
       </Modal.Header>
       <Modal.Body className="space-y-5">
-        {!meta?.topico_id && (
+        {!meta?.topico_id && !revisao && (
           <div className="space-y-3">
             {meta && <p className="text-sm text-muted-foreground">
               Esta atividade não corresponde a um assunto do edital. Escolha em qual registrar o estudo.
@@ -133,7 +170,7 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
           </div>
         )}
 
-        {!meta && (
+        {!meta && !revisao && (
           <Select
             id="meta-tipo"
             label="Tipo"
@@ -166,7 +203,14 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
           </fieldset>
         )}
 
-        {!meta && (
+        {(revisao || (meta?.modalidade === 'revisao' && meta.topico_id)) && (
+          <div>
+            <p className="mb-2 font-medium text-foreground">Ver este assunto de novo</p>
+            <Escolha rotulo="Ver este assunto de novo" opcoes={REVER} valor={rever} onChange={setRever} />
+          </div>
+        )}
+
+        {!meta && !revisao && (
           <button type="button" className="link min-h-11 text-left" onClick={() => { onClose(); abrirOutroDia(); }}>
             Foi em outro dia
           </button>
@@ -176,7 +220,7 @@ const Formulario: React.FC<{ meta?: MetaDiaria; onClose: () => void }> = ({ meta
       </Modal.Body>
       <Modal.Footer>
         <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button type="submit" loading={ocupado}>{meta ? 'Concluir' : 'Registrar'}</Button>
+        <Button type="submit" loading={ocupado}>{meta || revisao ? 'Concluir' : 'Registrar'}</Button>
       </Modal.Footer>
     </form>
   );
@@ -200,10 +244,10 @@ const ConcluirMetaModal: React.FC = () => {
   return (
     <>
       <Modal isOpen={!!meta} onClose={closeMetaModal} size="md">
-        {meta && <Formulario key={meta.id} meta={meta} onClose={closeMetaModal} />}
+        {meta && <FormularioDeConclusao key={meta.id} meta={meta} onClose={closeMetaModal} />}
       </Modal>
       <Modal isOpen={isEstudoAvulsoOpen} onClose={closeEstudoAvulso} size="md">
-        {isEstudoAvulsoOpen && <Formulario onClose={closeEstudoAvulso} />}
+        {isEstudoAvulsoOpen && <FormularioDeConclusao onClose={closeEstudoAvulso} />}
       </Modal>
     </>
   );

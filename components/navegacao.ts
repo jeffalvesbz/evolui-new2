@@ -39,7 +39,7 @@ const SECOES: Secao[] = [
   {
     label: 'Meu plano',
     Icone: LandmarkIcon,
-    abas: [{ id: 'edital', label: 'Edital' }, { id: 'materias', label: 'Matérias' }, { id: 'ciclos', label: 'Ciclo' }, { id: 'horarios', label: 'Horários' }, { id: 'ajustar', label: 'Ajustar' }],
+    abas: [{ id: 'edital', label: 'Matérias' }, { id: 'horarios', label: 'Rotina' }],
   },
 ];
 
@@ -59,4 +59,7 @@ export const montarSecoes = (temMentor: boolean, isAdmin: boolean): Secao[] => [
 ];
 
 /** Telas que já carregam o plano do dia por conta própria. */
-export const TELAS_DO_PLANO = ['dashboard', 'atividades', 'planejamento', 'edital', 'ciclos', 'materias', 'horarios', 'materiais', 'ajustar'];
+export const TELAS_DO_PLANO = ['dashboard', 'atividades', 'planejamento', 'edital', 'ciclos', 'horarios', 'materiais'];
+
+/** Telas abertas de dentro de uma aba: o menu continua mostrando a aba de onde vieram. */
+export const abaDaTela = (view: string) => (view === 'ciclos' ? 'horarios' : view);

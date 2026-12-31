@@ -17,6 +17,7 @@ import { Modal } from '../ui/BaseModal';
 import { Button } from '../ui/Button';
 import { Skeleton } from '../ui/Skeleton';
 import { AssuntoModal, ImportarModal, MateriaModal } from './MateriaModal';
+import { BotaoConfirmar } from './ModalSimples';
 
 const FILTROS = [['todos', 'Todos'], ['estudar', 'A estudar'], ['estudados', 'Estudados']] as const;
 type Filtro = (typeof FILTROS)[number][0];
@@ -73,13 +74,14 @@ const LinhaAssunto: React.FC<{ materia: Disciplina; assunto: Topico; etapas?: Et
   );
 };
 
-/** O edital inteiro: cada assunto com o que já foi feito em cada etapa. */
+/** As matérias e os assuntos da prova: cada assunto com o que já foi feito em cada etapa. */
 const EditalPlano: React.FC = () => {
   const { disciplinas, loading } = useDisciplinasStore();
   const editalId = useEditalStore(state => state.editalAtivo?.id);
   const sessoes = useEstudosStore(state => state.sessoes);
   const revisoes = useRevisoesStore(state => state.revisoes);
   const { metas } = useMetasDoPlano(editalId);
+  const { marcarEstudados, ocupado } = useMetasStore();
   const [filtro, setFiltro] = useState<Filtro>('todos');
   /** undefined: ninguém mexeu ainda, abre a primeira que tem o que estudar. */
   const [aberta, setAberta] = useState<string | null | undefined>(undefined);
@@ -108,10 +110,10 @@ const EditalPlano: React.FC = () => {
     .filter(({ assuntos }) => filtro === 'todos' || assuntos.length > 0);
   const aAbrir = aberta === undefined ? (visiveis.find(({ m }) => etapasLigadas(m).length && m.topicos.some(t => !t.concluido)) ?? visiveis[0])?.m.id : aberta;
 
-  if (loading && materias.length === 0) return <><TopoDaTela titulo="Edital" /><Skeleton className="mt-7 h-64 w-full" /></>;
+  if (loading && materias.length === 0) return <><TopoDaTela titulo="Matérias" /><Skeleton className="mt-7 h-64 w-full" /></>;
   return (
     <div data-tutorial="edital-content">
-      <TopoDaTela titulo="Edital" texto={todos.length ? `${plural(materias.length, 'matéria', 'matérias')} e ${plural(todos.length, 'assunto', 'assuntos')}. ${feitos} já ${feitos === 1 ? 'estudado' : 'estudados'}.` : 'As matérias e os assuntos da prova.'}>
+      <TopoDaTela titulo="Matérias" texto={todos.length ? `${plural(materias.length, 'matéria', 'matérias')} e ${plural(todos.length, 'assunto', 'assuntos')}. ${feitos} já ${feitos === 1 ? 'estudado' : 'estudados'}.` : 'As matérias e os assuntos da prova.'}>
         {materias.length > 0 && <Button variant="outline" onClick={() => setJanela('importar')}>Importar assuntos</Button>}
         <Button onClick={() => setJanela('nova')} data-tutorial="adicionar-disciplina-button">Adicionar matéria</Button>
       </TopoDaTela>
@@ -139,7 +141,8 @@ const EditalPlano: React.FC = () => {
               );
               if (!expandida) return <li key={m.id} className="border-b border-border">{cabecalho}</li>;
               return (
-                <Card as="li" key={m.id} className="my-3 border-2 border-foreground px-4 pb-2 pt-1.5 sm:px-6">
+                // Ao mexer, a matéria fica aberta mesmo que o último assunto dela seja marcado
+                <Card as="li" key={m.id} onClickCapture={() => setAberta(m.id)} className="my-3 border-2 border-foreground px-4 pb-2 pt-1.5 sm:px-6">
                   {cabecalho}
                   {assuntos.length > 0 && (
                     <table className="w-full border-separate border-spacing-0">
@@ -153,7 +156,12 @@ const EditalPlano: React.FC = () => {
                       </tbody>
                     </table>
                   )}
-                  <button type="button" className="link min-h-12" onClick={() => setMateriaId(m.id)}>Ajustar matéria</button>
+                  <div className="flex flex-wrap gap-x-6">
+                    <button type="button" className="link min-h-12" aria-label={`Ajustar ${m.nome}`} onClick={() => setMateriaId(m.id)}>Ajustar matéria</button>
+                    {m.topicos.length > prontos && (
+                      <BotaoConfirmar neutro texto="Já estudei tudo" confirmar={`Marcar ${plural(m.topicos.length - prontos, 'assunto', 'assuntos')}?`} disabled={ocupado} onConfirmar={() => marcarEstudados(m.topicos.filter(t => !t.concluido).map(t => t.id))} />
+                    )}
+                  </div>
                 </Card>
               );
             })}

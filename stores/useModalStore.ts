@@ -18,22 +18,10 @@ interface ModalStore {
   openConviteModal: () => void;
   closeConviteModal: () => void;
 
-  isAddTopicModalOpen: boolean;
-  addTopicTargetDisciplinaId: string | null;
-  shouldOpenInBatchMode: boolean;
-  openAddTopicModal: (disciplinaId: string) => void;
-  openAddTopicModalBatch: (disciplinaId: string) => void;
-  closeAddTopicModal: () => void;
-
-  isCriarCicloModalOpen: boolean;
-  openCriarCicloModal: () => void;
-  closeCriarCicloModal: () => void;
-
   isErroModalOpen: boolean;
   erroEmEdicao: CadernoErro | null;
   openErroModal: (erro?: CadernoErro | null) => void;
   closeErroModal: () => void;
-
 
   isCriarFlashcardModalOpen: boolean;
   flashcardToEdit: Flashcard | null;
@@ -44,11 +32,6 @@ interface ModalStore {
   agendarRevisoesData: { disciplinaId: string; disciplinaNome: string; topicoId: string; topicoNome: string } | null;
   openAgendarRevisoesModal: (data: { disciplinaId: string; disciplinaNome: string; topicoId: string; topicoNome: string }) => void;
   closeAgendarRevisoesModal: () => void;
-
-  isConfirmarAgendarRevisoesModalOpen: boolean;
-  confirmarAgendarRevisoesData: { disciplinaId: string; disciplinaNome: string; topicoId: string; topicoNome: string } | null;
-  openConfirmarAgendarRevisoesModal: (data: { disciplinaId: string; disciplinaNome: string; topicoId: string; topicoNome: string }) => void;
-  closeConfirmarAgendarRevisoesModal: () => void;
 
   closeAllModals: () => void;
 }
@@ -68,22 +51,10 @@ export const useModalStore = create<ModalStore>((set) => ({
   openConviteModal: () => set({ isConviteModalOpen: true }),
   closeConviteModal: () => set({ isConviteModalOpen: false }),
 
-  isAddTopicModalOpen: false,
-  addTopicTargetDisciplinaId: null,
-  shouldOpenInBatchMode: false,
-  openAddTopicModal: (disciplinaId: string) => set({ isAddTopicModalOpen: true, addTopicTargetDisciplinaId: disciplinaId, shouldOpenInBatchMode: false }),
-  openAddTopicModalBatch: (disciplinaId: string) => set({ isAddTopicModalOpen: true, addTopicTargetDisciplinaId: disciplinaId, shouldOpenInBatchMode: true }),
-  closeAddTopicModal: () => set({ isAddTopicModalOpen: false, addTopicTargetDisciplinaId: null, shouldOpenInBatchMode: false }),
-
-  isCriarCicloModalOpen: false,
-  openCriarCicloModal: () => set({ isCriarCicloModalOpen: true }),
-  closeCriarCicloModal: () => set({ isCriarCicloModalOpen: false }),
-
   isErroModalOpen: false,
   erroEmEdicao: null,
   openErroModal: (erro = null) => set({ isErroModalOpen: true, erroEmEdicao: erro }),
   closeErroModal: () => set({ isErroModalOpen: false, erroEmEdicao: null }),
-
 
   isCriarFlashcardModalOpen: false,
   flashcardToEdit: null,
@@ -101,28 +72,17 @@ export const useModalStore = create<ModalStore>((set) => ({
   openAgendarRevisoesModal: (data) => set({ isAgendarRevisoesModalOpen: true, agendarRevisoesData: data }),
   closeAgendarRevisoesModal: () => set({ isAgendarRevisoesModalOpen: false, agendarRevisoesData: null }),
 
-  isConfirmarAgendarRevisoesModalOpen: false,
-  confirmarAgendarRevisoesData: null,
-  openConfirmarAgendarRevisoesModal: (data) => set({ isConfirmarAgendarRevisoesModalOpen: true, confirmarAgendarRevisoesData: data }),
-  closeConfirmarAgendarRevisoesModal: () => set({ isConfirmarAgendarRevisoesModalOpen: false, confirmarAgendarRevisoesData: null }),
-
   closeAllModals: () => set({
     isEditalModalOpen: false,
     editalModalInitialMode: 'list',
     isDefaultEditalModalOpen: false,
     isRegisterEditalModalOpen: false,
     isConviteModalOpen: false,
-    isAddTopicModalOpen: false,
-    addTopicTargetDisciplinaId: null,
-    shouldOpenInBatchMode: false,
-    isCriarCicloModalOpen: false,
     isErroModalOpen: false,
     erroEmEdicao: null,
     isCriarFlashcardModalOpen: false,
     flashcardToEdit: null,
     isAgendarRevisoesModalOpen: false,
     agendarRevisoesData: null,
-    isConfirmarAgendarRevisoesModalOpen: false,
-    confirmarAgendarRevisoesData: null,
   }),
 }));

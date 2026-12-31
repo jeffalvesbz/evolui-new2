@@ -39,13 +39,13 @@ const ModalSimples: React.FC<ModalSimplesProps> = ({ titulo, onClose, onEnviar, 
 );
 
 /** Pede o segundo toque antes de uma ação que não tem volta. */
-export const BotaoConfirmar: React.FC<{ texto: string; confirmar: string; onConfirmar: () => void; disabled?: boolean }> = ({ texto, confirmar, onConfirmar, disabled }) => {
+export const BotaoConfirmar: React.FC<{ texto: string; confirmar: string; onConfirmar: () => void; disabled?: boolean; neutro?: boolean }> = ({ texto, confirmar, onConfirmar, disabled, neutro }) => {
   const [armado, setArmado] = React.useState(false);
   return (
     <button
       type="button"
       disabled={disabled}
-      className="min-h-11 text-left font-semibold text-destructive underline-offset-4 hover:underline disabled:opacity-50"
+      className={neutro ? 'link min-h-11 text-left' : 'min-h-11 text-left font-semibold text-destructive underline-offset-4 hover:underline disabled:opacity-50'}
       onClick={() => (armado ? onConfirmar() : setArmado(true))}
       onBlur={() => setArmado(false)}
     >

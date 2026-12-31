@@ -12,7 +12,6 @@ vi.mock('../../../services/supabaseClient', () => ({ supabase: { auth: { getUser
 vi.mock('../../../services/metasService', () => m);
 vi.mock('../../../components/Sonner', () => ({ toast: m.toast }));
 vi.mock('../../../hooks/useAutoRevisoes', () => ({ scheduleAutoRevisoes: m.schedule }));
-vi.mock('../../../stores/useHistoricoStore', () => ({ useHistoricoStore: { getState: () => ({ fetchHistorico: vi.fn() }) } }));
 vi.mock('../../../services/geminiService', async original => ({
     ...(await original<object>()),
     createSessao: m.createSessao, deleteSessao: m.deleteSessao, deleteRevisao: m.deleteRevisao, updateTopicoApi: m.updateTopicoApi, marcarTopicosApi: m.marcarTopicosApi, updateDisciplinaApi: m.updateDisciplinaApi,

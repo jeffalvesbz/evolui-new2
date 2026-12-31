@@ -106,7 +106,6 @@ const Estatisticas: React.FC<{ setActiveView: (view: string) => void }> = ({ set
         {fraca && <p className="mt-3 text-lg text-painel-suave">Onde você mais erra: {fraca.nome}, com {fraca.acertos}% de acertos.</p>}
         <NumerosDoPainel
           itens={[
-            { valor: String(geral.teoria.feitos), texto: `de ${plural(geral.teoria.total, 'assunto', 'assuntos')} ${geral.teoria.feitos === 1 ? 'estudado' : 'estudados'}` },
             { valor: String(faltam), texto: faltam === 1 ? 'assunto por estudar' : 'assuntos por estudar' },
             { valor: horas(materias.reduce((soma, m) => soma + m.minutos, 0)), texto: 'de estudo nas matérias' },
             ...(termino ? [termino] : []),
@@ -115,7 +114,7 @@ const Estatisticas: React.FC<{ setActiveView: (view: string) => void }> = ({ set
         {tarde && (
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-white px-5 py-3 text-[#14161F]">
             <p className="min-w-0 flex-1 basis-60">Neste ritmo, o plano não termina antes da prova.</p>
-            <button type="button" className="min-h-11 font-semibold text-[#1F2F9E] hover:underline" onClick={() => setActiveView('ajustar')}>Ver como dar tempo</button>
+            <button type="button" className="min-h-11 font-semibold text-[#1F2F9E] hover:underline" onClick={() => setActiveView('horarios')}>Ver como dar tempo</button>
           </div>
         )}
       </section>

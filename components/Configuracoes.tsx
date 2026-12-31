@@ -1,283 +1,67 @@
 import React, { useState } from 'react';
-import { SettingsIcon, SunIcon, MoonIcon, BellIcon, ClockIcon, TargetIcon, UserIcon, LogOutIcon } from './icons';
+import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 import { useAuthStore } from '../stores/useAuthStore';
-import { useDailyGoalStore } from '../stores/useDailyGoalStore';
 import { useEstudosStore } from '../stores/useEstudosStore';
-import { Theme } from '../types';
+import { TopoDaTela } from './estudar/pecas';
 import { toast } from './Sonner';
 import SubscriptionSection from './SubscriptionSection';
-import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
+import { Button } from './ui/Button';
+import { Input } from './ui/Input';
 
-interface ConfiguracoesProps {
-  theme: Theme;
-  toggleTheme: () => void;
-}
+const CAMPOS = [
+  ['work', 'Foco, em minutos', 180],
+  ['shortBreak', 'Pausa curta, em minutos', 60],
+  ['longBreak', 'Pausa longa, em minutos', 120],
+  ['cyclesBeforeLongBreak', 'Focos até a pausa longa', 12],
+] as const;
+type Campo = (typeof CAMPOS)[number][0];
 
-const Configuracoes: React.FC<ConfiguracoesProps> = ({ theme, toggleTheme }) => {
-  const { user, logout } = useAuthStore();
-  const { goalMinutes, weeklyGoalHours, setGoalMinutes, setWeeklyGoalHours } = useDailyGoalStore();
+const Configuracoes: React.FC = () => {
+  const user = useAuthStore(state => state.user);
   const { pomodoroSettings, updatePomodoroSettings } = useEstudosStore();
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const guardado = (campo: Campo) => String(campo === 'cyclesBeforeLongBreak' ? pomodoroSettings[campo] : Math.round(pomodoroSettings[campo] / 60));
+  const [editados, setEditados] = useState<Partial<Record<Campo, string>>>({});
+  const [aviso, setAviso] = useState('');
+  const mudou = CAMPOS.some(([campo]) => (editados[campo] ?? guardado(campo)) !== guardado(campo));
 
-  const handleLogout = () => {
-    logout();
-    toast.success('Logout realizado com sucesso!');
-  };
-
-  const handlePomodoroUpdate = (key: keyof typeof pomodoroSettings, value: string) => {
-    const minutes = parseInt(value, 10);
-    if (!isNaN(minutes) && minutes > 0) {
-      updatePomodoroSettings({ [key]: minutes * 60 });
-      toast.success('Configuração do Pomodoro atualizada!');
-    }
-  };
-
-  const handleGoalChange = (type: 'daily' | 'weekly', value: number) => {
-    if (type === 'daily') {
-      if (value > 720) {
-        toast.error('A meta diária não pode ser maior que 12 horas (720 minutos)');
-        return;
-      }
-      setGoalMinutes(value);
-      toast.success('Meta diária atualizada!');
-    } else {
-      setWeeklyGoalHours(value);
-      toast.success('Meta semanal atualizada!');
-    }
+  const salvar = (e: React.FormEvent) => {
+    e.preventDefault();
+    const valores = CAMPOS.map(([campo, , maximo]) => ({ campo, maximo, valor: Number(editados[campo] ?? guardado(campo)) }));
+    if (valores.some(v => !Number.isInteger(v.valor) || v.valor < 1 || v.valor > v.maximo)) return setAviso('Use números inteiros a partir de 1. O foco vai até 180 minutos.');
+    updatePomodoroSettings(Object.fromEntries(valores.map(v => [v.campo, v.campo === 'cyclesBeforeLongBreak' ? v.valor : v.valor * 60])));
+    setEditados({});
+    toast.success('Pomodoro salvo.');
   };
 
   return (
-    <div>
-      <div className="max-w-4xl">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="titulo-tela">Configurações</h1>
-          <p className="mt-1.5 text-muted-foreground">{PAGAMENTO_ATIVO ? 'Tema, avisos, cronômetro e assinatura.' : 'Tema, avisos e cronômetro.'}</p>
+    <div className="text-[17px]">
+      <TopoDaTela titulo="Configurações" />
+      <form onSubmit={salvar} noValidate aria-labelledby="config-pomodoro" className="mt-7 max-w-2xl">
+        <h2 id="config-pomodoro" className="text-[22px] font-bold">Pomodoro</h2>
+        <p className="mt-1 text-muted-foreground">Os tempos usados quando você estuda com pausas.</p>
+        <div className="mt-4 grid items-end gap-4 sm:grid-cols-2">
+          {CAMPOS.map(([campo, nome, maximo]) => (
+            <Input key={campo} id={`pomodoro-${campo}`} label={nome} type="number" inputMode="numeric" min={1} max={maximo} value={editados[campo] ?? guardado(campo)}
+              onChange={e => { setEditados({ ...editados, [campo]: e.target.value }); setAviso(''); }} />
+          ))}
         </div>
+        {aviso && <p role="alert" className="mt-3 text-destructive">{aviso}</p>}
+        <Button type="submit" className="mt-5" disabled={!mudou}>Salvar</Button>
+      </form>
 
-        <div className="space-y-6">
-          {/* Seção: Aparência */}
-          <section className="bg-card border border-border rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-6">
-              {theme === 'light' ? (
-                <SunIcon className="w-6 h-6 text-primary" />
-              ) : (
-                <MoonIcon className="w-6 h-6 text-primary" />
-              )}
-              <h2 className="text-xl font-semibold text-foreground">Aparência</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                <div>
-                  <h3 className="font-medium text-foreground mb-1">Tema</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Escolha entre tema claro ou escuro
-                  </p>
-                </div>
-                <button
-                  onClick={toggleTheme}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity font-medium"
-                >
-                  {theme === 'light' ? 'Modo Escuro' : 'Modo Claro'}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          {/* Seção: Notificações */}
-          <section className="bg-card border border-border rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <BellIcon className="w-6 h-6 text-primary" />
-              <h2 className="text-xl font-semibold text-foreground">Notificações</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                <div>
-                  <h3 className="font-medium text-foreground mb-1">Notificações do Sistema</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Receba notificações sobre revisões, metas e lembretes
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={notificationsEnabled}
-                    onChange={(e) => setNotificationsEnabled(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
-              </div>
-
-              <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
-                <div>
-                  <h3 className="font-medium text-foreground mb-1">Sons de Notificação</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Ative sons para transições do Pomodoro
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={soundEnabled}
-                    onChange={(e) => setSoundEnabled(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-muted peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                </label>
-              </div>
-            </div>
-          </section>
-
-          {/* Seção: Pomodoro */}
-          <section className="bg-card border border-border rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <ClockIcon className="w-6 h-6 text-primary" />
-              <h2 className="text-xl font-semibold text-foreground">Pomodoro</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="p-4 bg-muted/30 rounded-lg">
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  Tempo de Foco (minutos)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={pomodoroSettings.work / 60}
-                  onChange={(e) => handlePomodoroUpdate('work', e.target.value)}
-                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="p-4 bg-muted/30 rounded-lg">
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  Pausa Curta (minutos)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={pomodoroSettings.shortBreak / 60}
-                  onChange={(e) => handlePomodoroUpdate('shortBreak', e.target.value)}
-                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="p-4 bg-muted/30 rounded-lg">
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  Pausa Longa (minutos)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={pomodoroSettings.longBreak / 60}
-                  onChange={(e) => handlePomodoroUpdate('longBreak', e.target.value)}
-                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="p-4 bg-muted/30 rounded-lg">
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  Ciclos antes da Pausa Longa
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={pomodoroSettings.cyclesBeforeLongBreak}
-                  onChange={(e) => {
-                    const cycles = parseInt(e.target.value, 10);
-                    if (!isNaN(cycles) && cycles > 0) {
-                      updatePomodoroSettings({ cyclesBeforeLongBreak: cycles });
-                      toast.success('Configuração do Pomodoro atualizada!');
-                    }
-                  }}
-                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Seção: Metas */}
-          <section className="bg-card border border-border rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <TargetIcon className="w-6 h-6 text-primary" />
-              <h2 className="text-xl font-semibold text-foreground">Metas de Estudo</h2>
-            </div>
-
-            <div className="space-y-4">
-              <div className="p-4 bg-muted/30 rounded-lg">
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  Meta Diária (minutos)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="720"
-                  value={goalMinutes}
-                  onChange={(e) => handleGoalChange('daily', parseInt(e.target.value, 10))}
-                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Máximo: 720 minutos (12 horas)
-                </p>
-              </div>
-
-              <div className="p-4 bg-muted/30 rounded-lg">
-                <label className="block text-sm font-medium text-foreground mb-2">
-                  Meta Semanal (horas)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={weeklyGoalHours}
-                  onChange={(e) => handleGoalChange('weekly', parseInt(e.target.value, 10))}
-                  className="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Seção: Assinatura */}
-          {PAGAMENTO_ATIVO && <SubscriptionSection />}
-
-          {/* Seção: Conta */}
-          <section className="bg-card border border-border rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <UserIcon className="w-6 h-6 text-primary" />
-              <h2 className="text-xl font-semibold text-foreground">Conta</h2>
-            </div>
-
-            <div className="space-y-4">
-              {user && (
-                <div className="p-4 bg-muted/30 rounded-lg">
-                  <div className="mb-3">
-                    <p className="text-sm text-muted-foreground mb-1">Nome</p>
-                    <p className="font-medium text-foreground">{user.name}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-1">Email</p>
-                    <p className="font-medium text-foreground">{user.email}</p>
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={handleLogout}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/30 transition-colors font-semibold"
-              >
-                <LogOutIcon className="w-5 h-5" />
-                Sair da Conta
-              </button>
-            </div>
-          </section>
-        </div>
-      </div>
+      {user && (
+        <section aria-labelledby="config-conta" className="mt-10 max-w-2xl">
+          <h2 id="config-conta" className="text-[22px] font-bold">Sua conta</h2>
+          <dl className="mt-3 border-t-2 border-foreground">
+            {[['Nome', user.name], ['E-mail', user.email]].map(([nome, valor]) => (
+              <div key={nome} className="flex justify-between gap-6 border-b border-border py-3"><dt className="text-muted-foreground">{nome}</dt><dd className="min-w-0 break-words text-right font-semibold">{valor}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {PAGAMENTO_ATIVO && <div className="mt-10"><SubscriptionSection /></div>}
     </div>
   );
 };
 
 export default Configuracoes;
-

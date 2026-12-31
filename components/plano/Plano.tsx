@@ -8,19 +8,15 @@ import { useSubscriptionStore } from '../../stores/useSubscriptionStore';
 import { TopoDaTela } from '../estudar/pecas';
 import { HorasModal } from '../ModaisPlano';
 import PremiumFeatureWrapper from '../PremiumFeatureWrapper';
-import PrevisaoTermino from '../PrevisaoTermino';
-import { Card } from '../shadcn/card';
 import { Modal } from '../ui/BaseModal';
 import { Button } from '../ui/Button';
 import { Skeleton } from '../ui/Skeleton';
-import AjustarPlano from './AjustarPlano';
 import EditalPlano from './EditalPlano';
 import Horarios from './Horarios';
 import Materiais from './Materiais';
-import Materias from './Materias';
 import Semana from './Semana';
 
-const TITULO = { semana: 'Minha semana', edital: 'Edital', materias: 'Matérias', horarios: 'Horários', materiais: 'Materiais', ajustar: 'Ajustar plano' };
+const TITULO = { semana: 'Minha semana', edital: 'Matérias', horarios: 'Rotina', materiais: 'Materiais' };
 
 /** As telas do plano. O ciclo tem a sua, porque carrega de outro jeito. */
 const Plano: React.FC<{ ver: keyof typeof TITULO }> = ({ ver }) => {
@@ -31,7 +27,6 @@ const Plano: React.FC<{ ver: keyof typeof TITULO }> = ({ ver }) => {
   const { openRegisterEditalModal, openConviteModal } = useModalStore();
   const { studyPlanId, loading, erro, minutosPorDia, precisaHoras, metas, carregar } = useMetasStore();
   const [horas, setHoras] = useState(false);
-  const [novaMateria, setNovaMateria] = useState(false);
 
   const conteudo = () => {
     if (!edital) {
@@ -64,25 +59,6 @@ const Plano: React.FC<{ ver: keyof typeof TITULO }> = ({ ver }) => {
     if (studyPlanId !== edital.id || (loading && !minutosPorDia && metas.length === 0)) return <>{topo}<Skeleton className="mt-7 h-72 w-full" /></>;
     if (ver === 'horarios') return <Horarios key={edital.id} />;
     if (ver === 'materiais') return <><TopoDaTela titulo={TITULO.materiais} texto="Aulas, cadernos de questões e dicas que o mentor ligou a cada assunto." /><Materiais key={edital.id} /></>;
-    if (ver === 'materias') {
-      return (
-        <>
-          <TopoDaTela titulo={TITULO.materias} texto="O que entra no plano e as etapas de cada matéria. As chaves valem na hora.">
-            <Button onClick={() => setNovaMateria(true)}>Adicionar matéria</Button>
-          </TopoDaTela>
-          <Materias key={edital.id} nova={novaMateria} onFecharNova={() => setNovaMateria(false)} />
-        </>
-      );
-    }
-    if (ver === 'ajustar') {
-      return (
-        <>
-          <TopoDaTela titulo={TITULO.ajustar} texto="Nada muda até você confirmar." />
-          <AjustarPlano />
-          <Card as="div" className="mt-8 p-6"><PrevisaoTermino /></Card>
-        </>
-      );
-    }
     if (precisaHoras || !minutosPorDia) {
       return (
         <>

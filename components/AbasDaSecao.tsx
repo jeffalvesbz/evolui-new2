@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { useSecoes } from '../hooks/useSecoes';
 import { cn } from '../lib/utils';
+import { abaDaTela } from './navegacao';
 
 /** As telas da seção aberta, no topo da página. */
-const AbasDaSecao: React.FC<{ activeView: string; setActiveView: (view: string) => void }> = ({ activeView, setActiveView }) => {
+const AbasDaSecao: React.FC<{ activeView: string; setActiveView: (view: string) => void }> = ({ activeView: tela, setActiveView }) => {
+  const activeView = abaDaTela(tela);
   const { secoes, contadores } = useSecoes();
   const secao = secoes.find(s => s.abas.some(a => a.id === activeView));
   const lista = useRef<HTMLUListElement>(null);

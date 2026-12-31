@@ -85,7 +85,7 @@ export const AcrescentarModal: React.FC<{ dia: string; onClose: () => void }> = 
   const [erro, setErro] = useState('');
 
   if (materias.length === 0) {
-    return <ModalSimples titulo="Acrescentar atividade" onClose={onClose}><p>Cadastre os assuntos no Edital primeiro.</p></ModalSimples>;
+    return <ModalSimples titulo="Acrescentar atividade" onClose={onClose}><p>Cadastre os assuntos primeiro, em Matérias.</p></ModalSimples>;
   }
   const assuntos = sortTopicosPorNumero(materias.find(m => m.id === materiaId)?.topicos ?? []) as Topico[];
 

@@ -31,7 +31,6 @@ interface FlashcardStore {
   getAllTags: () => string[];
 }
 
-
 export const useFlashcardsStore = create<FlashcardStore>((set, get) => ({
   flashcards: [],
   loading: false,
@@ -70,8 +69,6 @@ export const useFlashcardsStore = create<FlashcardStore>((set, get) => ({
       // CORREÇÃO: Sempre buscar todos os flashcards para garantir que não perdemos nenhum
       // devido a limites anteriores de paginação
       const allFlashcardsForTopics = await getFlashcardsMetadata(validTopicIds);
-
-      console.log(`[fetchFlashcardsForTopics] Buscados ${allFlashcardsForTopics.length} flashcards para ${validTopicIds.length} tópicos`);
 
       set(state => {
         // Mesclar: manter flashcards de outros tópicos e substituir/adicionar os novos
@@ -127,25 +124,9 @@ export const useFlashcardsStore = create<FlashcardStore>((set, get) => ({
   },
 
   addFlashcard: async (newFlashcard, topicoId) => {
-    // Verificar limite de flashcards
     try {
-      console.log('[DEBUG] Importing useSubscriptionStore dynamically...');
-      const module = await import('./useSubscriptionStore');
-      console.log('[DEBUG] Module loaded:', module);
-      console.log('[DEBUG] Keys in module:', Object.keys(module));
-
-      if (!module.useSubscriptionStore) {
-        console.error('[DEBUG] useSubscriptionStore is undefined in module!');
-        // Fallback attempt: maybe it's default export?
-        // @ts-ignore
-        if (module.default) {
-          console.log('[DEBUG] Found default export:', module.default);
-        }
-        throw new Error('Critical: useSubscriptionStore could not be imported.');
-      }
-
-      const { canCreateFlashcard, incrementFlashcardCount } = module.useSubscriptionStore.getState();
-
+      const { useSubscriptionStore } = await import('./useSubscriptionStore');
+      const { canCreateFlashcard, incrementFlashcardCount } = useSubscriptionStore.getState();
       if (!canCreateFlashcard(1)) {
         toast.error("Você atingiu o limite mensal de flashcards do seu plano.");
         return;
@@ -158,23 +139,16 @@ export const useFlashcardsStore = create<FlashcardStore>((set, get) => ({
       incrementFlashcardCount(1);
     } catch (e: any) {
       console.error('[addFlashcard] Error:', e);
-      const msg = e.message || 'Erro desconhecido';
-      window.alert(`Erro ao adicionar flashcard: ${msg}`);
       throw e;
     }
   },
 
   addFlashcards: async (newFlashcards, topicoId) => {
-    console.log('[useFlashcardsStore.addFlashcards] Chamado com:');
-    console.log('[useFlashcardsStore.addFlashcards] topicoId:', topicoId);
-    console.log('[useFlashcardsStore.addFlashcards] newFlashcards.length:', newFlashcards.length);
-
     try {
       const createdFlashcards = await createFlashcards(topicoId, { flashcards: newFlashcards });
       set(state => ({
         flashcards: [...state.flashcards, ...createdFlashcards],
       }));
-      console.log('[useFlashcardsStore.addFlashcards] ✅ Salvo com sucesso');
     } catch (e: any) {
       console.error('[useFlashcardsStore.addFlashcards] [DIAGNOSTIC] ❌ Erro:', e);
       const errorMsg = e.message || JSON.stringify(e);

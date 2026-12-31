@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { toast } from '../components/Sonner';
 import { scheduleAutoRevisoes } from '../hooks/useAutoRevisoes';
-import type { Disciplina, Topico } from '../types';
+import type { Disciplina, Revisao, Topico } from '../types';
 import {
   deleteRevisao,
   getCiclos,
@@ -64,6 +64,7 @@ import {
 import { useCiclosStore } from './useCiclosStore';
 import { useDisciplinasStore } from './useDisciplinasStore';
 import { useEstudosStore } from './useEstudosStore';
+import { useEditalStore } from './useEditalStore';
 import { useRevisoesStore } from './useRevisoesStore';
 
 /** Usado enquanto o banco não tem a migração do motor: as revisões ficam só na tela delas. */
@@ -157,6 +158,13 @@ interface MetasStore {
   registrarEstudo: (estudo: EstudoAvulso) => Promise<boolean>;
   /** Traz para hoje metas de outro dia e atividades que o ciclo ainda ia colocar na fila. */
   adiantar: (ids: string[], atividades: AtividadeCiclo[]) => Promise<boolean>;
+  /** Marca uma revisão e, com o motor ligado, já a coloca nas atividades do dia. */
+  marcarRevisao: (revisao: { disciplinaId: string; topicoId: string; conteudo: string; data: string }) => Promise<boolean>;
+  /** Leva a revisão e a atividade dela para outro dia. */
+  mudarRevisao: (id: string, data: string) => Promise<boolean>;
+  excluirRevisao: (id: string) => Promise<boolean>;
+  /** Uma revisão que nasceu fora do plano entra nas atividades de hoje. */
+  porRevisaoNaFila: (revisao: Revisao) => Promise<boolean>;
   dispensarAviso: () => void;
 }
 
@@ -503,6 +511,18 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     );
     set({ ciclo: ciclo && { ...ciclo, posicao: para } });
     await aplicar([...trocar(metas, presas), ...novas]);
+  };
+
+  /** Cria a atividade de uma revisão. Sem o motor, a tabela ainda não sabe ligar uma à outra. */
+  const criarMetaDaRevisao = async (revisao: Pick<Revisao, 'id' | 'topico_id'>, data: string) => {
+    const { studyPlanId, motorAtivo } = get();
+    if (!motorAtivo || !studyPlanId || studyPlanId !== useEditalStore.getState().editalAtivo?.id) return;
+    const encontrado = useDisciplinasStore.getState().findTopicById(revisao.topico_id);
+    if (!encontrado) return;
+    const criadas = await createMetas([
+      { ...metaExtra(encontrado.disciplina, encontrado.topico, { modalidade: 'revisao', minutos: minutosPadrao('revisao'), data }, true), revisao_id: revisao.id },
+    ]);
+    await aplicar([...get().metas, ...criadas]);
   };
 
   /** A configuração vai antes das metas: repetir a mudança de datas moveria tudo em dobro. */
@@ -893,6 +913,35 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           throw error;
         }
       }),
+
+    marcarRevisao: ({ disciplinaId, topicoId, conteudo, data }) =>
+      executar('Não foi possível marcar a revisão.', async () => {
+        const revisao = await useRevisoesStore.getState().addRevisao({
+          topico_id: topicoId, disciplinaId, conteudo, data_prevista: data, status: 'pendente', origem: 'manual', dificuldade: 'médio',
+        });
+        await criarMetaDaRevisao(revisao, data);
+      }),
+
+    mudarRevisao: (id, data) =>
+      executar('Não foi possível mudar o dia da revisão.', async () => {
+        await useRevisoesStore.getState().updateRevisao(id, { data_prevista: data, status: 'pendente' });
+        const meta = get().metas.find(m => m.revisao_id === id && m.status === 'pendente');
+        if (!meta) return;
+        const salva = await updateMeta(meta.id, { data_planejada: data, presa: true });
+        if (salva) await aplicar(trocar(get().metas, [salva]));
+      }),
+
+    excluirRevisao: (id) =>
+      executar('Não foi possível excluir a revisão.', async () => {
+        await useRevisoesStore.getState().removeRevisao(id);
+        const { metas } = get();
+        if (metas.some(m => m.revisao_id === id && m.status === 'pendente')) {
+          await aplicar(metas.filter(m => m.revisao_id !== id || m.status !== 'pendente'));
+        }
+      }),
+
+    porRevisaoNaFila: (revisao) =>
+      executar('Não foi possível começar a revisão.', () => criarMetaDaRevisao(revisao, getSaoPauloDateISO())),
 
     adiantar: (ids, atividades) =>
       executar('Não foi possível adiantar. Tente de novo.', async () => {

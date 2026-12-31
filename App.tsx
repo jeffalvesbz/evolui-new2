@@ -4,7 +4,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigation } from './hooks/useNavigation';
 import { AppRoutes } from './routes';
 
-import { Theme, User } from './types';
+import { Theme } from './types';
 import { useEstudosStore } from './stores/useEstudosStore';
 import { Toaster, toast } from './components/Sonner';
 import { useEditalStore } from './stores/useEditalStore';
@@ -13,13 +13,8 @@ import { useRevisoesStore } from './stores/useRevisoesStore';
 import { useCadernoErrosStore } from './stores/useCadernoErrosStore';
 import { useModalStore } from './stores/useModalStore';
 import { useCiclosStore } from './stores/useCiclosStore';
-import { useFlashcardsStore } from './stores/useFlashcardStore';
-import { useDailyGoalStore } from './stores/useDailyGoalStore';
-import { useStudyStore } from './stores/useStudyStore';
-import { usePlanejamento } from './stores/usePlanejamento';
 import { useAuthStore } from './stores/useAuthStore';
 import { useSubscriptionStore } from './stores/useSubscriptionStore';
-import { useFriendsStore } from './stores/useFriendsStore';
 import BotaoCronometro from './components/BotaoCronometro';
 import Cabecalho from './components/Cabecalho';
 import { Marca } from './components/Marca';
@@ -27,14 +22,9 @@ import AbasDaSecao from './components/AbasDaSecao';
 import MenuLateral from './components/MenuLateral';
 import { SidebarProvider } from './components/shadcn/sidebar';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { BreadcrumbProvider } from './contexts/BreadcrumbContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { LoginPage } from './components/LoginPage';
 import { LandingPage } from './components/LandingPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
-import { useLocation } from 'react-router-dom';
-import { ModalSkeleton } from './components/skeletons';
-import { getLocalDateISO } from './utils/dateUtils';
 
 // Helper para lazy load seguro
 const safeLazy = <T extends React.ComponentType<any>>(
@@ -70,16 +60,12 @@ const RegisterEditalModal = safeLazy(() => import('./components/RegisterEditalMo
 const ConviteModal = safeLazy(() => import('./components/ConviteModal'));
 const SalvarSessaoModal = safeLazy(() => import('./components/SalvarSessaoModal'));
 const ConcluirMetaModal = safeLazy(() => import('./components/ConcluirMetaModal'));
-const AdicionarTopicoModal = safeLazy(() => import('./components/AdicionarTopicoModal'));
-const CriarCicloModal = safeLazy(() => import('./components/CriarCicloModal'));
 const CriarFlashcardModal = safeLazy(() => import('./components/CriarFlashcardModal'));
 const AgendarRevisoesModal = safeLazy(() => import('./components/AgendarRevisoesModal'));
-const ConfirmarAgendarRevisoesModal = safeLazy(() => import('./components/ConfirmarAgendarRevisoesModal'));
 
 // Lazy load heavy components that are conditionally rendered
 const CronometroInteligente = safeLazy(() => import('./components/CronometroInteligente'));
 const CommandPalette = safeLazy(() => import('./components/CommandPalette'));
-const KeyboardShortcutsHelp = safeLazy(() => import('./components/KeyboardShortcutsHelp'));
 
 // Hook para buscar dados dos stores quando o edital ativo muda
 const useEditalDataSync = () => {
@@ -89,18 +75,15 @@ const useEditalDataSync = () => {
   const { fetchErros } = useCadernoErrosStore();
   const { fetchSessoes, fetchTrilhas } = useEstudosStore();
   const { fetchCiclos } = useCiclosStore();
-  const { fetchSimulados } = useStudyStore();
 
   useEffect(() => {
     if (editalAtivo?.id) {
-      console.log(`Buscando dados essenciais para o plano de estudo: ${editalAtivo.nome}`);
       Promise.all([
         fetchDisciplinas(editalAtivo.id),
         fetchRevisoes(editalAtivo.id),
         fetchErros(editalAtivo.id), // O menu mostra quantos faltam refazer
         fetchSessoes(editalAtivo.id), // Busca todas as sessões para cálculo correto de ofensiva
         fetchCiclos(editalAtivo.id),
-        // fetchSimulados(editalAtivo.id), // Removido do load inicial
         fetchTrilhas(editalAtivo.id), // Necessário para o planejamento semanal no dashboard
       ]).catch(err => {
         console.error("Falha ao buscar dados do plano de estudo", err);
@@ -109,19 +92,6 @@ const useEditalDataSync = () => {
     }
   }, [editalAtivo?.id]);
 };
-
-// Hook to fetch friends data
-const useFriendsDataSync = () => {
-  const { user } = useAuthStore();
-  const { fetchFriends, fetchFriendRequests } = useFriendsStore();
-
-  useEffect(() => {
-    if (user?.id) {
-      fetchFriends(user.id);
-      fetchFriendRequests(user.id);
-    }
-  }, [user?.id, fetchFriends, fetchFriendRequests]);
-}
 
 // Hook to fetch subscription data
 const useSubscriptionDataSync = () => {
@@ -142,12 +112,10 @@ const CHAVE_TEMA = 'eleva-tema';
 const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>(() => localStorage.getItem(CHAVE_TEMA) === 'dark' ? 'dark' : 'light');
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [isKeyboardHelpOpen, setIsKeyboardHelpOpen] = useState(false);
-  const editalAtivo = useEditalStore(state => state.editalAtivo);
   const { closeAllModals } = useModalStore();
 
   // Detectar se estamos no fluxo de recovery de senha (ANTES de qualquer autenticação)
-  const [isRecoveryMode, setIsRecoveryMode] = useState(() => {
+  const [isRecoveryMode] = useState(() => {
     // Verificar hash da URL para token de recovery
     const hash = window.location.hash;
     const isRecovery = hash.includes('type=recovery') ||
@@ -160,42 +128,17 @@ const App: React.FC = () => {
   // Usar hook de navegação para obter view atual e função de navegação
   const { currentView, setActiveView } = useNavigation();
 
-  const { isAuthenticated, user, checkAuth } = useAuthStore();
+  const { isAuthenticated, checkAuth } = useAuthStore();
   const [isAppLoading, setIsAppLoading] = useState(true);
   const { fetchEditais } = useEditalStore();
 
-  // Listener para abrir Command Palette com Cmd/Ctrl + K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsCommandPaletteOpen(prev => !prev);
-      }
-      // Ctrl/Cmd + / para mostrar ajuda
-      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
-        e.preventDefault();
-        setIsKeyboardHelpOpen(true);
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Usar hook de atalhos de teclado
   useKeyboardShortcuts({
-    onOpenCommandPalette: () => setIsCommandPaletteOpen(true),
-    onCloseModals: () => {
+    onBuscar: () => setIsCommandPaletteOpen(aberta => !aberta),
+    onFechar: () => {
       closeAllModals();
       setIsCommandPaletteOpen(false);
-      setIsKeyboardHelpOpen(false);
     },
   });
-
-  const { sessoes } = useEstudosStore();
-  const { simulations } = useStudyStore();
-  const themeToggleCount = React.useRef(0);
-  const themeToggleTimeout = React.useRef<number | null>(null);
 
   // Initialize auth state listener
   useEffect(() => {
@@ -228,7 +171,6 @@ const App: React.FC = () => {
 
 
   useEditalDataSync();
-  useFriendsDataSync();
   useSubscriptionDataSync();
 
   useEffect(() => {
@@ -236,22 +178,7 @@ const App: React.FC = () => {
     localStorage.setItem(CHAVE_TEMA, theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
-
-    if (themeToggleTimeout.current) {
-      clearTimeout(themeToggleTimeout.current);
-    }
-    themeToggleCount.current++;
-
-    if (themeToggleCount.current >= 5) {
-      themeToggleCount.current = 0;
-    }
-
-    themeToggleTimeout.current = window.setTimeout(() => {
-      themeToggleCount.current = 0;
-    }, 3000); // Reset after 3 seconds of inactivity
-  };
+  const toggleTheme = () => setTheme(atual => (atual === 'light' ? 'dark' : 'light'));
 
   const { isPasswordRecovery } = useAuthStore();
 
@@ -276,17 +203,12 @@ const App: React.FC = () => {
 
   return (
     <ErrorBoundary>
-      <BreadcrumbProvider>
         <div className="flex h-dvh flex-col bg-background text-foreground font-sans overflow-hidden">
           <Toaster />
 
           {/* Lazy-loaded modals wrapped in Suspense */}
-          <Suspense fallback={<ModalSkeleton />}>
+          <Suspense fallback={null}>
             <CommandPalette open={isCommandPaletteOpen} onOpenChange={setIsCommandPaletteOpen} />
-          </Suspense>
-
-          <Suspense fallback={<ModalSkeleton />}>
-            <KeyboardShortcutsHelp open={isKeyboardHelpOpen} onOpenChange={setIsKeyboardHelpOpen} />
           </Suspense>
 
           <Suspense fallback={null}>
@@ -296,11 +218,8 @@ const App: React.FC = () => {
             <ActivateDefaultEditalModal />
             <RegisterEditalModal />
             <ConviteModal />
-            <AdicionarTopicoModal />
-            <CriarCicloModal />
             <CriarFlashcardModal />
             <AgendarRevisoesModal />
-            <ConfirmarAgendarRevisoesModal />
           </Suspense>
 
           <SidebarProvider className="min-h-0 flex-1">
@@ -316,7 +235,7 @@ const App: React.FC = () => {
                 <div className="mx-auto w-full max-w-[1280px] px-4 pb-28 pt-6 sm:px-8 lg:px-10 lg:pt-7">
                   <AbasDaSecao activeView={currentView} setActiveView={setActiveView} />
                   <ErrorBoundary>
-                    <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
+                    <AppRoutes setActiveView={setActiveView} />
                   </ErrorBoundary>
                 </div>
                 <BotaoCronometro />
@@ -327,7 +246,6 @@ const App: React.FC = () => {
             </div>
           </SidebarProvider>
         </div>
-      </BreadcrumbProvider>
     </ErrorBoundary>
   );
 };

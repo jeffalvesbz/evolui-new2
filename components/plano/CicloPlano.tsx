@@ -7,6 +7,7 @@ import { useDisciplinasStore } from '../../stores/useDisciplinasStore';
 import { useEditalStore } from '../../stores/useEditalStore';
 import { useMetasStore } from '../../stores/useMetasStore';
 import { useSubscriptionStore } from '../../stores/useSubscriptionStore';
+import { useNavigation } from '../../hooks/useNavigation';
 import { usePlanoDoDia } from '../../hooks/usePlanoDoDia';
 import type { Ciclo, SessaoCiclo } from '../../types';
 import { posicaoAposEdicao, type EtapaEditada } from '../../utils/ciclo';
@@ -75,7 +76,7 @@ const Editor: React.FC<{ ciclo: Ciclo | null; onSalvo: () => void }> = ({ ciclo,
   const nova = (disciplinaId: string, tempo: number): EtapaEditada => ({ id: crypto.randomUUID(), disciplinaId, minutos: tempo });
   const escolhida = materiaId || materias[0]?.id;
 
-  if (materias.length === 0) return <p className="mt-8">Cadastre as matérias no Edital primeiro.</p>;
+  if (materias.length === 0) return <p className="mt-8">Cadastre as matérias primeiro, em Matérias.</p>;
 
   const salvar = async () => {
     setSalvando(true);
@@ -127,7 +128,7 @@ const Editor: React.FC<{ ciclo: Ciclo | null; onSalvo: () => void }> = ({ ciclo,
       </form>
       {mudou && (
         <div className="sticky bottom-20 z-20 mt-8 flex flex-wrap items-center gap-3 border-t-2 border-foreground bg-background py-4 lg:bottom-0">
-          <Button loading={salvando} onClick={salvar}>Salvar ciclo</Button>
+          <Button loading={salvando} onClick={salvar}>Salvar ordem</Button>
           <Button variant="ghost" disabled={salvando} onClick={() => { setEtapas(originais); setMudou(false); }}>Desfazer mudanças</Button>
         </div>
       )}
@@ -141,6 +142,7 @@ const CicloPlano: React.FC = () => {
   const bloqueado = useSubscriptionStore(state => !state.canAccessPlanning());
   const { ciclos, cicloAtivoId, setCicloAtivoId, loading } = useCiclosStore();
   const { carregar, ciclo: noPlano, loading: carregandoPlano, studyPlanId } = useMetasStore();
+  const { navigateTo } = useNavigation();
   const [versao, setVersao] = useState(0);
   usePlanoDoDia(bloqueado ? undefined : editalId);
   const guardado = ciclos.find(c => c.id === cicloAtivoId) ?? ciclos[0] ?? null;
@@ -150,7 +152,8 @@ const CicloPlano: React.FC = () => {
 
   return (
     <div data-tutorial="ciclos-content" className="text-[17px]">
-      <TopoDaTela titulo="Ciclo de matérias" texto="O ciclo preenche o tempo livre de cada dia e continua de onde parou. Repita uma matéria para estudar mais dela." />
+      <button type="button" className="link mb-2 min-h-11" onClick={() => navigateTo('horarios')}>Voltar para Rotina</button>
+      <TopoDaTela titulo="Ordem das matérias" texto="Esta ordem preenche o tempo livre de cada dia e continua de onde parou. Repita uma matéria para estudar mais dela." />
       {bloqueado ? (
         <PremiumFeatureWrapper isLocked requiredPlan="premium" feature="Monte seu ciclo de estudos"><Skeleton className="mt-8 h-64 w-full" /></PremiumFeatureWrapper>
       ) : !editalId ? (
@@ -163,7 +166,7 @@ const CicloPlano: React.FC = () => {
             <Select id="ciclo-ativo" label="Ciclo em uso" containerClassName="mt-6 max-w-xs" value={ciclo?.id} onChange={e => { setCicloAtivoId(e.target.value); carregar(editalId); }}
               options={ciclos.map(c => ({ value: c.id, label: c.nome }))} />
           )}
-          <Editor key={`${ciclo?.id}-${versao}`} ciclo={ciclo} onSalvo={async () => { await carregar(editalId); setVersao(v => v + 1); toast.success('Ciclo salvo.'); }} />
+          <Editor key={`${ciclo?.id}-${versao}`} ciclo={ciclo} onSalvo={async () => { await carregar(editalId); setVersao(v => v + 1); toast.success('Ordem salva.'); }} />
         </>
       )}
     </div>

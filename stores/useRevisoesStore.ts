@@ -1,20 +1,12 @@
 
 import { create } from 'zustand';
-import { Revisao, NivelDificuldade } from '../types';
+import { Revisao } from '../types';
 import { parseLocalDateISO } from '../utils/dateUtils';
-import { addDays, format, startOfDay, isBefore } from 'date-fns';
+import { startOfDay, isBefore } from 'date-fns';
 import { getRevisoes, createRevisao, updateRevisaoApi, deleteRevisao } from '../services/geminiService';
 import { deleteMetasDaRevisao } from '../services/metasService';
 import { useEditalStore } from './useEditalStore';
 import { toast } from '../components/Sonner';
-
-const mapDificuldade = (d?: 'facil' | 'medio' | 'dificil'): NivelDificuldade | undefined => {
-  if (d === 'facil') return 'fácil';
-  if (d === 'medio') return 'médio';
-  if (d === 'dificil') return 'difícil';
-  return undefined;
-};
-
 
 interface RevisoesStore {
   revisoes: Revisao[];
@@ -25,12 +17,9 @@ interface RevisoesStore {
   addRevisao: (revisaoData: Omit<Revisao, 'id' | 'studyPlanId'>) => Promise<Revisao>;
   updateRevisao: (id: string, updates: Partial<Revisao>) => Promise<void>;
   removeRevisao: (id: string) => Promise<void>;
-  concluirRevisao: (payload: { id: string; resultado: 'acertou' | 'errou' | 'adiou'; novaDificuldade?: 'facil' | 'medio' | 'dificil'; }) => Promise<void>;
-  reagendarRevisao: (id: string, dias: number) => Promise<void>;
-  atualizarStatusAtrasadas: () => Promise<void>;
 }
 
-export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
+export const useRevisoesStore = create<RevisoesStore>((set) => ({
   revisoes: [],
   loading: false,
   error: null,
@@ -83,68 +72,17 @@ export const useRevisoesStore = create<RevisoesStore>((set, get) => ({
     }
   },
   removeRevisao: async (id) => {
-    console.log('[useRevisoesStore] removeRevisao chamado com id:', id);
     try {
       // A atividade da fila sai junto; sem ela, a revisão ainda pode ser excluída
       await deleteMetasDaRevisao(id).catch(e => console.error('Falha ao tirar a revisão da fila:', e));
       await deleteRevisao(id);
-      console.log('[useRevisoesStore] deleteRevisao completado com sucesso');
       set(state => ({ revisoes: state.revisoes.filter(rev => rev.id !== id) }));
-      toast.success("Revisão excluída com sucesso!");
+      toast.success("Revisão excluída.");
     } catch (e) {
-      console.error('[useRevisoesStore] Erro ao remover revisão:', e);
+      console.error('Falha ao remover revisão:', e);
       toast.error("Falha ao remover revisão.");
       throw e;
     }
-  },
-  concluirRevisao: async ({ id, resultado, novaDificuldade }) => {
-    const revisaoOriginal = get().revisoes.find(r => r.id === id);
-    if (!revisaoOriginal) return;
-
-    const mappedNovaDificuldade = mapDificuldade(novaDificuldade);
-
-    // Atualizar revisão com status 'concluida' E data_conclusao para que o progresso diário funcione
-    await get().updateRevisao(id, {
-      status: 'concluida',
-      dificuldade: mappedNovaDificuldade ?? revisaoOriginal.dificuldade,
-      data_conclusao: new Date().toISOString()
-    });
-
-    // Determine the correct event and context
-    if (resultado === 'errou') {
-      const novaRevisaoData: Omit<Revisao, 'id' | 'studyPlanId'> = {
-        ...revisaoOriginal,
-        data_prevista: format(addDays(new Date(), 1), 'yyyy-MM-dd'),
-        status: 'pendente',
-        dificuldade: mappedNovaDificuldade || 'difícil',
-      };
-      await get().addRevisao(novaRevisaoData);
-    }
-  },
-  reagendarRevisao: async (id, dias) => {
-    const novaData = addDays(new Date(), dias);
-    await get().updateRevisao(id, {
-      data_prevista: format(novaData, 'yyyy-MM-dd'),
-      status: 'pendente'
-    });
-  },
-  atualizarStatusAtrasadas: async () => {
-    // This logic is better handled by the backend, but we can keep a frontend version for UI responsiveness.
-    set(state => {
-      const hoje = new Date();
-      hoje.setHours(0, 0, 0, 0);
-
-      const revisoesAtualizadas = state.revisoes.map(r => {
-        const dataPrevista = parseLocalDateISO(r.data_prevista.slice(0, 10));
-        dataPrevista.setHours(0, 0, 0, 0);
-
-        if (r.status === 'pendente' && dataPrevista < hoje) {
-          return { ...r, status: 'atrasada' as const };
-        }
-        return r;
-      });
-      return { revisoes: revisoesAtualizadas };
-    });
   },
 })
 );

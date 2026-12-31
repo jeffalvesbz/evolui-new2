@@ -4,8 +4,6 @@ import { PAGAMENTO_ATIVO } from '../src/config/pagamento';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { DashboardSkeleton } from '../components/skeletons';
-import { LoginPage } from '../components/LoginPage';
-import { LandingPage } from '../components/LandingPage';
 import { ResetPasswordPage } from '../components/ResetPasswordPage';
 
 // Mapeamento de rotas para views
@@ -14,8 +12,6 @@ const routeToViewMap: Record<string, string> = {
   '/atividades': 'atividades',
   '/planejamento': 'planejamento',
   '/ciclos': 'ciclos',
-  '/ajustar': 'ajustar',
-  '/materias': 'materias',
   '/horarios': 'horarios',
   '/materiais': 'materiais',
   '/anotacoes': 'anotacoes',
@@ -37,33 +33,7 @@ const routeToViewMap: Record<string, string> = {
   '/admin/flashcards': 'admin-flashcards',
 };
 
-const viewToRouteMap: Record<string, string> = {
-  'dashboard': '/dashboard',
-  'atividades': '/atividades',
-  'planejamento': '/planejamento',
-  'ciclos': '/ciclos',
-  'ajustar': '/ajustar',
-  'materias': '/materias',
-  'horarios': '/horarios',
-  'materiais': '/materiais',
-  'anotacoes': '/anotacoes',
-  'recados': '/recados',
-  'edital': '/edital',
-  'estatisticas': '/estatisticas',
-  'horas': '/horas',
-  'lancar': '/lancar',
-  'analise': '/analise',
-  'flashcards': '/flashcards',
-  'revisoes': '/revisoes',
-  'erros': '/erros',
-  'historico': '/historico',
-  'simulados': '/simulados',
-  'configuracoes': '/configuracoes',
-  'pagamento': '/pagamento',
-  'admin-cargos': '/admin/cargos',
-  'admin-editais': '/admin/editais',
-  'admin-flashcards': '/admin/flashcards',
-};
+const viewToRouteMap = Object.fromEntries(Object.entries(routeToViewMap).map(([rota, view]) => [view, rota]));
 
 // Função para converter pathname em view
 export const getViewFromPath = (pathname: string): string => {
@@ -137,17 +107,11 @@ const AdminFlashcardsList = safeLazy(() => import('../src/pages/admin/flashcards
 const AdminFlashcardsNovo = safeLazy(() => import('../src/pages/admin/flashcards/novo'));
 const AdminFlashcardsEdit = safeLazy(() => import('../src/pages/admin/flashcards/[id]'));
 
-// User Pages
-const UserEditaisDashboard = safeLazy(() => import('../src/pages/dashboard/editais'));
-const MinhasSolicitacoes = safeLazy(() => import('../src/pages/dashboard/minhas-solicitacoes'));
-
 interface AppRoutesProps {
   setActiveView: (view: string) => void;
-  theme?: 'light' | 'dark';
-  toggleTheme?: () => void;
 }
 
-export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'dark', toggleTheme = () => { } }) => {
+export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView }) => {
   return (
     <Suspense fallback={<LoadingSpinner />}>
       <Routes>
@@ -161,15 +125,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
           }
         />
         <Route path="/atividades" element={<Atividades setActiveView={setActiveView} />} />
-        <Route path="/ajustar" element={<Plano ver="ajustar" />} />
-        <Route path="/materias" element={<Plano ver="materias" />} />
+        {/* Endereços antigos: estas telas foram unidas */}
+        <Route path="/ajustar" element={<Navigate to="/horarios" replace />} />
+        <Route path="/materias" element={<Navigate to="/edital" replace />} />
         <Route path="/horarios" element={<Plano ver="horarios" />} />
         <Route path="/materiais" element={<Plano ver="materiais" />} />
         <Route path="/anotacoes" element={<Anotacoes />} />
         <Route path="/recados" element={<Recados />} />
         <Route path="/planejamento" element={<Plano ver="semana" />} />
         <Route path="/ciclos" element={<CicloPlano />} />
-        <Route path="/historico" element={<HistoricoPage setActiveView={setActiveView} />} />
+        <Route path="/historico" element={<HistoricoPage />} />
         <Route path="/edital" element={<Plano ver="edital" />} />
         <Route path="/flashcards" element={<FlashcardsPage />} />
         <Route path="/simulados" element={<Simulados />} />
@@ -179,7 +144,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         <Route path="/horas" element={<HorasEstudo />} />
         <Route path="/lancar" element={<LancarQuestoes setActiveView={setActiveView} />} />
         <Route path="/analise" element={<AnaliseQuestoes setActiveView={setActiveView} />} />
-        <Route path="/configuracoes" element={<Configuracoes theme={theme} toggleTheme={toggleTheme} />} />
+        <Route path="/configuracoes" element={<Configuracoes />} />
 
         {/* Admin Routes - Protegidas */}
         <Route path="/admin/cargos" element={<ProtectedAdminRoute><AdminCargos /></ProtectedAdminRoute>} />
@@ -194,10 +159,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         <Route path="/admin/flashcards" element={<ProtectedAdminRoute><AdminFlashcardsList /></ProtectedAdminRoute>} />
         <Route path="/admin/flashcards/novo" element={<ProtectedAdminRoute><AdminFlashcardsNovo /></ProtectedAdminRoute>} />
         <Route path="/admin/flashcards/:id" element={<ProtectedAdminRoute><AdminFlashcardsEdit /></ProtectedAdminRoute>} />
-
-        {/* User Dashboard Routes */}
-        <Route path="/dashboard/editais" element={<UserEditaisDashboard />} />
-        <Route path="/dashboard/minhas-solicitacoes" element={<MinhasSolicitacoes />} />
 
         {/* Payment Route */}
         <Route path="/pagamento" element={PAGAMENTO_ATIVO ? <PaymentPage /> : <Navigate to="/dashboard" replace />} />

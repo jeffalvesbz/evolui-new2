@@ -10,7 +10,7 @@ import { Modal } from './ui/BaseModal';
 type FormState = Omit<StudyPlan, 'id'>;
 
 const EditalManagementModal: React.FC = () => {
-    const { isEditalModalOpen, closeEditalModal } = useModalStore();
+    const { isEditalModalOpen, editalModalInitialMode, closeEditalModal } = useModalStore();
     const { editais, addEdital, updateEdital, removeEdital, setEditalAtivo } = useEditalStore();
 
     const [mode, setMode] = useState<'list' | 'create' | 'edit'>('list');
@@ -22,12 +22,12 @@ const EditalManagementModal: React.FC = () => {
 
     useEffect(() => {
         if (isEditalModalOpen) {
-            setMode('list');
+            setMode(editalModalInitialMode);
             setSelectedEdital(null);
             setDeleteConfirmationId(null);
             reset({ nome: '', descricao: '', data_alvo: '', banca: '', orgao: '' });
         }
-    }, [isEditalModalOpen, reset]);
+    }, [isEditalModalOpen, editalModalInitialMode, reset]);
 
     const handleStartCreate = () => {
         setMode('create');
@@ -48,6 +48,8 @@ const EditalManagementModal: React.FC = () => {
     };
 
     const handleCancelForm = () => {
+        // Quem veio direto para o formulário volta para onde estava
+        if (editalModalInitialMode === 'create') return closeEditalModal();
         setMode('list');
         setSelectedEdital(null);
     };
@@ -59,12 +61,13 @@ const EditalManagementModal: React.FC = () => {
             if (mode === 'create') {
                 const novoEdital = await addEdital(data);
                 setEditalAtivo(novoEdital); // UX Improvement: Set new edital as active
-                toast.success(`Plano "${novoEdital.nome}" criado com sucesso! Agora adicione disciplinas na seção Edital.`);
+                toast.success(`Plano "${novoEdital.nome}" criado. Agora coloque as matérias em Meu plano.`);
             } else if (mode === 'edit' && selectedEdital) {
                 await updateEdital(selectedEdital.id, data);
                 toast.success(`Plano "${data.nome}" atualizado com sucesso!`);
             }
-            setMode('list');
+            if (editalModalInitialMode === 'create') closeEditalModal();
+            else setMode('list');
         } catch (error) {
             toast.error('Não foi possível salvar o plano de estudos. Verifique sua conexão e tente novamente.');
             console.error(error);
@@ -89,7 +92,7 @@ const EditalManagementModal: React.FC = () => {
             <Modal.Header onClose={closeEditalModal}>
                 <div className="flex items-center gap-3">
                     <LandmarkIcon className="w-6 h-6 text-primary" />
-                    <h2 className="text-lg font-bold">Gerenciar Editais</h2>
+                    <h2 className="text-lg font-bold">Meus editais</h2>
                 </div>
             </Modal.Header>
 

@@ -590,10 +590,7 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
     const { removeDisciplina } = useDisciplinasStore();
     const { flashcards, getDueFlashcards, fetchFlashcardsForTopics, loading, getAllTags, searchFlashcards, filterByTags, deleteAllFlashcards, loadFlashcardsContent } = useFlashcardsStore();
     const { openCriarFlashcardModal } = useModalStore();
-    const { planType, flashcardsCreatedThisMonth, getMaxFlashcardsPerMonth } = useSubscriptionStore();
-
-    const maxFlashcards = getMaxFlashcardsPerMonth();
-    const flashcardsRestantes = maxFlashcards === Infinity ? Infinity : maxFlashcards - flashcardsCreatedThisMonth;
+    const { planType } = useSubscriptionStore();
 
     const [stats, setStats] = useState<FlashcardStats | null>(null);
     const [statsLoading, setStatsLoading] = useState(true);
@@ -748,12 +745,6 @@ const DeckSelectionView: React.FC<{ onSelectDeck: (session: StudySession) => voi
                         </span>}
                     </div>
                     <p className="text-muted-foreground mt-1 text-sm sm:text-base">Escolha um deck para estudar ou revise os cards vencidos.</p>
-                    <p className="text-xs text-muted-foreground font-medium mt-1">
-                        {flashcardsRestantes === Infinity
-                            ? `${flashcardsCreatedThisMonth} flashcards criados este mês`
-                            : `${flashcardsRestantes}/${maxFlashcards} flashcards restantes este mês`
-                        }
-                    </p>
                 </div>
                 <div className="flex gap-2">
                     <button
@@ -908,9 +899,11 @@ const StudySummary: React.FC = () => {
     );
 };
 
+const textoDoCard = (card?: FlashcardType) => (card?.pergunta ? { pergunta: card.pergunta, resposta: card.resposta } : {});
+
 const StudyView: React.FC = () => {
     const { session, currentIndex, isFlipped, flipCard, answerCard, exitSession, removeCurrentCardFromSession, saveProgress } = useFlashcardStudyStore();
-    const { updateFlashcard, removeFlashcard, undo, canUndo } = useFlashcardsStore();
+    const { flashcards, updateFlashcard, removeFlashcard, undo, canUndo } = useFlashcardsStore();
     const { openCriarFlashcardModal } = useModalStore();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
@@ -1063,7 +1056,9 @@ const StudyView: React.FC = () => {
 
     if (!session) return null;
 
-    const currentCard = session.deck[currentIndex];
+    // A versão guardada é a mais nova: o card pode ter sido editado no meio da sessão
+    const daSessao = session.deck[currentIndex];
+    const currentCard = daSessao && { ...daSessao, ...textoDoCard(flashcards.find(f => f.id === daSessao.id)) };
     // Calcular cards respondidos e progresso baseado no total original
     const totalCards = session.totalCards || session.deck.length;
     const answeredCount = totalCards - session.deck.length;
@@ -1089,7 +1084,7 @@ const StudyView: React.FC = () => {
     const handleEdit = () => {
         setIsMenuOpen(false);
         if (!currentCard) return;
-        openCriarFlashcardModal(currentCard);
+        openCriarFlashcardModal({ flashcard: currentCard });
     };
 
     if (!currentCard) {

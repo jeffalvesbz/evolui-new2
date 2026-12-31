@@ -58,11 +58,14 @@ const CriarFlashcardModal: React.FC = () => {
     }
   }, [selectedDisciplinaId, setValue, isEditMode]);
 
-  const onSubmit = async (data: FormData) => {
-    console.log('[CriarFlashcardModal] onSubmit chamado com data:', data);
+  // As opções de assunto só existem depois que a matéria é escolhida
+  useEffect(() => {
+    if (flashcardToEdit && topicosFiltrados.length) setValue('topicoId', flashcardToEdit.topico_id);
+  }, [flashcardToEdit, topicosFiltrados, setValue]);
 
-    // Validação explícita do tópico
-    if (!data.topicoId || data.topicoId.trim() === '') {
+  const onSubmit = async (data: FormData) => {
+    // Na edição a matéria e o assunto não mudam
+    if (!isEditMode && (!data.topicoId || data.topicoId.trim() === '')) {
       toast.error('Por favor, selecione um tópico antes de salvar o flashcard.');
       return;
     }
@@ -77,7 +80,6 @@ const CriarFlashcardModal: React.FC = () => {
         toast.success('Flashcard atualizado com sucesso!');
         closeCriarFlashcardModal();
       } else {
-        console.log('[CriarFlashcardModal] Criando flashcard com topicoId:', data.topicoId);
         await addFlashcard({
           pergunta: data.pergunta,
           resposta: data.resposta,
@@ -135,7 +137,7 @@ const CriarFlashcardModal: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-muted-foreground mb-1 block">Disciplina *</label>
-                  <select {...register('disciplinaId', { required: true })} disabled={isEditMode} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground disabled:opacity-50 disabled:cursor-not-allowed">
+                  <select {...register('disciplinaId', { required: !isEditMode })} disabled={isEditMode} className="w-full bg-input border border-border rounded-md px-3 py-2 text-sm text-foreground disabled:opacity-50 disabled:cursor-not-allowed">
                     <option value="">Selecione...</option>
                     {disciplinas.map(d => <option key={d.id} value={d.id}>{d.nome}</option>)}
                   </select>
@@ -144,7 +146,7 @@ const CriarFlashcardModal: React.FC = () => {
                   <label className="text-sm font-medium text-muted-foreground mb-1 block">Tópico *</label>
                   <div className="relative group w-full overflow-hidden">
                     <select
-                      {...register('topicoId', { required: true })}
+                      {...register('topicoId', { required: !isEditMode })}
                       disabled={isEditMode}
                       className="w-full bg-input border border-border rounded-md px-3 py-2 pr-8 text-sm text-foreground disabled:opacity-50 disabled:cursor-not-allowed appearance-none truncate"
                       style={{

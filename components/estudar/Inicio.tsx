@@ -14,7 +14,7 @@ import AvisoDoDia from './AvisoDoDia';
 import AvisoDoPlano from './AvisoDoPlano';
 import { AcertosPorMateria, SuaSemana, TempoPorMateria } from './graficos';
 import { iniciarMeta } from './iniciarMeta';
-import { Etiqueta, horas, NumerosDoPainel, plural, quando, type Numero } from './pecas';
+import { Etiqueta, horas, NumerosDoPainel, plural, type Numero } from './pecas';
 import { useDia, type Dia } from './useDia';
 import { usePrevisao } from './usePrevisao';
 
@@ -39,7 +39,7 @@ const Painel: React.FC<{ dia: Dia; numeros: Numero[]; tarde: boolean; navegar: N
       {tarde && (
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-white px-5 py-3 text-[#14161F]">
           <p className="min-w-0 flex-1 basis-60">Neste ritmo, o plano não termina antes da prova.</p>
-          <button type="button" className="min-h-11 font-semibold text-[#1F2F9E] hover:underline" onClick={() => navegar('ajustar')}>Ver como dar tempo</button>
+          <button type="button" className="min-h-11 font-semibold text-[#1F2F9E] hover:underline" onClick={() => navegar('horarios')}>Ver como dar tempo</button>
         </div>
       )}
     </section>
@@ -72,7 +72,7 @@ const AtividadesDoDia: React.FC<{ dia: Dia; navegar: Navegar }> = ({ dia: { list
           </ul>
         ) : (
           <p className="text-muted-foreground">
-            {nadaPlanejado ? 'Não há mais nada no plano. Crie um ciclo com suas matérias ou monte a semana.' : 'Nada marcado para hoje. Se quiser estudar, adiante o próximo dia.'}
+            {nadaPlanejado ? 'Não há mais nada no plano. Monte a ordem das suas matérias ou a semana.' : 'Nada marcado para hoje. Se quiser estudar, adiante o próximo dia.'}
           </p>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -83,7 +83,7 @@ const AtividadesDoDia: React.FC<{ dia: Dia; navegar: Navegar }> = ({ dia: { list
             </>
           ) : nadaPlanejado ? (
             <>
-              <Button onClick={() => navegar('ciclos')}>Criar um ciclo</Button>
+              <Button onClick={() => navegar('ciclos')}>Montar a ordem</Button>
               <button type="button" className="link min-h-11" onClick={() => navegar('planejamento')}>Montar a semana</button>
             </>
           ) : (
@@ -128,30 +128,9 @@ const Inicio: React.FC<{ setActiveView: Navegar }> = ({ setActiveView }) => {
         </div>
       )}
       {(estado === 'pronto' || estado === 'pausado') && (
-        <div className="mt-5 grid gap-5 lg:mt-6 lg:gap-6 xl:grid-cols-3">
+        <div className="mt-5 grid gap-5 lg:mt-6 lg:gap-6 xl:grid-cols-2">
           <AcertosPorMateria itens={estudos.acertosPorMateria} />
           <TempoPorMateria itens={estudos.tempoPorMateria} />
-          <Card className="border-transparent bg-muted">
-            <CardHeader><CardTitle>Últimos estudos</CardTitle></CardHeader>
-            <CardContent>
-              {estudos.ultimos.length === 0 ? <p className="text-muted-foreground">Seus estudos aparecem aqui.</p> : (
-                <>
-                  <ul>
-                    {estudos.ultimos.map(({ id, titulo, materia, minutos, dia: quandoFoi }) => (
-                      <li key={id} className="flex items-baseline justify-between gap-4 border-b border-foreground/10 py-2.5 first:pt-0">
-                        <span className="min-w-0">
-                          <span className="block break-words font-semibold leading-snug">{titulo}</span>
-                          <span className="block text-base text-muted-foreground">{materia}, {quando(quandoFoi, hoje)}</span>
-                        </span>
-                        <span className="shrink-0 font-semibold">{formatarMinutos(minutos)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button type="button" className="link mt-2 min-h-11" onClick={() => setActiveView('historico')}>Ver histórico</button>
-                </>
-              )}
-            </CardContent>
-          </Card>
         </div>
       )}
     </div>
