@@ -46,15 +46,15 @@ const tutorialSteps: TutorialStep[] = [
   {
     id: 'dashboard',
     target: '[data-tutorial="dashboard-content"]',
-    title: 'Dashboard - Visão Geral',
-    description: 'O Dashboard é sua central de controle. Aqui você vê métricas do dia, tempo de estudo, revisões pendentes, progresso semanal e ações recomendadas para manter seu ritmo de estudos.',
+    title: 'Início',
+    description: 'Aqui você vê o que falta hoje, sua semana, seus acertos e quando o plano termina.',
     position: 'bottom',
     view: 'dashboard'
   },
   {
     id: 'planejamento',
     target: '[data-tutorial="planejamento-content"]',
-    title: 'Seu plano',
+    title: 'Minha semana',
     description: 'Aqui está o que estudar em cada dia. Arraste uma atividade para mudar de dia. Em Ajustar plano você muda horas, ciclo, pausas e a data da prova.',
     position: 'bottom',
     view: 'planejamento'

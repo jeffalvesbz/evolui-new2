@@ -19,7 +19,7 @@ const EditalSelector: React.FC<{ className?: string }> = ({ className }) => {
         value={editalAtivo?.id || ''}
         aria-label="Edital ativo"
         onChange={handleSelect}
-        className="h-11 w-full max-w-44 cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-2 pr-7 text-right text-base text-muted-foreground transition-colors hover:text-foreground sm:max-w-60"
+        className="h-11 w-full max-w-[60vw] lg:w-auto [field-sizing:content] cursor-pointer appearance-none truncate rounded-lg bg-transparent pl-2 pr-8 text-base font-bold transition-colors sm:max-w-72 lg:-ml-2"
       >
         {editais.map(edital => (
           <option key={edital.id} value={edital.id}>

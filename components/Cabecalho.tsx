@@ -1,57 +1,57 @@
 import React, { Suspense, useMemo, useState } from 'react';
 import { useEditalStore } from '../stores/useEditalStore';
+import { useEstudosStore } from '../stores/useEstudosStore';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
 import type { Theme } from '../types';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
+import { diasEntre } from '../utils/metasDiarias';
+import { diasSeguidos } from '../utils/resumos';
 import EditalSelector from './EditalSelector';
-import { Marca } from './Marca';
 import MenuConta from './MenuConta';
-import { SECOES, secaoDaTela } from './navegacao';
+import { porExtenso } from './plano/datas';
+import { SidebarTrigger } from './shadcn/sidebar';
 
 const NotificationsPanel = React.lazy(() => import('./NotificationsPanel'));
 
 interface CabecalhoProps {
   theme: Theme;
   toggleTheme: () => void;
-  activeView: string;
   setActiveView: (view: string) => void;
   onAbrirBusca: () => void;
 }
 
-const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, setActiveView, onAbrirBusca }) => {
+const textoDaProva = (prova: string, hoje: string) => {
+  const dias = diasEntre(hoje, prova);
+  if (dias < 0) return 'a prova já passou';
+  if (dias === 0) return 'a prova é hoje';
+  const data = porExtenso(prova, prova.slice(0, 4) === hoje.slice(0, 4) || dias < 300 ? "d 'de' MMMM" : "d 'de' MMMM 'de' yyyy");
+  return `prova em ${data}, ${dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}`;
+};
+
+const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, setActiveView, onAbrirBusca }) => {
   const editalAtivo = useEditalStore(state => state.editalAtivo);
   const revisoes = useRevisoesStore(state => state.revisoes);
+  const sessoes = useEstudosStore(state => state.sessoes);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
-  const secao = secaoDaTela(activeView);
+  const hoje = getSaoPauloDateISO();
+  const prova = (editalAtivo?.data_alvo ?? '').split('T')[0];
+  const seguidos = useMemo(() => diasSeguidos(sessoes, hoje), [sessoes, hoje]);
 
-  const temAviso = useMemo(() => {
-    const hoje = getSaoPauloDateISO();
-    return !!editalAtivo && revisoes.some(r => r.status !== 'concluida' && r.data_prevista.slice(0, 10) <= hoje);
-  }, [revisoes, editalAtivo]);
+  const temAviso = useMemo(
+    () => !!editalAtivo && revisoes.some(r => r.status !== 'concluida' && r.data_prevista.slice(0, 10) <= hoje),
+    [revisoes, editalAtivo, hoje]
+  );
 
   return (
     <>
-      <header data-tutorial="header" className="flex items-center justify-between gap-4 py-4 lg:gap-10 lg:py-5">
-        <button type="button" onClick={() => setActiveView('dashboard')} aria-label="Eleva, ir para Hoje">
-          <Marca />
-        </button>
-        <nav aria-label="Principal" data-tutorial="sidebar" className="hidden gap-7 text-lg lg:flex">
-          {SECOES.map(s => (
-            <button
-              key={s.label}
-              type="button"
-              onClick={() => setActiveView(s.telas[0].id)}
-              aria-current={s === secao ? 'page' : undefined}
-              className={`min-h-11 border-b-[3px] px-1 transition-colors ${
-                s === secao ? 'border-primary font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </nav>
-        <div className="flex min-w-0 items-center gap-3">
-          <EditalSelector />
+      <header data-tutorial="header" className="flex shrink-0 items-center gap-2 border-b border-border px-2 py-2.5 sm:px-6 lg:px-10 lg:py-3">
+        <SidebarTrigger className="shrink-0 lg:hidden" />
+        <EditalSelector className="lg:shrink-0" />
+        {prova && <span className="hidden truncate text-muted-foreground md:block">{textoDaProva(prova, hoje)}</span>}
+        <div className="ml-auto flex shrink-0 items-center gap-4 pr-2 sm:pr-0">
+          {seguidos > 1 && (
+            <span className="hidden sm:block"><b>{seguidos} dias</b> <span className="text-muted-foreground">seguidos estudando</span></span>
+          )}
           <MenuConta
             theme={theme}
             toggleTheme={toggleTheme}
@@ -62,27 +62,6 @@ const Cabecalho: React.FC<CabecalhoProps> = ({ theme, toggleTheme, activeView, s
           />
         </div>
       </header>
-
-      {secao && !secao.semAbas && secao.telas.length > 1 && (
-        <nav aria-label={secao.label} className="-mx-5 mb-8 flex gap-6 overflow-x-auto border-b border-border px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
-          {secao.telas.map(tela => (
-            <button
-              key={tela.id}
-              type="button"
-              onClick={() => setActiveView(tela.id)}
-              aria-current={tela.id === activeView ? 'page' : undefined}
-              className={`min-h-12 shrink-0 border-b-2 text-base transition-colors focus-visible:outline-offset-[-3px] ${
-                tela.id === activeView ? 'border-foreground font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tela.label}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {(!secao || secao.semAbas) && <div className="h-6" />}
-
       <Suspense fallback={null}>
         <NotificationsPanel isOpen={avisosAbertos} onClose={() => setAvisosAbertos(false)} setActiveView={setActiveView} />
       </Suspense>

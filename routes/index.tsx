@@ -11,8 +11,11 @@ import { ResetPasswordPage } from '../components/ResetPasswordPage';
 // Mapeamento de rotas para views
 const routeToViewMap: Record<string, string> = {
   '/dashboard': 'dashboard',
+  '/atividades': 'atividades',
   '/planejamento': 'planejamento',
   '/ciclos': 'ciclos',
+  '/ajustar': 'ajustar',
+  '/recados': 'recados',
   '/edital': 'edital',
   '/estatisticas': 'estatisticas',
   '/flashcards': 'flashcards',
@@ -29,8 +32,11 @@ const routeToViewMap: Record<string, string> = {
 
 const viewToRouteMap: Record<string, string> = {
   'dashboard': '/dashboard',
+  'atividades': '/atividades',
   'planejamento': '/planejamento',
   'ciclos': '/ciclos',
+  'ajustar': '/ajustar',
+  'recados': '/recados',
   'edital': '/edital',
   'estatisticas': '/estatisticas',
   'flashcards': '/flashcards',
@@ -85,7 +91,9 @@ const safeLazy = <T extends React.ComponentType<any>>(
 };
 
 // Lazy load de componentes para code splitting
-const Dashboard = safeLazy(() => import('../components/Dashboard'));
+const Inicio = safeLazy(() => import('../components/estudar/Inicio'));
+const Atividades = safeLazy(() => import('../components/estudar/Atividades'));
+const Recados = safeLazy(() => import('../components/Recados'));
 const HistoricoPage = safeLazy(() => import('../components/HistoricoPage'));
 const Plano = safeLazy(() => import('../components/plano/Plano'));
 const CicloPlano = safeLazy(() => import('../components/plano/CicloPlano'));
@@ -130,10 +138,13 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
           path="/dashboard"
           element={
             <Suspense fallback={<DashboardSkeleton />}>
-              <Dashboard setActiveView={setActiveView} />
+              <Inicio setActiveView={setActiveView} />
             </Suspense>
           }
         />
+        <Route path="/atividades" element={<Atividades setActiveView={setActiveView} />} />
+        <Route path="/ajustar" element={<Plano ver="ajustar" />} />
+        <Route path="/recados" element={<Recados />} />
         <Route path="/planejamento" element={<Plano ver="semana" />} />
         <Route path="/ciclos" element={<CicloPlano />} />
         <Route path="/historico" element={<HistoricoPage setActiveView={setActiveView} />} />

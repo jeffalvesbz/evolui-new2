@@ -439,7 +439,7 @@ const Estatisticas: React.FC = () => {
     return (
         <div data-tutorial="estatisticas-content" className="space-y-6">
             <header>
-                <h1 className="titulo-tela">Desempenho</h1>
+                <h1 className="titulo-tela">Progresso do plano</h1>
                 <p className="text-muted-foreground mt-1">Tempo, acertos e constância neste edital.</p>
             </header>
 

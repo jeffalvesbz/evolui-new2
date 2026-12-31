@@ -230,7 +230,7 @@ const AjustarPlano: React.FC = () => {
   ];
 
   return (
-    <section aria-label="Ajustar plano" className="mt-7 grid gap-x-12 gap-y-6 rounded bg-muted px-7 py-6 md:grid-cols-3">
+    <section aria-label="Ajustes" className="mt-6 grid gap-x-12 gap-y-6 rounded-[12px] bg-muted px-7 py-6 md:grid-cols-3">
       {grupos.map(grupo => (
         <div key={grupo.titulo}>
           <h2 className="mb-1.5 text-[19px] font-bold">{grupo.titulo}</h2>

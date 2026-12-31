@@ -7,6 +7,10 @@ const nomes = [
   'primary', 'primary-foreground', 'primary-dark', 'secondary', 'secondary-foreground',
   'background', 'foreground', 'card', 'card-foreground', 'muted', 'muted-foreground',
   'accent', 'accent-foreground', 'border', 'input', 'success', 'destructive', 'mata', 'mata-foreground', 'marca', 'marca-foreground',
+  'popover', 'popover-foreground', 'sidebar', 'sidebar-foreground', 'sidebar-primary', 'sidebar-primary-foreground', 'sidebar-accent', 'sidebar-border', 'sidebar-badge',
+  'painel', 'painel-suave', 'painel-trilho', 'planejado',
+  'teoria', 'teoria-fundo', 'questoes', 'questoes-fundo', 'revisao', 'revisao-fundo',
+  'grafico-teoria', 'grafico-questoes', 'grafico-revisao', 'grafico-outro',
 ];
 
 /** @type {import('tailwindcss').Config} */
@@ -38,5 +42,5 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [require('tailwindcss-animate')],
 };

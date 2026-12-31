@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import {
 
+  CheckIcon,
   LayoutGridIcon,
 
   ClipboardListIcon,
@@ -31,6 +32,7 @@ import {
   TrophyIcon,
 
   SearchIcon,
+  SlidersIcon,
 
 } from './icons';
 
@@ -68,13 +70,17 @@ const commandItems: CommandItem[] = [
 
   // Planejamento
 
-  { id: 'dashboard', label: 'Dashboard', icon: <LayoutGridIcon />, category: 'Planejamento', description: 'Visão geral do seu progresso' },
+  { id: 'dashboard', label: 'Início', icon: <LayoutGridIcon />, category: 'Planejamento', description: 'O que fazer hoje e seus números' },
 
-  { id: 'planejamento', label: 'Planejamento', icon: <ClipboardListIcon />, category: 'Planejamento', description: 'Trilha semanal de estudos' },
+  { id: 'atividades', label: 'Atividades de hoje', icon: <CheckIcon />, category: 'Planejamento', description: 'A lista do dia, com cronômetro' },
 
-  { id: 'ciclos', label: 'Ciclos de Estudos', icon: <RepeatIcon />, category: 'Planejamento', description: 'Gerenciar ciclos de estudo' },
+  { id: 'planejamento', label: 'Minha semana', icon: <ClipboardListIcon />, category: 'Planejamento', description: 'O plano dia a dia' },
 
-  { id: 'edital', label: 'Edital', icon: <LandmarkIcon />, category: 'Planejamento', description: 'Configurar edital e disciplinas' },
+  { id: 'ciclos', label: 'Ciclo de matérias', icon: <RepeatIcon />, category: 'Planejamento', description: 'A ordem em que as matérias se repetem' },
+
+  { id: 'edital', label: 'Edital', icon: <LandmarkIcon />, category: 'Planejamento', description: 'Matérias e assuntos da prova' },
+
+  { id: 'ajustar', label: 'Ajustar plano', icon: <SlidersIcon />, category: 'Planejamento', description: 'Horas, pausa, data da prova e atrasos' },
 
 
 
@@ -86,13 +92,13 @@ const commandItems: CommandItem[] = [
 
   { id: 'simulados', label: 'Simulados', icon: <FileTextIcon />, category: 'Estudo', description: 'Fazer simulados' },
 
-  // { id: 'erros', label: 'Caderno de Erros', icon: <BookCopyIcon />, category: 'Estudo', description: 'Revisar erros cometidos' },
+  { id: 'erros', label: 'Caderno de erros', icon: <BookCopyIcon />, category: 'Estudo', description: 'Revisar erros cometidos' },
 
 
 
   // Análise
 
-  { id: 'estatisticas', label: 'Estatísticas', icon: <BarChart3Icon />, category: 'Análise', description: 'Ver estatísticas detalhadas' },
+  { id: 'estatisticas', label: 'Progresso do plano', icon: <BarChart3Icon />, category: 'Análise', description: 'Ver estatísticas detalhadas' },
 
   { id: 'historico', label: 'Histórico', icon: <HistoryIcon />, category: 'Análise', description: 'Histórico de sessões' },
 

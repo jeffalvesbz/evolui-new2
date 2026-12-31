@@ -44,6 +44,7 @@ import {
   FunnelSimpleIcon as FunnelSimple,
   GearSixIcon as GearSix,
   GiftIcon as Gift,
+  HouseIcon as House,
   LightningIcon as Lightning,
   LinkSimpleIcon as LinkSimple,
   ListIcon as List,
@@ -67,6 +68,7 @@ import {
   ScrollIcon as Scroll,
   ShieldCheckIcon as ShieldCheck,
   SignOutIcon as SignOut,
+  SlidersHorizontalIcon as SlidersHorizontal,
   SpeakerHighIcon as SpeakerHigh,
   SpeakerSlashIcon as SpeakerSlash,
   SquaresFourIcon as SquaresFour,
@@ -74,6 +76,7 @@ import {
   StopCircleIcon as StopCircle,
   SunIcon as Sun,
   TagIcon as Tag,
+  TargetIcon as Target,
   ThumbsUpIcon as ThumbsUp,
   TimerIcon as Timer,
   TrashIcon as Trash,
@@ -197,3 +200,6 @@ export const TimerIcon = icone(Timer);
 export const Volume2Icon = icone(SpeakerHigh);
 export const VolumeXIcon = icone(SpeakerSlash);
 export const ThumbsUpIcon = icone(ThumbsUp);
+export const HomeIcon = icone(House);
+export const SlidersIcon = icone(SlidersHorizontal);
+export const ProgressIcon = icone(Target);

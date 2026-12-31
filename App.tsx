@@ -12,7 +12,6 @@ import { useDisciplinasStore } from './stores/useDisciplinasStore';
 import { useRevisoesStore } from './stores/useRevisoesStore';
 import { useCadernoErrosStore } from './stores/useCadernoErrosStore';
 import { useModalStore } from './stores/useModalStore';
-import Estatisticas from './components/Estatisticas';
 import { useCiclosStore } from './stores/useCiclosStore';
 import { useFlashcardsStore } from './stores/useFlashcardStore';
 import { useDailyGoalStore } from './stores/useDailyGoalStore';
@@ -24,7 +23,8 @@ import { useFriendsStore } from './stores/useFriendsStore';
 import BotaoCronometro from './components/BotaoCronometro';
 import Cabecalho from './components/Cabecalho';
 import { Marca } from './components/Marca';
-import MobileNav from './components/MobileNav';
+import MenuLateral from './components/MenuLateral';
+import { SidebarProvider } from './components/shadcn/sidebar';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { BreadcrumbProvider } from './contexts/BreadcrumbContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -302,25 +302,28 @@ const App: React.FC = () => {
             <ConfirmarAgendarRevisoesModal />
           </Suspense>
 
-          <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <div className="mx-auto w-full max-w-[1120px] px-5 pb-28 sm:px-8">
+          <SidebarProvider className="min-h-0 flex-1">
+            <MenuLateral activeView={currentView} setActiveView={setActiveView} />
+            <div className="flex min-w-0 flex-1 flex-col">
               <Cabecalho
                 theme={theme}
                 toggleTheme={toggleTheme}
-                activeView={currentView}
                 setActiveView={setActiveView}
                 onAbrirBusca={() => setIsCommandPaletteOpen(true)}
               />
-              <ErrorBoundary>
-                <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
-              </ErrorBoundary>
+              <main className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+                <div className="mx-auto w-full max-w-[1280px] px-4 pb-28 pt-6 sm:px-8 lg:px-10 lg:pt-7">
+                  <ErrorBoundary>
+                    <AppRoutes setActiveView={setActiveView} theme={theme} toggleTheme={toggleTheme} />
+                  </ErrorBoundary>
+                </div>
+                <BotaoCronometro />
+                <Suspense fallback={null}>
+                  <CronometroInteligente />
+                </Suspense>
+              </main>
             </div>
-            <BotaoCronometro />
-            <Suspense fallback={null}>
-              <CronometroInteligente />
-            </Suspense>
-          </main>
-          <MobileNav activeView={currentView} setActiveView={setActiveView} />
+          </SidebarProvider>
         </div>
       </BreadcrumbProvider>
     </ErrorBoundary>

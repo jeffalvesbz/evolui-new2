@@ -8,6 +8,7 @@
   --color-destructive = caneta coral: o que falta fazer e os alertas
   --color-mata        = tinta, para as poucas áreas escuras (cronômetro, entrada)
   --color-marca       = coral claro, para contornos e etiquetas de atenção
+  --color-teoria, --color-questoes, --color-revisao = tipo da atividade: azul, verde e salmão
 */
 :root,
 .light {
@@ -33,6 +34,29 @@
   --color-input: #ffffff;
   --color-success: #1f2f9e;
   --color-destructive: #b23c22;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #14161f;
+  --color-sidebar: #14161f;
+  --color-sidebar-foreground: #d7dae6;
+  --color-sidebar-primary: #3346c9;
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: #2a2e40;
+  --color-sidebar-border: #14161f;
+  --color-sidebar-badge: #f4a48f;
+  --color-painel: #1f2f9e;
+  --color-painel-suave: #d5daf6;
+  --color-painel-trilho: #5865bd;
+  --color-planejado: #c9cff0;
+  --color-teoria: #1f2f9e;
+  --color-teoria-fundo: #e6e9fa;
+  --color-questoes: #0b6b58;
+  --color-questoes-fundo: #dff3ee;
+  --color-revisao: #b23c22;
+  --color-revisao-fundo: #fff0eb;
+  --color-grafico-teoria: #3346cc;
+  --color-grafico-questoes: #0b7f63;
+  --color-grafico-revisao: #ee7f61;
+  --color-grafico-outro: #8f95a8;
 }
 
 .dark {
@@ -58,6 +82,29 @@
   --color-input: #171a25;
   --color-success: #a9b6ff;
   --color-destructive: #ff9d85;
+  --color-popover: #171a25;
+  --color-popover-foreground: #f2f3f7;
+  --color-sidebar: #171a25;
+  --color-sidebar-foreground: #d7dae6;
+  --color-sidebar-primary: #3346c9;
+  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-accent: #2a2e40;
+  --color-sidebar-border: #2c3041;
+  --color-sidebar-badge: #f4a48f;
+  --color-painel: #26338f;
+  --color-painel-suave: #d5daf6;
+  --color-painel-trilho: #5865bd;
+  --color-planejado: #3a4274;
+  --color-teoria: #a9b6ff;
+  --color-teoria-fundo: #252b4d;
+  --color-questoes: #7fd4bf;
+  --color-questoes-fundo: #14342d;
+  --color-revisao: #ff9d85;
+  --color-revisao-fundo: #35211d;
+  --color-grafico-teoria: #6f80ee;
+  --color-grafico-questoes: #1fa287;
+  --color-grafico-revisao: #e5735a;
+  --color-grafico-outro: #7d8398;
 }
 
 @layer base {

@@ -14,7 +14,7 @@ const textoMantidas = (n: number) =>
     ? '1 mudança do mentor fica de fora, porque você já tinha mexido ali.'
     : `${n} mudanças do mentor ficam de fora, porque você já tinha mexido ali.`;
 
-const ItemRecado: React.FC<{ recado: Recado }> = ({ recado }) => (
+export const ItemRecado: React.FC<{ recado: Recado }> = ({ recado }) => (
   <li className="py-3 first:pt-0 last:pb-0">
     <p className="whitespace-pre-line break-words">{recado.texto}</p>
     <p className="mt-1 text-sm text-muted-foreground">{formatarData(recado.criadoEm)}</p>
@@ -37,7 +37,7 @@ const useMudancasSuas = (): string[] => {
   ];
 };
 
-/** Versão nova do plano e recados não lidos, acima da fila. */
+/** Versão nova do plano e recados não lidos. */
 export const AvisosMentor: React.FC = () => {
   const planoId = useEditalStore(state => state.editalAtivo?.id);
   const store = useMentoriaStore();
@@ -55,14 +55,14 @@ export const AvisosMentor: React.FC = () => {
   return (
     <div className="space-y-4">
       {novos.length > 0 && (
-        <section aria-label="Recados do mentor" className="rounded-md bg-accent px-6 py-5 text-accent-foreground">
+        <section aria-label="Recados do mentor" className="rounded-[12px] bg-accent px-6 py-5 text-accent-foreground">
           <h2 className="font-bold text-destructive">{novos.length === 1 ? 'Recado do mentor' : 'Recados do mentor'}</h2>
           <ul className="mt-1.5 divide-y divide-marca">{novos.map(r => <ItemRecado key={r.id} recado={r} />)}</ul>
           <button type="button" className="link mt-2 min-h-11" onClick={marcarRecados}>Marcar como lido</button>
         </section>
       )}
       {proposta && (
-        <section aria-label="Atualização do plano" className="rounded-md bg-accent px-6 py-5 text-accent-foreground">
+        <section aria-label="Atualização do plano" className="rounded-[12px] bg-accent px-6 py-5 text-accent-foreground">
           <h2 className="font-bold text-destructive">Seu mentor atualizou o plano</h2>
           {proposta.resumo.length > 0 && (
             <ul className="mt-2 list-disc space-y-0.5 pl-5">{proposta.resumo.map(linha => <li key={linha}>{linha}</li>)}</ul>
@@ -125,40 +125,5 @@ export const RestaurarModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
         )}
       </Modal.Footer>
     </>
-  );
-};
-
-/** Cartão lateral, só em planos que vieram de um cargo. */
-export const CartaoMentor: React.FC = () => {
-  const planoId = useEditalStore(state => state.editalAtivo?.id);
-  const store = useMentoriaStore();
-  const [aberto, setAberto] = useState<'recados' | 'restaurar' | null>(null);
-  const mentoria = store.planoId === planoId ? store.mentoria : null;
-  if (!mentoria) return null;
-
-  const fechar = () => setAberto(null);
-  const acao = 'link block min-h-11 text-left';
-  return (
-    <section className="border-t-2 border-foreground pt-4">
-      <h2 className="text-xl font-bold">Plano do mentor</h2>
-      <p className="mt-1 break-words text-muted-foreground">{mentoria.cargo}</p>
-      <div className="mt-1">
-        {mentoria.recados.length > 0 && (
-          <button type="button" className={acao} onClick={() => setAberto('recados')}>Ver recados ({mentoria.recados.length})</button>
-        )}
-        <button type="button" className={acao} onClick={() => setAberto('restaurar')}>Voltar ao plano do mentor</button>
-      </div>
-      <Modal isOpen={aberto === 'recados'} onClose={fechar} size="md">
-        {aberto === 'recados' && (
-          <>
-            <Modal.Header onClose={fechar}><h2 className="text-xl font-bold">Recados do mentor</h2></Modal.Header>
-            <Modal.Body className="pb-6"><ul className="divide-y divide-border">{mentoria.recados.map(r => <ItemRecado key={r.id} recado={r} />)}</ul></Modal.Body>
-          </>
-        )}
-      </Modal>
-      <Modal isOpen={aberto === 'restaurar'} onClose={fechar} size="md">
-        {aberto === 'restaurar' && <RestaurarModal onClose={fechar} />}
-      </Modal>
-    </section>
   );
 };

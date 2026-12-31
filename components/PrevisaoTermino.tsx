@@ -95,7 +95,7 @@ const PrevisaoTermino: React.FC = () => {
   const semAssuntos = !disciplinas.some(d => !d.is_deck_only && d.topicos?.length);
 
   return (
-    <section aria-label="Previsão de término" className="border-t-2 border-foreground pt-4">
+    <section aria-label="Previsão de término">
       {carregando ? (
         <Skeleton className="h-24 w-full" />
       ) : semAssuntos ? (

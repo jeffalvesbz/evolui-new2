@@ -14,10 +14,10 @@ it('resumirSemana separa o que foi feito do que falta', () => {
         meta({ status: 'cancelada', data_planejada: '2026-12-31' }),
     ];
     const proximas = [{ data: '2027-01-01', minutos: 60 }] as AtividadeCiclo[];
-    const semana = resumirSemana(metas, proximas, [{ data_estudo: '2026-12-29T00:00:00', tempo_estudado: 3000 }], '2026-12-31');
-    expect(semana.map(d => [d.iso, d.feitas, d.faltam, d.minutos])).toEqual([
-        ['2026-12-28', 0, 0, 0], ['2026-12-29', 1, 0, 50], ['2026-12-30', 0, 0, 0], ['2026-12-31', 1, 1, 60],
-        ['2027-01-01', 0, 1, 60], ['2027-01-02', 0, 0, 0], ['2027-01-03', 0, 0, 0],
+    const semana = resumirSemana(metas, proximas, [{ data_estudo: '2026-12-29T00:00:00', tempo_estudado: 3000 }], '2026-12-28');
+    expect(semana.map(d => [d.iso, d.feitas, d.faltam, d.estudado, d.planejado])).toEqual([
+        ['2026-12-28', 0, 0, 0, 0], ['2026-12-29', 1, 0, 50, 30], ['2026-12-30', 0, 0, 0, 0], ['2026-12-31', 1, 1, 0, 60],
+        ['2027-01-01', 0, 1, 0, 60], ['2027-01-02', 0, 0, 0, 0], ['2027-01-03', 0, 0, 0, 0],
     ]);
 });
 

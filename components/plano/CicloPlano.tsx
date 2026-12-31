@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useNavigate } from 'react-router-dom';
 import { useCiclosStore } from '../../stores/useCiclosStore';
 import { useDisciplinasStore } from '../../stores/useDisciplinasStore';
 import { useEditalStore } from '../../stores/useEditalStore';
@@ -14,6 +13,7 @@ import { posicaoAposEdicao, type EtapaEditada } from '../../utils/ciclo';
 import { formatarMinutos, mover } from '../../utils/planoCargo';
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon, XIcon } from '../icons';
 import PremiumFeatureWrapper from '../PremiumFeatureWrapper';
+import { TopoDaTela } from '../estudar/pecas';
 import { toast } from '../Sonner';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
@@ -137,7 +137,6 @@ const Editor: React.FC<{ ciclo: Ciclo | null; onSalvo: () => void }> = ({ ciclo,
 
 /** A ordem em que as matérias se repetem. */
 const CicloPlano: React.FC = () => {
-  const navigate = useNavigate();
   const editalId = useEditalStore(state => state.editalAtivo?.id);
   const bloqueado = useSubscriptionStore(state => !state.canAccessPlanning());
   const { ciclos, cicloAtivoId, setCicloAtivoId, loading } = useCiclosStore();
@@ -150,12 +149,8 @@ const CicloPlano: React.FC = () => {
   const pronto = !loading && !carregandoPlano && studyPlanId === editalId;
 
   return (
-    <div data-tutorial="ciclos-content" className="pt-4 text-[17px] lg:pt-10">
-      <button type="button" className="link min-h-11" onClick={() => navigate('/planejamento')}>Voltar ao plano</button>
-      <h1 className="titulo-tela mt-1">Ordem do ciclo</h1>
-      <p className="mt-3 max-w-prose text-lg text-muted-foreground">
-        O ciclo preenche o tempo livre de cada dia e continua de onde parou. Repita uma matéria para estudar mais dela.
-      </p>
+    <div data-tutorial="ciclos-content" className="text-[17px]">
+      <TopoDaTela titulo="Ciclo de matérias" texto="O ciclo preenche o tempo livre de cada dia e continua de onde parou. Repita uma matéria para estudar mais dela." />
       {bloqueado ? (
         <PremiumFeatureWrapper isLocked requiredPlan="premium" feature="Monte seu ciclo de estudos"><Skeleton className="mt-8 h-64 w-full" /></PremiumFeatureWrapper>
       ) : !editalId ? (
