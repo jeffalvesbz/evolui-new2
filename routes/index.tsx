@@ -15,6 +15,10 @@ const routeToViewMap: Record<string, string> = {
   '/planejamento': 'planejamento',
   '/ciclos': 'ciclos',
   '/ajustar': 'ajustar',
+  '/materias': 'materias',
+  '/horarios': 'horarios',
+  '/materiais': 'materiais',
+  '/anotacoes': 'anotacoes',
   '/recados': 'recados',
   '/edital': 'edital',
   '/estatisticas': 'estatisticas',
@@ -39,6 +43,10 @@ const viewToRouteMap: Record<string, string> = {
   'planejamento': '/planejamento',
   'ciclos': '/ciclos',
   'ajustar': '/ajustar',
+  'materias': '/materias',
+  'horarios': '/horarios',
+  'materiais': '/materiais',
+  'anotacoes': '/anotacoes',
   'recados': '/recados',
   'edital': '/edital',
   'estatisticas': '/estatisticas',
@@ -102,6 +110,7 @@ const Atividades = safeLazy(() => import('../components/estudar/Atividades'));
 const Recados = safeLazy(() => import('../components/Recados'));
 const HistoricoPage = safeLazy(() => import('../components/HistoricoPage'));
 const Plano = safeLazy(() => import('../components/plano/Plano'));
+const Anotacoes = safeLazy(() => import('../components/Anotacoes'));
 const CicloPlano = safeLazy(() => import('../components/plano/CicloPlano'));
 const FlashcardsPage = safeLazy(() => import('../components/FlashcardsPage'));
 const Simulados = safeLazy(() => import('../components/Simulados'));
@@ -153,6 +162,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({ setActiveView, theme = 'da
         />
         <Route path="/atividades" element={<Atividades setActiveView={setActiveView} />} />
         <Route path="/ajustar" element={<Plano ver="ajustar" />} />
+        <Route path="/materias" element={<Plano ver="materias" />} />
+        <Route path="/horarios" element={<Plano ver="horarios" />} />
+        <Route path="/materiais" element={<Plano ver="materiais" />} />
+        <Route path="/anotacoes" element={<Anotacoes />} />
         <Route path="/recados" element={<Recados />} />
         <Route path="/planejamento" element={<Plano ver="semana" />} />
         <Route path="/ciclos" element={<CicloPlano />} />

@@ -37,6 +37,10 @@ import {
 
   SearchIcon,
   SlidersIcon,
+  BookOpenIcon,
+  EditIcon,
+  LinkIcon,
+  TimerIcon,
 
 } from './icons';
 
@@ -84,7 +88,11 @@ const commandItems: CommandItem[] = [
 
   { id: 'edital', label: 'Edital', icon: <LandmarkIcon />, category: 'Planejamento', description: 'Matérias e assuntos da prova' },
 
-  { id: 'ajustar', label: 'Ajustar plano', icon: <SlidersIcon />, category: 'Planejamento', description: 'Horas, pausa, data da prova e atrasos' },
+  { id: 'materias', label: 'Matérias', icon: <BookOpenIcon />, category: 'Planejamento', description: 'O que entra no plano e em quais etapas' },
+
+  { id: 'horarios', label: 'Horários', icon: <TimerIcon />, category: 'Planejamento', description: 'Quanto tempo você tem em cada dia' },
+
+  { id: 'ajustar', label: 'Ajustar plano', icon: <SlidersIcon />, category: 'Planejamento', description: 'Atrasos, pausa, data da prova e recomeço' },
 
 
 
@@ -101,6 +109,12 @@ const commandItems: CommandItem[] = [
   { id: 'erros', label: 'Caderno de erros', icon: <BookCopyIcon />, category: 'Estudo', description: 'Revisar erros cometidos' },
 
 
+
+  // Apoio
+
+  { id: 'materiais', label: 'Materiais', icon: <LinkIcon />, category: 'Apoio', description: 'Links e cadernos do mentor' },
+
+  { id: 'anotacoes', label: 'Anotações', icon: <EditIcon />, category: 'Apoio', description: 'Um caderno para cada matéria' },
 
   // Análise
 

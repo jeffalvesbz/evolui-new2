@@ -334,6 +334,13 @@ export interface SincronizacaoTrilha {
     concluirIds: string[];
     /** Dica e link do mentor, por chave_origem. */
     orientacoes: Record<string, Orientacao>;
+    /** As mesmas dicas e links, juntos por assunto. */
+    materiais: Record<string, MaterialAssunto>;
+}
+
+export interface MaterialAssunto {
+    dicas: string[];
+    links: string[];
 }
 
 /** Compara a trilha com as metas existentes. Semanas passadas não geram metas novas. */
@@ -351,6 +358,7 @@ export function sincronizarComTrilha(params: {
     const naTrilha = new Set<string>();
     const novas: NovaMeta[] = [];
     const orientacoes: Record<string, Orientacao> = {};
+    const materiais: Record<string, MaterialAssunto> = {};
 
     for (const [semana, trilha] of Object.entries(trilhas)) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) continue;
@@ -364,6 +372,12 @@ export function sincronizarComTrilha(params: {
                 const chave = `${semana}|${dia}|${item.chave}|${n}`;
                 naTrilha.add(chave);
                 if (item.orientacao) orientacoes[chave] = item.orientacao;
+                if (item.orientacao && item.topico) {
+                    const { dica, link } = item.orientacao;
+                    const material = (materiais[item.topico.id] ??= { dicas: [], links: [] });
+                    if (dica && !material.dicas.includes(dica)) material.dicas.push(dica);
+                    if (link && !material.links.includes(link)) material.links.push(link);
+                }
 
                 if (semana < semanaAtual || existentes.has(chave)) return;
                 if (trilhaConclusao[`${semana}-${dia}-${item.chave}`]) return;
@@ -402,7 +416,7 @@ export function sincronizarComTrilha(params: {
         if (trilhas[semana] && !naTrilha.has(meta.chave_origem)) removerIds.push(meta.id);
         else if (trilhaConclusao[`${semana}-${dia}-${item}`]) concluirIds.push(meta.id);
     }
-    return { novas, removerIds, concluirIds, orientacoes };
+    return { novas, removerIds, concluirIds, orientacoes, materiais };
 }
 
 /** % de acertos do tópico em todas as sessões; null quando ainda não há questões. */

@@ -58,12 +58,32 @@ export const metaDesligada = (meta: MetaDiaria, disciplinas: Disciplina[]): bool
     return !etapasLigadas(disciplina, topico).includes(ETAPA_DA_MODALIDADE[meta.modalidade]);
 };
 
-/** Depois da teoria: exercícios em 1, 5 e 8 dias, revisões em 30 e 60. */
-export const DIAS_EXERCICIOS = [1, 5, 8];
-export const DIAS_REVISOES = [30, 60];
+/** Quantos dias depois da teoria vêm as questões e as revisões. */
+export interface Reposicao {
+    questoes: number[];
+    revisoes: number[];
+}
+
+export const REPOSICAO_PADRAO: Reposicao = { questoes: [1, 5, 8], revisoes: [30, 60] };
+export const MAXIMO_REPOSICOES = 6;
+
+/** "1, 5, 8" vira [1, 5, 8], em ordem e sem repetir. null se algum não for um número de 1 a 365. */
+export const lerDias = (texto: string): number[] | null => {
+    const dias = texto.split(/[\s,;]+|\be\b/).filter(Boolean).map(Number);
+    if (!dias.length || dias.some(d => !Number.isInteger(d) || d < 1 || d > 365)) return null;
+    const unicos = [...new Set(dias)].sort((a, b) => a - b);
+    return unicos.length > MAXIMO_REPOSICOES ? null : unicos;
+};
+
+/** O que está guardado no plano, com o padrão no lugar do que faltar ou não valer. */
+export const lerReposicao = (guardada: unknown): Reposicao => {
+    const { questoes, revisoes } = (guardada ?? {}) as Partial<Record<keyof Reposicao, unknown>>;
+    const ler = (dias: unknown) => (Array.isArray(dias) ? lerDias(dias.join(',')) : null);
+    return { questoes: ler(questoes) ?? REPOSICAO_PADRAO.questoes, revisoes: ler(revisoes) ?? REPOSICAO_PADRAO.revisoes };
+};
 
 /** Ordem definida pelo mentor; sem ela em algum assunto, vale o número no título. */
-const ordenarAssuntos = (topicos: Topico[]): Topico[] =>
+export const ordenarAssuntos = (topicos: Topico[]): Topico[] =>
     topicos.every(t => typeof t.ordem === 'number')
         ? [...topicos].sort((a, b) => a.ordem! - b.ordem!)
         : (sortTopicosPorNumero(topicos) as Topico[]);

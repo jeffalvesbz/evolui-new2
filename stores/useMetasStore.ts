@@ -9,6 +9,7 @@ import {
   getPlanningConfig,
   getTrilhasPorSemana,
   savePlanningConfig,
+  updateTopicoApi,
 } from '../services/geminiService';
 import {
   PlanejamentoMudou,
@@ -27,6 +28,7 @@ import { addDaysISO, getSaoPauloDateISO } from '../utils/dateUtils';
 import {
   Cadernos,
   EfeitosConclusao,
+  MaterialAssunto,
   MetaDiaria,
   MinutosPorDia,
   ModalidadeMeta,
@@ -49,9 +51,10 @@ import {
 import {
   AtividadeCiclo,
   CicloPlano,
-  DIAS_EXERCICIOS,
-  DIAS_REVISOES,
+  REPOSICAO_PADRAO,
+  Reposicao,
   etapasLigadas,
+  lerReposicao,
   metaDesligada,
   metaDoCiclo,
   posicaoDepois,
@@ -110,6 +113,9 @@ interface MetasStore {
   /** Dica e link do mentor, por chave_origem da meta. */
   orientacoes: Record<string, Orientacao>;
   cadernos: Cadernos;
+  /** Dicas e links das semanas do mentor, por assunto. */
+  materiais: Record<string, MaterialAssunto>;
+  reposicao: Reposicao;
   minutosPorDia: MinutosPorDia | null;
   /** Máximo de matérias com teoria no mesmo dia; null = sem limite. */
   limiteTeoria: number | null;
@@ -122,6 +128,8 @@ interface MetasStore {
 
   carregar: (studyPlanId: string) => Promise<void>;
   salvarRotina: (minutos: MinutosPorDia, limiteTeoria: number | null) => Promise<boolean>;
+  /** Vale para os assuntos terminados daqui para a frente. */
+  salvarReposicao: (dias: Partial<Reposicao>) => Promise<boolean>;
   /** Sem `fim`, o plano para até a pessoa retomar; nesse caso a pausa começa hoje. */
   pausar: (inicio: string, fim: string | null) => Promise<boolean>;
   /** Encerra a pausa atual ou cancela a que está marcada. */
@@ -141,6 +149,8 @@ interface MetasStore {
   reverAssuntos: (topicoIds: string[], porNaFila: boolean) => Promise<boolean>;
   alterarMateria: (id: string, updates: Partial<Disciplina>) => Promise<boolean>;
   alterarAssunto: (disciplinaId: string, id: string, updates: Partial<Topico>) => Promise<boolean>;
+  /** Grava a ordem em que os assuntos da matéria entram na fila. */
+  reordenarAssuntos: (disciplinaId: string, ids: string[]) => Promise<boolean>;
   recomecar: () => Promise<boolean>;
   concluirMeta: (id: string, dados: DadosConclusao) => Promise<boolean>;
   desfazerConclusao: (id: string) => Promise<boolean>;
@@ -221,7 +231,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
   };
 
   /** Relê antes de gravar para não perder o resto da configuração. */
-  const salvarConfig = async (mudancas: { minutosPorDia?: MinutosPorDia; limiteTeoria?: number | null; pausas?: Pausa[] }) => {
+  const salvarConfig = async (mudancas: { minutosPorDia?: MinutosPorDia; limiteTeoria?: number | null; pausas?: Pausa[]; reposicao?: Reposicao }) => {
     const { studyPlanId } = get();
     if (!studyPlanId) throw new Error('Nenhum plano de estudo ativo.');
     const config = (await getPlanningConfig(studyPlanId)) ?? {};
@@ -257,7 +267,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
 
   /** Registra a sessão, conclui a meta e aplica os efeitos. */
   const concluir = async (id: string, dados: DadosConclusao) => {
-    const { metas, studyPlanId, motorAtivo } = get();
+    const { metas, studyPlanId, motorAtivo, reposicao: { questoes: diasQuestoes, revisoes: diasRevisoes } } = get();
     const meta = metas.find(m => m.id === id);
     if (!meta || !studyPlanId || meta.status !== 'pendente') throw new Error('Meta não está pendente.');
 
@@ -388,7 +398,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           topicoNome: encontrado.topico.titulo,
           // Meio-dia em Brasília: à noite, a data em UTC já é a do dia seguinte
           referencia: `${hoje}T12:00:00-03:00`,
-          intervals: motorAtivo ? DIAS_REVISOES : INTERVALOS_REVISAO_ANTIGOS,
+          intervals: motorAtivo ? diasRevisoes : INTERVALOS_REVISAO_ANTIGOS,
         });
       });
       const criadas = useRevisoesStore.getState().revisoes.filter(r => r.topico_id === topicoId && !antes.has(r.id));
@@ -419,7 +429,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
           });
           const naFila = await createMetas([
             // A primeira vez de exercícios pode ter sido esta mesma
-            ...(ligadas.includes('questao') ? DIAS_EXERCICIOS.slice(meta.modalidade === 'questao' ? 1 : 0) : []).map(dias => reposicao(addDaysISO(hoje, dias), 'questao', null)),
+            ...(ligadas.includes('questao') ? diasQuestoes.slice(meta.modalidade === 'questao' ? 1 : 0) : []).map(dias => reposicao(addDaysISO(hoje, dias), 'questao', null)),
             ...criadas.map(r => reposicao(r.data_prevista.slice(0, 10), 'revisao', r.id)),
           ]);
           efeitos.reposicoes = naFila.map(m => m.id);
@@ -539,6 +549,8 @@ export const useMetasStore = create<MetasStore>((set, get) => {
     aviso: null,
     orientacoes: {},
     cadernos: SEM_CADERNOS,
+    materiais: {},
+    reposicao: REPOSICAO_PADRAO,
     minutosPorDia: null,
     limiteTeoria: null,
     pausas: [],
@@ -556,7 +568,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         studyPlanId,
         loading: true,
         erro: false,
-        ...(trocouPlano ? { metas: [], proximas: [], ciclo: null, disciplinas: [], motorAtivo: false, aviso: null, minutosPorDia: null, limiteTeoria: null, pausas: [], precisaHoras: false } : {}),
+        ...(trocouPlano ? { metas: [], proximas: [], ciclo: null, disciplinas: [], motorAtivo: false, aviso: null, minutosPorDia: null, limiteTeoria: null, pausas: [], materiais: {}, reposicao: REPOSICAO_PADRAO, precisaHoras: false } : {}),
       });
 
       try {
@@ -580,7 +592,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         const existentes = await getMetas(studyPlanId, segunda);
         if (!atual()) return;
 
-        const { novas, removerIds, concluirIds, orientacoes } = sincronizarComTrilha({
+        const { novas, removerIds, concluirIds, orientacoes, materiais } = sincronizarComTrilha({
           studyPlanId,
           trilhas: trilha.trilhasPorSemana,
           trilhaConclusao: trilha.trilhaConclusao,
@@ -620,7 +632,7 @@ export const useMetasStore = create<MetasStore>((set, get) => {
                 })),
               };
         set({ disciplinas, ciclo, motorAtivo: !!ciclo || disciplinas.some(d => d.ativo !== undefined) || metas.some(m => m.presa !== undefined) });
-        set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes, cadernos });
+        set({ minutosPorDia: config?.minutosPorDia ?? null, limiteTeoria: config?.limiteTeoria ?? null, pausas, orientacoes, cadernos, materiais, reposicao: lerReposicao(config?.reposicao) });
         await aplicar(metas);
       } catch (error) {
         console.error('Falha ao carregar as metas do dia:', error);
@@ -635,6 +647,9 @@ export const useMetasStore = create<MetasStore>((set, get) => {
         await salvarConfig({ minutosPorDia, limiteTeoria });
         await aplicar(get().metas);
       }),
+
+    salvarReposicao: (dias) =>
+      executar('Não foi possível salvar os dias.', () => salvarConfig({ reposicao: { ...get().reposicao, ...dias } })),
 
     pausar: (inicio, fim) =>
       executar('Não foi possível pausar o plano.', async () => {
@@ -764,6 +779,19 @@ export const useMetasStore = create<MetasStore>((set, get) => {
       executar('Não foi possível alterar o assunto. Tente de novo.', async () => {
         await useDisciplinasStore.getState().updateTopico(disciplinaId, id, updates);
         await reconciliar([id]);
+      }),
+
+    reordenarAssuntos: (disciplinaId, ids) =>
+      executar('Não foi possível mudar a ordem. Tente de novo.', async () => {
+        const naOrdem = (disciplina: Disciplina): Disciplina =>
+          disciplina.id !== disciplinaId ? disciplina : { ...disciplina, topicos: disciplina.topicos.map(t => ({ ...t, ordem: ids.indexOf(t.id) + 1 })) };
+        const { disciplinas } = useDisciplinasStore.getState();
+        const antes = new Map(disciplinas.find(d => d.id === disciplinaId)?.topicos.map(t => [t.id, t.ordem]));
+        await Promise.all(ids.flatMap((id, i) => (antes.get(id) === i + 1 ? [] : [updateTopicoApi(id, { ordem: i + 1 })])));
+        const novas = disciplinas.map(naOrdem);
+        useDisciplinasStore.setState({ disciplinas: novas });
+        set({ disciplinas: novas });
+        await aplicar(get().metas);
       }),
 
     recomecar: async () => {

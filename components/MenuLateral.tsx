@@ -8,7 +8,7 @@ import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { getSaoPauloDateISO } from '../utils/dateUtils';
 import { Marca } from './Marca';
-import { GRUPOS, GRUPO_ADMIN, GRUPO_APOIO, TELAS_DO_PLANO } from './navegacao';
+import { GRUPOS, GRUPO_ADMIN, TELAS_DO_PLANO, grupoApoio } from './navegacao';
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, useSidebar,
 } from './shadcn/sidebar';
@@ -47,7 +47,7 @@ const MenuLateral: React.FC<MenuLateralProps> = ({ activeView, setActiveView }) 
     revisoes: editalId ? revisoes.filter(r => r.status !== 'concluida' && r.data_prevista.slice(0, 10) <= hojeReal).length : 0,
     recados: doMentor?.recados.filter(r => r.novo).length ?? 0,
   };
-  const grupos = [...GRUPOS, ...(doMentor ? [GRUPO_APOIO] : []), ...(isAdmin ? [GRUPO_ADMIN] : [])];
+  const grupos = [...GRUPOS, grupoApoio(!!doMentor), ...(isAdmin ? [GRUPO_ADMIN] : [])];
 
   const abrir = (id: string) => {
     setOpenMobile(false);

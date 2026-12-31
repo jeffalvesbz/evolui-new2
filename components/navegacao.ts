@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import {
   BarChart3Icon, BookCopyIcon, CalendarDaysIcon, CheckIcon, ClockIcon, FileTextIcon, HistoryIcon, HomeIcon, LandmarkIcon, LayersIcon, MessageCircleIcon,
-  PlusIcon, ProgressIcon, RefreshCwIcon, RepeatIcon, SlidersIcon, UsersIcon, type IconProps,
+  BookOpenIcon, EditIcon, LinkIcon, PlusIcon, ProgressIcon, RefreshCwIcon, RepeatIcon, SlidersIcon, TimerIcon, UsersIcon, type IconProps,
 } from './icons';
 
 export interface ItemMenu {
@@ -54,16 +54,22 @@ export const GRUPOS: GrupoMenu[] = [
     itens: [
       { id: 'edital', label: 'Edital', Icone: LandmarkIcon },
       { id: 'ciclos', label: 'Ciclo de matérias', Icone: RepeatIcon },
+      { id: 'materias', label: 'Matérias', Icone: BookOpenIcon },
+      { id: 'horarios', label: 'Horários', Icone: TimerIcon },
       { id: 'ajustar', label: 'Ajustar plano', Icone: SlidersIcon },
     ],
   },
 ];
 
-/** Só em planos que vieram de um mentor. */
-export const GRUPO_APOIO: GrupoMenu = {
+/** Os recados só aparecem em planos que vieram de um mentor. */
+export const grupoApoio = (temMentor: boolean): GrupoMenu => ({
   label: 'Apoio',
-  itens: [{ id: 'recados', label: 'Recados do mentor', Icone: MessageCircleIcon }],
-};
+  itens: [
+    { id: 'materiais', label: 'Materiais', Icone: LinkIcon },
+    { id: 'anotacoes', label: 'Anotações', Icone: EditIcon },
+    ...(temMentor ? [{ id: 'recados', label: 'Recados do mentor', Icone: MessageCircleIcon }] : []),
+  ],
+});
 
 /** Só para administradores. */
 export const GRUPO_ADMIN: GrupoMenu = {
@@ -76,4 +82,4 @@ export const GRUPO_ADMIN: GrupoMenu = {
 };
 
 /** Telas que já carregam o plano do dia por conta própria. */
-export const TELAS_DO_PLANO = ['dashboard', 'atividades', 'planejamento', 'edital', 'ciclos', 'ajustar'];
+export const TELAS_DO_PLANO = ['dashboard', 'atividades', 'planejamento', 'edital', 'ciclos', 'materias', 'horarios', 'materiais', 'ajustar'];

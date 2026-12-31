@@ -144,6 +144,11 @@ describe('sincronizarComTrilha', () => {
         const [n] = rodar({ [SEG]: { ...vazia, sex: [ia({ titulo: 'Outro', disciplinaId: 'Física', type: 'x' })] } }).novas;
         expect(n).toMatchObject({ topico_id: null, disciplina_id: null, disciplina_nome: 'Física', modalidade: 'teoria', data_original: SEX });
     });
+    it('junta as dicas e os links do mentor por assunto, sem repetir nem aceitar link inseguro', () => {
+        const link = 'https://exemplo.com/aula';
+        const { materiais } = rodar({ [SEG]: { ...vazia, seg: [ia({ topicoId: 't1', dica: 'Leia', link })], qui: [ia({ id: 'b', topicoId: 't1', dica: 'Leia', link }), ia({ id: 'c', topicoId: 't1', link: 'javascript:alert(1)' })] } });
+        expect(materiais).toEqual({ t1: { dicas: ['Leia'], links: [link] } });
+    });
     it('usa o tópico e a orientação copiados do plano do mentor', () => {
         const item = ia({ titulo: 'Nome mudou', topicoId: 't1', dica: 'Leia antes', link: 'javascript:alert(1)' });
         const { novas, orientacoes } = rodar({ [SEG]: { ...vazia, qui: [item, ia({ id: 'ia-2' })] } });

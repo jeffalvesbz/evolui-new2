@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDisciplinasStore } from '../../stores/useDisciplinasStore';
 import { useEditalStore } from '../../stores/useEditalStore';
 import { useEstudosStore } from '../../stores/useEstudosStore';
@@ -7,22 +6,24 @@ import { useMentoriaStore } from '../../stores/useMentoriaStore';
 import { useMetasStore } from '../../stores/useMetasStore';
 import { useModalStore } from '../../stores/useModalStore';
 import { addDaysISO } from '../../utils/dateUtils';
-import { DIAS } from '../../utils/metasDiarias';
+import { DIAS, diasEntre } from '../../utils/metasDiarias';
+import { ordenarAssuntos } from '../../utils/motorCiclo';
 import { formatarMinutos } from '../../utils/planoCargo';
 import { simularTermino } from '../../utils/previsao';
-import { sortTopicosPorNumero } from '../../utils/sortTopicos';
-import type { Topico } from '../../types';
+import { plural } from '../estudar/pecas';
+import { BookOpenIcon, CalendarDaysIcon, CheckIcon, MessageCircleIcon, PauseIcon, RefreshCwIcon, RepeatIcon, TargetIcon, XIcon, type IconProps } from '../icons';
 import { RestaurarModal } from '../Mentoria';
-import { DIA_LABEL, HorasModal, PausarModal } from '../ModaisPlano';
+import { DIA_LABEL, PausarModal } from '../ModaisPlano';
+import { Card } from '../shadcn/card';
 import { toast } from '../Sonner';
 import { Modal } from '../ui/BaseModal';
+import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
-import { AcrescentarModal } from './AtividadeModal';
 import { porExtenso } from './datas';
 import ModalSimples from './ModalSimples';
 
-type Janela = 'horas' | 'acrescentar' | 'reorganizar' | 'estudados' | 'rever' | 'prova' | 'simular' | 'pausar' | 'mentor' | 'recomecar';
+type Janela = 'reorganizar' | 'estudados' | 'rever' | 'prova' | 'simular' | 'pausar' | 'mentor' | 'recomecar';
 
 const useProva = () => useEditalStore(state => (state.editalAtivo?.data_alvo ?? '').split('T')[0]);
 const dataLonga = (iso: string, hoje: string) => porExtenso(iso, iso.slice(0, 4) === hoje.slice(0, 4) ? "d 'de' MMMM" : "d 'de' MMMM 'de' yyyy");
@@ -51,7 +52,7 @@ const AssuntosModal: React.FC<{ rever: boolean; onClose: () => void }> = ({ reve
   const materias = useMemo(
     () => disciplinas
       .filter(d => !d.is_deck_only)
-      .map(d => ({ id: d.id, nome: d.nome, topicos: (sortTopicosPorNumero(d.topicos) as Topico[]).filter(t => t.concluido === rever) }))
+      .map(d => ({ id: d.id, nome: d.nome, topicos: ordenarAssuntos(d.topicos).filter(t => t.concluido === rever) }))
       .filter(d => d.topicos.length > 0),
     [disciplinas, rever]
   );
@@ -189,59 +190,70 @@ const RecomecarModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
+interface Ajuste {
+  titulo: string;
+  texto: string;
+  botao: string;
+  Icone: React.FC<IconProps>;
+  abrir: () => void;
+}
+
 /** Tudo que muda o plano, em três grupos. */
 const AjustarPlano: React.FC = () => {
-  const navigate = useNavigate();
-  const { hoje, pausas } = useMetasStore();
+  const { hoje, pausas, metas } = useMetasStore();
   const temMentor = useMentoriaStore(state => !!state.mentoria && state.planoId === useEditalStore.getState().editalAtivo?.id);
   const abrirConvite = useModalStore(state => state.openConviteModal);
+  const prova = useProva();
   const [janela, setJanela] = useState<Janela | null>(null);
   const fechar = () => setJanela(null);
-  const pausaMarcada = pausas.some(p => !p.fim || p.fim > hoje);
+  const pausa = pausas.find(p => !p.fim || p.fim > hoje);
+  const atrasadas = metas.filter(m => m.status === 'pendente' && m.data_original < hoje).length;
 
-  const grupos: { titulo: string; itens: [string, () => void][] }[] = [
-    {
-      titulo: 'Minha rotina',
-      itens: [
-        ['Dias e horas de estudo', () => setJanela('horas')],
-        ['Matérias e ordem do ciclo', () => navigate('/ciclos')],
-        ['Acrescentar uma atividade', () => setJanela('acrescentar')],
-      ],
-    },
+  const grupos: { titulo: string; itens: Ajuste[] }[] = [
     {
       titulo: 'Fiquei para trás',
       itens: [
-        ['Reorganizar o que atrasou', () => setJanela('reorganizar')],
-        ['Marcar o que já estudei', () => setJanela('estudados')],
-        ['Rever um assunto', () => setJanela('rever')],
-        ['Terminar até uma data', () => setJanela('simular')],
+        { titulo: 'Reorganizar o que atrasou', texto: atrasadas ? `Você tem ${plural(atrasadas, 'atividade atrasada', 'atividades atrasadas')}. Elas vão para os próximos dias com espaço.` : 'Nada atrasado agora. Quando atrasar, dá para espalhar pelos próximos dias.', botao: 'Reorganizar', Icone: RefreshCwIcon, abrir: () => setJanela('reorganizar') },
+        { titulo: 'Marcar o que já estudei', texto: 'Tira a teoria da fila e mantém questões e revisões.', botao: 'Marcar assuntos', Icone: CheckIcon, abrir: () => setJanela('estudados') },
+        { titulo: 'Rever um assunto', texto: 'Traz de volta um assunto que você já encerrou.', botao: 'Escolher', Icone: BookOpenIcon, abrir: () => setJanela('rever') },
+      ],
+    },
+    {
+      titulo: 'Datas',
+      itens: [
+        { titulo: 'Data da prova', texto: !prova ? 'Sem data ainda.' : prova > hoje ? `${porExtenso(prova, "d 'de' MMMM 'de' yyyy")}. ${diasEntre(hoje, prova) === 1 ? 'Falta 1 dia' : `Faltam ${diasEntre(hoje, prova)} dias`}.` : `${porExtenso(prova, "d 'de' MMMM 'de' yyyy")}.`, botao: 'Mudar data', Icone: CalendarDaysIcon, abrir: () => setJanela('prova') },
+        { titulo: 'Terminar em uma data', texto: 'Mostra quantas horas por dia você precisa.', botao: 'Simular', Icone: TargetIcon, abrir: () => setJanela('simular') },
+        { titulo: 'Pausar o plano', texto: pausa ? (pausa.inicio > hoje ? `Pausa marcada para ${porExtenso(pausa.inicio)}.` : `Pausado desde ${porExtenso(pausa.inicio)}.`) : 'Férias ou viagem: nenhum estudo cai nesses dias.', botao: pausa ? 'Ver a pausa' : 'Pausar', Icone: PauseIcon, abrir: () => setJanela('pausar') },
       ],
     },
     {
       titulo: 'O plano',
       itens: [
-        ['Mudar a data da prova', () => setJanela('prova')],
-        [pausaMarcada ? 'Ver a pausa' : 'Pausar', () => setJanela('pausar')],
-        ['Trocar de cargo', abrirConvite],
-        ...(temMentor ? [['Voltar ao plano do mentor', () => setJanela('mentor')] as [string, () => void]] : []),
-        ['Recomeçar do zero', () => setJanela('recomecar')],
+        { titulo: 'Trocar de cargo', texto: 'Entre com o código de outro cargo. O plano atual continua guardado.', botao: 'Trocar', Icone: RepeatIcon, abrir: abrirConvite },
+        ...(temMentor ? [{ titulo: 'Voltar ao plano do mentor', texto: 'Desfaz as mudanças que você fez no plano dele.', botao: 'Ver mudanças', Icone: MessageCircleIcon, abrir: () => setJanela('mentor') }] : []),
+        { titulo: 'Recomeçar do zero', texto: 'Apaga o andamento e volta ao primeiro assunto. Seu histórico fica.', botao: 'Recomeçar', Icone: XIcon, abrir: () => setJanela('recomecar') },
       ],
     },
   ];
 
   return (
-    <section aria-label="Ajustes" className="mt-6 grid gap-x-12 gap-y-6 rounded-[12px] bg-muted px-7 py-6 md:grid-cols-3">
+    <>
       {grupos.map(grupo => (
-        <div key={grupo.titulo}>
-          <h2 className="mb-1.5 text-[19px] font-bold">{grupo.titulo}</h2>
-          {grupo.itens.map(([texto, abrir]) => (
-            <button key={texto} type="button" onClick={abrir} className="block min-h-11 w-full text-left font-medium text-primary underline-offset-4 hover:underline">{texto}</button>
-          ))}
-        </div>
+        <section key={grupo.titulo} aria-label={grupo.titulo} className="mt-8">
+          <h2 className="mb-3 text-[22px] font-bold">{grupo.titulo}</h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {grupo.itens.map(({ titulo, texto, botao, Icone, abrir }) => (
+              <Card as="div" key={titulo} className="flex flex-col items-start px-6 py-5">
+                <Icone className="mb-3 h-6 w-6 text-primary" />
+                <h3 className="text-[19px] font-bold leading-snug">{titulo}</h3>
+                <p className="mb-4 mt-1 text-muted-foreground">{texto}</p>
+                <Button variant="outline" className="mt-auto" aria-label={`${botao}: ${titulo}`} onClick={abrir}>{botao}</Button>
+              </Card>
+            ))}
+          </div>
+        </section>
       ))}
       <Modal isOpen={!!janela} onClose={fechar} size={janela === 'recomecar' || janela === 'prova' ? 'sm' : 'md'}>
-        {janela === 'horas' && <HorasModal onClose={fechar} />}
-        {janela === 'acrescentar' && <AcrescentarModal dia={hoje} onClose={fechar} />}
         {janela === 'reorganizar' && <ReorganizarModal onClose={fechar} />}
         {(janela === 'estudados' || janela === 'rever') && <AssuntosModal rever={janela === 'rever'} onClose={fechar} />}
         {janela === 'simular' && <SimularModal onClose={fechar} />}
@@ -250,7 +262,7 @@ const AjustarPlano: React.FC = () => {
         {janela === 'mentor' && <RestaurarModal onClose={fechar} />}
         {janela === 'recomecar' && <RecomecarModal onClose={fechar} />}
       </Modal>
-    </section>
+    </>
   );
 };
 

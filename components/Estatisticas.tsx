@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { getMetasEtapas } from '../services/metasService';
+import React, { useMemo, useState } from 'react';
+import { useMetasDoPlano } from '../hooks/useMetasDoPlano';
 import { useDisciplinasStore } from '../stores/useDisciplinasStore';
 import { useEditalStore } from '../stores/useEditalStore';
 import { useEstudosStore } from '../stores/useEstudosStore';
 import { useRevisoesStore } from '../stores/useRevisoesStore';
 import { useSubscriptionStore } from '../stores/useSubscriptionStore';
 import { resumirPlano, type MateriaDoPlano } from '../utils/desempenho';
-import { porcentagem, type Contagem, type EtapasAssunto, type MetaEtapa } from '../utils/progressoEtapas';
+import { porcentagem, type Contagem, type EtapasAssunto } from '../utils/progressoEtapas';
 import { Barra } from './estudar/graficos';
 import { ACERTO_BAIXO, Escolha, horas, NumerosDoPainel, plural, SemPlano, TopoDaTela } from './estudar/pecas';
 import { usePrevisao } from './estudar/usePrevisao';
@@ -76,26 +76,6 @@ const LinhaMateria: React.FC<{ materia: MateriaDoPlano }> = ({ materia: m }) => 
     </ul>
   </details>
 );
-
-/** Metas de questões e revisão do plano inteiro; a store só guarda as recentes. */
-const useMetasDoPlano = (studyPlanId?: string) => {
-  const [metas, setMetas] = useState<MetaEtapa[]>([]);
-  const [falhou, setFalhou] = useState(false);
-  useEffect(() => {
-    if (!studyPlanId) return;
-    let ativo = true;
-    setMetas([]);
-    setFalhou(false);
-    getMetasEtapas(studyPlanId)
-      .then(dados => ativo && setMetas(dados))
-      .catch(erro => {
-        console.error('Falha ao carregar as metas do progresso:', erro);
-        if (ativo) setFalhou(true);
-      });
-    return () => { ativo = false; };
-  }, [studyPlanId]);
-  return { metas, falhou };
-};
 
 const Estatisticas: React.FC<{ setActiveView: (view: string) => void }> = ({ setActiveView }) => {
   const editalId = useEditalStore(state => state.editalAtivo?.id);

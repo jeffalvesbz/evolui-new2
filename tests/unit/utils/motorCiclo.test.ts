@@ -3,7 +3,7 @@ import type { Disciplina } from '../../../types';
 import { getSaoPauloDateISO } from '../../../utils/dateUtils';
 import { type MetaDiaria, type MinutosPorDia, replanejarMetas } from '../../../utils/metasDiarias';
 import {
-    type CicloPlano, alternarEtapa, etapasLigadas, metaDoCiclo, posicaoDepois, preencherComCiclo, resumirMudanca,
+    type CicloPlano, alternarEtapa, etapasLigadas, lerDias, lerReposicao, metaDoCiclo, ordenarAssuntos, posicaoDepois, preencherComCiclo, resumirMudanca,
 } from '../../../utils/motorCiclo';
 
 // 2026-03-16 é uma segunda-feira
@@ -212,4 +212,29 @@ describe('pausa com volta marcada', () => {
         });
         expect(atividades.map(a => a.data)).toEqual([SEG, QUI]);
     });
+});
+
+describe('dias de reposição', () => {
+    it('lê a lista escrita pela pessoa, em ordem e sem repetir', () => {
+        expect(lerDias('8, 1 e 5')).toEqual([1, 5, 8]);
+        expect(lerDias('30;30 60')).toEqual([30, 60]);
+    });
+
+    it('recusa o que não é um dia de 1 a 365 e listas longas demais', () => {
+        for (const texto of ['', '0', '366', '1,5', '1, dois', '2.5', '1 2 3 4 5 6 7']) {
+            expect(lerDias(texto)).toEqual(texto === '1,5' ? [1, 5] : null);
+        }
+    });
+
+    it('usa o padrão no que falta ou não vale', () => {
+        expect(lerReposicao(undefined)).toEqual({ questoes: [1, 5, 8], revisoes: [30, 60] });
+        expect(lerReposicao({ questoes: [2, 7], revisoes: 'x' })).toEqual({ questoes: [2, 7], revisoes: [30, 60] });
+        expect(lerReposicao({ questoes: [] })).toEqual({ questoes: [1, 5, 8], revisoes: [30, 60] });
+    });
+});
+
+it('a ordem escolhida pela pessoa vale mais que o número do título', () => {
+    const { topicos } = materia('A', 3);
+    expect(ordenarAssuntos(topicos).map(t => t.id)).toEqual(['A-1', 'A-2', 'A-3']);
+    expect(ordenarAssuntos(topicos.map((t, i) => ({ ...t, ordem: 3 - i }))).map(t => t.id)).toEqual(['A-3', 'A-2', 'A-1']);
 });
